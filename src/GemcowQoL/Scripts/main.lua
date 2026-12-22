@@ -7,7 +7,7 @@
 ]]
 
 local TAG = "[GemcowQoL] "
-local FEATURES = { "GetUpExitsMore" }
+local FEATURES = { "GetUpExitsMore", "VendorsShowOwned" }
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowQoL"
