@@ -4,6 +4,7 @@
       1. The mod manager   2. UE4SS's own mods   3. Mods with a mod.json   4. Everything else
 ]]
 
+local Config = require("Config")
 local Json = require("Json")
 
 local ModList = {}
@@ -44,6 +45,15 @@ local function Text(value)
     return type(value) == "string" and value ~= "" and value or nil
 end
 
+-- A setting's value comes from the mod's own config.lua, and goes back there when it's changed.
+local function AddSetting(mod, name, description, path)
+    local file = MODS_FOLDER .. "/" .. mod.Folder .. "/config.lua"
+    local value, problem = Config.Read(file, path)
+    table.insert(mod.Settings, {
+        Name = name, Description = description, File = file, Path = path, Value = value, Problem = problem,
+    })
+end
+
 -- Fills in what the mod.json says. Leaves a message in mod.Problem if it can't be used.
 local function ReadInfo(mod, text)
     local info, problem = Json.Read(text)
@@ -64,23 +74,16 @@ local function ReadInfo(mod, text)
     mod.Subtitle, mod.Author, mod.Version = Text(info.subtitle), Text(info.author), Text(info.version)
 
     for i, setting in ipairs(type(info.settings) == "table" and info.settings or {}) do
-        local id = type(setting) == "table" and Text(setting.id)
-        if not id then
-            mod.Skipped = "Setting " .. i .. " has no id."
+        local path = type(setting) == "table" and Text(setting.setting)
+        if not path then
+            mod.Skipped = "Setting " .. i .. " doesn't say which setting it is."
         elseif setting.type ~= "toggle" then
-            mod.Skipped = id .. " is a kind of setting this version doesn't know."
+            mod.Skipped = path .. " is a kind of setting this version doesn't know."
         else
-            table.insert(mod.Settings, {
-                Id = id,
-                Name = Text(setting.name) or id,
-                Description = Text(setting.description) or "",
-                Default = setting.default == true,
-            })
+            AddSetting(mod, Text(setting.name) or path, Text(setting.description) or "", path)
         end
     end
 end
-
-ModList.OwnFolder = OWN_FOLDER
 
 function ModList.Read()
     local mods = {}
@@ -91,6 +94,8 @@ function ModList.Read()
             local mod = { Folder = folder, Name = folder, Settings = {} }
             if folder == OWN_FOLDER then
                 mod.IsManager, mod.Name, mod.Order = true, "Mod Manager", 1
+                AddSetting(mod, "Show UE4SS Utilities",
+                    "Lists the mods that come with UE4SS at the top, before your other mods.", "ShowUtilities")
             else
                 local text = ReadFile(MODS_FOLDER .. "/" .. folder .. "/mod.json")
                 mod.HasInfo = text ~= nil

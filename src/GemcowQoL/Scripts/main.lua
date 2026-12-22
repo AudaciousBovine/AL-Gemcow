@@ -18,8 +18,18 @@ local function Log(text) print(TAG .. text .. "\n") end
 local running = {}
 local config = { Enabled = false, Features = {} }
 
+local PAUSE_MENU = "/Game/AGCMC/MenuAndSetting/WBP_PauseMenu.WBP_PauseMenu_C"
+local lastText -- the config file as it was last read
+
+-- Does nothing if the file hasn't changed, so it's fine to call often.
 -- If the file has a mistake in it, the last good settings stay in use.
 local function LoadConfig()
+    local file = io.open(configPath, "rb")
+    local text = file and file:read("a")
+    if file then file:close() end
+    if text ~= nil and text == lastText then return false end
+    lastText = text
+
     local ok, result = pcall(dofile, configPath)
     if not ok or type(result) ~= "table" then
         Log("config.lua has a problem, keeping the last settings: " .. tostring(result))
@@ -55,7 +65,17 @@ for _, name in ipairs(FEATURES) do
     Log(ok and (name .. " ready.") or (name .. " could not start: " .. tostring(err)))
 end
 
-local reloadKey = Key[config.ReloadKey or "F5"]
-if reloadKey then
-    RegisterKeyBind(reloadKey, function() ExecuteInGameThread(LoadConfig) end)
+-- Read the config again when a save loads and when the pause menu closes. The game is paused while
+-- settings are being changed, so they're in place by the time the player is back.
+local following = false
+local function FollowPauseMenu()
+    LoadConfig()
+    if following then return end
+    local menu = StaticFindObject(PAUSE_MENU)
+    if not (menu and menu:IsValid()) then return end
+    following = true
+    RegisterHook(PAUSE_MENU .. ":CustomDestroy", function() pcall(LoadConfig) end)
 end
+
+RegisterHook("/Script/Engine.PlayerController:ClientRestart", function() pcall(FollowPauseMenu) end)
+ExecuteInGameThread(function() pcall(FollowPauseMenu) end)

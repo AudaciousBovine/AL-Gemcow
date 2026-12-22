@@ -2,7 +2,8 @@
     Gemcow Settings - Mod Manager
     Adds a "Mod Manager" button to the main menu and the pause menu. It opens a page with a tab
     for every installed mod, and that mod's settings as rows. ModList.lua finds the mods.
-    Choices are only kept until the game closes, and mods aren't told about them yet.
+    Flipping a switch changes that setting in the mod's own config.lua (Config.lua does that).
+    Mods aren't told about it yet, so they see it when they next read their config.
 
     The page is the game's own Settings page with our tabs and rows showing instead of the game's.
     The game's are hidden, not removed, so its code still finds everything it expects.
@@ -10,6 +11,7 @@
       Main menu:  it has no Settings page of its own, so ours is a separate copy.
 ]]
 
+local Config = require("Config")
 local ModList = require("ModList")
 
 local BUTTON_TEXT = "Mod Manager"
@@ -35,7 +37,6 @@ local OPEN_SETTINGS = "BndEvt__WBP_PauseMenu_Button_Setting_K2Node_" -- what pre
 local hooked = {}
 local openingPage = false -- true while our page is being built, so it doesn't get a button too
 local pages = {}          -- what we added to each Settings page, by the page's address
-local choices = {}        -- what the player picked, by mod folder and setting id
 local ourButtons = {}     -- each one with its menu, by the menu's address
 
 local function Log(message)
@@ -108,21 +109,12 @@ local function Follow(classPath, nameStart, callback)
     end)
 end
 
-local function Choice(mod, setting)
-    local picked = choices[mod.Folder] and choices[mod.Folder][setting.Id]
-    if picked == nil then return setting.Default end
-    return picked
+local function ShowUtilities(ours)
+    for _, entry in ipairs(ours.Entries) do
+        if entry.Mod.IsManager then return entry.Mod.Settings[1].Value == true end
+    end
+    return false
 end
-
-local function ShowUtilities()
-    local own = choices[ModList.OwnFolder]
-    return own ~= nil and own.ShowUtilities == true
-end
-
-local MANAGER_SETTINGS = {
-    { Id = "ShowUtilities", Name = "Show UE4SS Utilities", Default = false,
-      Description = "Lists the mods that come with UE4SS at the top, before your other mods." },
-}
 
 -- The bar along the bottom. The game puts its own tip there whenever the mouse leaves a row.
 local function SetInfo(menu, text)
@@ -151,8 +143,9 @@ end
 -- Shows each mod's tab, and the rows of the one that's picked.
 local function Refresh(ours)
     ours.TabList:SetVisibility(ours.Showing and VISIBLE or HIDDEN)
+    local showUtilities = ShowUtilities(ours)
     for _, entry in ipairs(ours.Entries) do
-        local listed = ours.Showing and (not entry.Mod.IsUtility or ShowUtilities())
+        local listed = ours.Showing and (not entry.Mod.IsUtility or showUtilities)
         entry.Tab:SetVisibility(listed and VISIBLE or HIDDEN)
         for _, row in ipairs(entry.Rows) do
             row:SetVisibility(ours.Showing and entry == ours.Picked and VISIBLE or HIDDEN)
@@ -165,13 +158,19 @@ local function OnControlChanged(changed)
     for _, ours in pairs(pages) do
         local found = ours.Controls[address]
         if found and IsReal(found.Control) then
-            local folder, id = found.Mod.Folder, found.Setting.Id
+            local mod, setting = found.Mod, found.Setting
             local on = changed:GetCurrentIndex() == 1
-            if Choice(found.Mod, found.Setting) == on then return end -- already at the end of the list
-            choices[folder] = choices[folder] or {}
-            choices[folder][id] = on
-            Log(found.Mod.Name .. ": " .. found.Setting.Name .. " is now " .. (on and "on" or "off") .. ".")
-            if found.Mod.IsManager then Refresh(ours) end
+            if setting.Value == on then return end -- already at the end of the list
+            local saved, problem = Config.Write(setting.File, setting.Path, on)
+            if not saved then
+                Log(mod.Name .. ": " .. problem)
+                changed:SelectIndex(setting.Value and 1 or 0) -- put the switch back
+                SetInfo(ours.Menu, problem)
+                return
+            end
+            setting.Value = on
+            Log(mod.Name .. ": " .. setting.Name .. " is now " .. (on and "on" or "off") .. ".")
+            if mod.IsManager then Refresh(ours) end
             return
         end
     end
@@ -236,10 +235,15 @@ local function AddMod(ours, controller, mod)
     end
     if mod.Skipped then Log(mod.Folder .. ": " .. mod.Skipped) end
     for _, setting in ipairs(mod.Settings) do
-        local control = MakeToggle(menu, controller)
-        table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Description, control))
-        control:SelectIndex(Choice(mod, setting) and 1 or 0)
-        ours.Controls[control:GetAddress()] = { Control = control, Mod = mod, Setting = setting }
+        if setting.Problem then -- show the setting, and say why it can't be changed
+            Log(mod.Folder .. ": " .. setting.Problem)
+            table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Problem))
+        else
+            local control = MakeToggle(menu, controller)
+            table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Description, control))
+            control:SelectIndex(setting.Value and 1 or 0)
+            ours.Controls[control:GetAddress()] = { Control = control, Mod = mod, Setting = setting }
+        end
     end
     if #entry.Rows == 0 then
         table.insert(entry.Rows, MakeRow(ours, controller, "Nothing to show yet", "This mod has no settings the mod manager can show."))
@@ -268,7 +272,6 @@ local function AddOurs(menu, controller)
     ours.TabList = MakeTabList(menu)
 
     for _, mod in ipairs(ModList.Read()) do
-        if mod.IsManager then mod.Settings = MANAGER_SETTINGS end
         AddMod(ours, controller, mod)
     end
     if #ours.Entries == 0 then error("no mods were found, not even this one") end

@@ -1,13 +1,10 @@
 -- Gemcow QoL settings
--- Change true to false (or back), save this file, then press the reload key in game.
--- Changing the reload key itself needs a game restart.
+-- Change true to false (or back) and save this file. If the game is running, open and close the
+-- pause menu and the change is in. The main switches are also in Gemcow Settings - Mod Manager.
 
 return {
     -- Turns the whole mod on or off.
     Enabled = true,
-
-    -- Press this in game after saving this file.
-    ReloadKey = "F5",
 
     Features = {
 

@@ -7,7 +7,7 @@
 - "Get Up" key now closes more screens, including the Calendar, Radio, Tea Table, Toolbox, Faceting, Shop Upgrades and all of your own Menus.
 - While Faceting, "Get Up", Escape and the Leave button now go back one step at a time (Faceting Options, Ore Box, Table) instead of standing you up.
 - Follows whatever key "Get Up" is set to in the game's settings.
-- On/off settings for the whole mod, for each feature, and for each screen. Press F5 in game to reload them.
+- On/off settings for the whole mod, and for each feature. Changes take effect when you close the pause menu.
 
 #### Vendors Show Owned:
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).
