@@ -1,0 +1,112 @@
+--[[
+    Mod List
+    Finds every installed mod, reads the mod.json of the ones that have it, and puts them in order:
+      1. The mod manager   2. UE4SS's own mods   3. Mods with a mod.json   4. Everything else
+]]
+
+local Json = require("Json")
+
+local ModList = {}
+
+local FORMAT = 1 -- the newest mod.json format this understands
+
+-- These come with UE4SS.
+local UTILITIES = {
+    ActorDumperMod = true, BPML_GenericFunctions = true, BPModLoaderMod = true, CheatManagerEnablerMod = true,
+    ConsoleCommandsMod = true, ConsoleEnablerMod = true, EventViewerMod = true, jsbLuaProfilerMod = true,
+    Keybinds = true, KismetDebuggerMod = true, LineTraceMod = true, SplitScreenMod = true,
+}
+
+-- This file is in <Mods>/<this mod>/Scripts, so the folders are worked out from its own location.
+local MODS_FOLDER, OWN_FOLDER = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\]([^/\\]+)[/\\][^/\\]+[/\\][^/\\]+$")
+
+local function ReadFile(path)
+    local file = io.open(path, "rb")
+    if not file then return nil end
+    local text = file:read("a")
+    file:close()
+    return text
+end
+
+-- Looks through the game's folders for the one called Mods that has this mod in it.
+local function FindMods(folder)
+    for name, inside in pairs(folder) do
+        if type(inside) == "table" then
+            if name == "Mods" and inside[OWN_FOLDER] then return inside end
+            local found = FindMods(inside)
+            if found then return found end
+        end
+    end
+    return nil
+end
+
+local function Text(value)
+    return type(value) == "string" and value ~= "" and value or nil
+end
+
+-- Fills in what the mod.json says. Leaves a message in mod.Problem if it can't be used.
+local function ReadInfo(mod, text)
+    local info, problem = Json.Read(text)
+    if problem then
+        mod.Problem = "The mod.json has a mistake on " .. problem .. "."
+        return
+    end
+    if type(info) ~= "table" then
+        mod.Problem = "The mod.json needs to start with a { bracket."
+        return
+    end
+    if type(info.format) == "number" and info.format > FORMAT then
+        mod.Problem = "This mod.json is for a newer version of the mod manager."
+        return
+    end
+
+    mod.Name = Text(info.name) or mod.Name
+    mod.Subtitle, mod.Author, mod.Version = Text(info.subtitle), Text(info.author), Text(info.version)
+
+    for i, setting in ipairs(type(info.settings) == "table" and info.settings or {}) do
+        local id = type(setting) == "table" and Text(setting.id)
+        if not id then
+            mod.Skipped = "Setting " .. i .. " has no id."
+        elseif setting.type ~= "toggle" then
+            mod.Skipped = id .. " is a kind of setting this version doesn't know."
+        else
+            table.insert(mod.Settings, {
+                Id = id,
+                Name = Text(setting.name) or id,
+                Description = Text(setting.description) or "",
+                Default = setting.default == true,
+            })
+        end
+    end
+end
+
+ModList.OwnFolder = OWN_FOLDER
+
+function ModList.Read()
+    local mods = {}
+    local installed = FindMods(IterateGameDirectories() or {}) or {}
+    for folder, inside in pairs(installed) do
+        -- Every mod has one of these. Folders without them, like UE4SS's "shared", aren't mods.
+        if type(inside) == "table" and (inside.Scripts or inside.scripts or inside.dlls) then
+            local mod = { Folder = folder, Name = folder, Settings = {} }
+            if folder == OWN_FOLDER then
+                mod.IsManager, mod.Name, mod.Order = true, "Mod Manager", 1
+            else
+                local text = ReadFile(MODS_FOLDER .. "/" .. folder .. "/mod.json")
+                mod.HasInfo = text ~= nil
+                if text then ReadInfo(mod, text) end
+                mod.IsUtility = UTILITIES[folder] == true
+                mod.Order = mod.IsUtility and 2 or mod.HasInfo and 3 or 4
+            end
+            table.insert(mods, mod)
+        end
+    end
+    table.sort(mods, function(a, b)
+        if a.Order ~= b.Order then return a.Order < b.Order end
+        if a.Name:lower() ~= b.Name:lower() then return a.Name:lower() < b.Name:lower() end
+        return a.Folder < b.Folder
+    end)
+    return mods
+end
+
+return ModList

@@ -1,0 +1,23 @@
+{
+    "format": 1,
+    "name": "Gemcow Polished",
+    "subtitle": "Quality Of Life",
+    "author": "AudaciousBovine",
+    "version": "1.0.0",
+    "settings": [
+        {
+            "id": "GetUpExitsMore",
+            "type": "toggle",
+            "name": "Get Up Exits More",
+            "description": "Get Up closes more screens, and steps back one at a time while faceting.",
+            "default": true
+        },
+        {
+            "id": "VendorsShowOwned",
+            "type": "toggle",
+            "name": "Vendors Show Owned",
+            "description": "Shops and crafting show how many of each item you already own, like 3 (1).",
+            "default": true
+        }
+    ]
+}

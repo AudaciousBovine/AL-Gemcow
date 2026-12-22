@@ -1,13 +1,16 @@
 --[[
     Gemcow Settings - Mod Manager
-    TEST 3: clicking "Mod Manager" opens our own page, with one tab and one on/off row.
-    Changing the row only writes a line in UE4SS.log for now.
+    Adds a "Mod Manager" button to the main menu and the pause menu. It opens a page with a tab
+    for every installed mod, and that mod's settings as rows. ModList.lua finds the mods.
+    Choices are only kept until the game closes, and mods aren't told about them yet.
 
-    The page is the game's own Settings page with our tab and row showing instead of the game's.
+    The page is the game's own Settings page with our tabs and rows showing instead of the game's.
     The game's are hidden, not removed, so its code still finds everything it expects.
       Pause menu: it already has the Settings page inside it, so ours shares it.
       Main menu:  it has no Settings page of its own, so ours is a separate copy.
 ]]
+
+local ModList = require("ModList")
 
 local BUTTON_TEXT = "Mod Manager"
 local ICON_NAME = "T_Icon_JewelryDesign_GearGem" -- a gear with a cut gem in it
@@ -26,12 +29,14 @@ local CLICK_FUNCTION = "BndEvt__WBP_MenuButton_WBP_GCMCButton_" -- ends in a num
 local PAGE_PATH = MENUS[1].Path -- the Settings page is part of the pause menu
 local HIDDEN = 1 -- hidden, and takes up no room
 local VISIBLE = 0
+local CLICK_THROUGH = 3 -- visible, but clicks go to whatever is behind it
 local OPEN_SETTINGS = "BndEvt__WBP_PauseMenu_Button_Setting_K2Node_" -- what pressing Settings runs
 
 local hooked = {}
 local openingPage = false -- true while our page is being built, so it doesn't get a button too
 local pages = {}          -- what we added to each Settings page, by the page's address
-local ourButtons = {} -- each one with its menu, by the menu's address
+local choices = {}        -- what the player picked, by mod folder and setting id
+local ourButtons = {}     -- each one with its menu, by the menu's address
 
 local function Log(message)
     print("[GemcowModManager] " .. message .. "\n")
@@ -103,48 +108,188 @@ local function Follow(classPath, nameStart, callback)
     end)
 end
 
-local function OnControlChanged(changed)
-    local address = changed:GetAddress()
+local function Choice(mod, setting)
+    local picked = choices[mod.Folder] and choices[mod.Folder][setting.Id]
+    if picked == nil then return setting.Default end
+    return picked
+end
+
+local function ShowUtilities()
+    local own = choices[ModList.OwnFolder]
+    return own ~= nil and own.ShowUtilities == true
+end
+
+local MANAGER_SETTINGS = {
+    { Id = "ShowUtilities", Name = "Show UE4SS Utilities", Default = false,
+      Description = "Lists the mods that come with UE4SS at the top, before your other mods." },
+}
+
+-- The bar along the bottom. The game puts its own tip there whenever the mouse leaves a row.
+local function SetInfo(menu, text)
+    menu.Text_SettingExplain.Text = FText(text)
+    menu.Text_SettingExplain:Refresh()
+end
+
+local function Describe(mod)
+    local text = mod.Subtitle and (mod.Name .. " - " .. mod.Subtitle) or mod.Name
+    if mod.IsManager then return text .. ". Settings for the mod manager itself." end
+    if not mod.Version and not mod.Author then return text end
+    return text .. "." .. (mod.Version and (" Version " .. mod.Version) or "")
+        .. (mod.Author and ((mod.Version and " by " or " By ") .. mod.Author) or "") .. "."
+end
+
+local function OnRowLeft(row)
+    local address = row:GetAddress()
     for _, ours in pairs(pages) do
-        if IsReal(ours.Control) and ours.Control:GetAddress() == address then
-            Log("Get Up Exits More is now " .. (changed:GetCurrentIndex() == 1 and "on" or "off") .. ".")
+        if ours.Showing and ours.RowAddresses[address] and IsReal(ours.Menu) then
+            SetInfo(ours.Menu, Describe(ours.Picked.Mod))
+            return
         end
     end
 end
 
--- Adds our tab and row to a Settings page. They start hidden.
+-- Shows each mod's tab, and the rows of the one that's picked.
+local function Refresh(ours)
+    ours.TabList:SetVisibility(ours.Showing and VISIBLE or HIDDEN)
+    for _, entry in ipairs(ours.Entries) do
+        local listed = ours.Showing and (not entry.Mod.IsUtility or ShowUtilities())
+        entry.Tab:SetVisibility(listed and VISIBLE or HIDDEN)
+        for _, row in ipairs(entry.Rows) do
+            row:SetVisibility(ours.Showing and entry == ours.Picked and VISIBLE or HIDDEN)
+        end
+    end
+end
+
+local function OnControlChanged(changed)
+    local address = changed:GetAddress()
+    for _, ours in pairs(pages) do
+        local found = ours.Controls[address]
+        if found and IsReal(found.Control) then
+            local folder, id = found.Mod.Folder, found.Setting.Id
+            local on = changed:GetCurrentIndex() == 1
+            if Choice(found.Mod, found.Setting) == on then return end -- already at the end of the list
+            choices[folder] = choices[folder] or {}
+            choices[folder][id] = on
+            Log(found.Mod.Name .. ": " .. found.Setting.Name .. " is now " .. (on and "on" or "off") .. ".")
+            if found.Mod.IsManager then Refresh(ours) end
+            return
+        end
+    end
+end
+
+-- A row with a name, and a description that shows along the bottom.
+local function MakeRow(ours, controller, name, description, control)
+    local menu = ours.Menu
+    local row = MakeAnother(menu.Gameplay_QuickMove_0:GetClass(), controller)
+    local path = row:GetClass():GetFullName():match("^%S+%s+(.+)$")
+    Follow(path, "BndEvt__WBP_SettingBar_Button_Background_", OnRowLeft)
+    Follow(path, "OnMouseLeave", OnRowLeft)
+    row.Text = FText(name)
+    row.DetailText = FText(description)
+    row.CanResetToDefault = false
+    if control then row.NamedSlot:SetContent(control) end
+    row:SetVisibility(HIDDEN)
+    menu.VerticalBox_Others:AddChild(row)
+    ours.RowAddresses[row:GetAddress()] = true
+    return row
+end
+
+-- This control is only the arrows and the text. Unlike the ones in Settings, it isn't tied to a game setting.
+local function MakeToggle(menu, controller)
+    local control = MakeAnother(menu.DefaultSpinner_QualityPreset:GetClass(), controller)
+    local path = control:GetClass():GetFullName():match("^%S+%s+(.+)$")
+    Follow(path, "BndEvt__LeftButton_", OnControlChanged)
+    Follow(path, "BndEvt__RightButton_", OnControlChanged)
+    control.Options = menu.Gameplay_QuickMove_Content.Options -- the game's own Disabled and Enabled
+    return control
+end
+
+-- Names too long for their tab scroll sideways, in the same box the game uses for jewellery names in lists.
+local function LetNameScroll(tab)
+    local name = tab.WBP_GCMCText
+    local line = name:GetParent()
+    local box = StaticConstructObject(StaticFindObject("/Script/GCMC.MarqueeScrollBox"), tab.WidgetTree)
+    if not IsReal(box) then error("the game didn't make a scrolling name box") end
+    box.ScrollSpeed, box.StartWaitTime, box.EndWaitTime = 25.0, 1.2, 1.2 -- the same as the game's lists
+    box.bEnableEdgeFade = false
+    box:SetVisibility(CLICK_THROUGH)
+    line:AddChild(box)
+    box.Slot:SetSize({ Value = 1.0, SizeRule = 1 })
+    box.Slot:SetVerticalAlignment(2) -- centred
+    line.Slot:SetPadding({ Left = 12.0, Top = 0.0, Right = 12.0, Bottom = 0.0 })
+    box:SetContent(name)
+end
+
+local function AddMod(ours, controller, mod)
+    local menu = ours.Menu
+    local entry = { Mod = mod, Rows = {} }
+
+    entry.Tab = MakeAnother(menu.Button_Setting_GamePlay:GetClass(), controller)
+    entry.Tab.ButtonText = FText(mod.Name)
+    entry.Tab:SetVisibility(HIDDEN)
+    Attempt("Letting a long name scroll", function() LetNameScroll(entry.Tab) end)
+    ours.TabList:AddChild(entry.Tab)
+
+    if mod.Problem then
+        Log(mod.Folder .. ": " .. mod.Problem)
+        table.insert(entry.Rows, MakeRow(ours, controller, "This mod's settings couldn't be read", mod.Problem))
+    end
+    if mod.Skipped then Log(mod.Folder .. ": " .. mod.Skipped) end
+    for _, setting in ipairs(mod.Settings) do
+        local control = MakeToggle(menu, controller)
+        table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Description, control))
+        control:SelectIndex(Choice(mod, setting) and 1 or 0)
+        ours.Controls[control:GetAddress()] = { Control = control, Mod = mod, Setting = setting }
+    end
+    if #entry.Rows == 0 then
+        table.insert(entry.Rows, MakeRow(ours, controller, "Nothing to show yet", "This mod has no settings the mod manager can show."))
+    end
+    table.insert(ours.Entries, entry)
+end
+
+-- The game's tab list can't scroll, because it only ever has eight. Ours goes under it, in a box that can.
+local function MakeTabList(menu)
+    local list = StaticConstructObject(StaticFindObject("/Script/UMG.ScrollBox"), menu.WidgetTree)
+    if not IsReal(list) then error("the engine didn't make a scrolling box") end
+    list:SetVisibility(HIDDEN)
+    menu.Button_Setting_GamePlay:GetParent():GetParent():AddChild(list)
+    list.Slot:SetSize({ Value = 1.0, SizeRule = 1 }) -- fill the height it's given, so the rest scrolls
+    return list
+end
+
+-- Adds our tabs and rows to a Settings page. They start hidden.
 local function AddOurs(menu, controller)
     local tabs = menu.Button_Setting_GamePlay:GetParent()
-    local rows = menu.VerticalBox_Others
-    local ours = { Menu = menu, Rows = rows, Games = {}, Showing = false }
-    for _, list in ipairs({ tabs, rows }) do
+    local ours = { Menu = menu, Entries = {}, Controls = {}, RowAddresses = {}, Games = {}, Showing = false }
+    for _, list in ipairs({ tabs, menu.VerticalBox_Others }) do
         for i = 0, list:GetChildrenCount() - 1 do table.insert(ours.Games, { Piece = list:GetChildAt(i) }) end
     end
     table.insert(ours.Games, { Piece = menu.Button_Apply })
+    ours.TabList = MakeTabList(menu)
 
-    ours.Tab = MakeAnother(menu.Button_Setting_GamePlay:GetClass(), controller)
-    ours.Tab.ButtonText = FText("Gemcow Polished")
-    ours.Tab:SetVisibility(HIDDEN)
-    tabs:AddChild(ours.Tab)
+    for _, mod in ipairs(ModList.Read()) do
+        if mod.IsManager then mod.Settings = MANAGER_SETTINGS end
+        AddMod(ours, controller, mod)
+    end
+    if #ours.Entries == 0 then error("no mods were found, not even this one") end
+    ours.Picked = ours.Entries[1]
 
-    -- This control is only the arrows and the text. Unlike the ones in Settings, it isn't tied to a game setting.
-    ours.Control = MakeAnother(menu.DefaultSpinner_QualityPreset:GetClass(), controller)
-    local controlPath = ours.Control:GetClass():GetFullName():match("^%S+%s+(.+)$")
-    Follow(controlPath, "BndEvt__LeftButton_", OnControlChanged)
-    Follow(controlPath, "BndEvt__RightButton_", OnControlChanged)
-    ours.Control.Options = menu.Gameplay_QuickMove_Content.Options -- the game's own Disabled and Enabled
-
-    ours.Row = MakeAnother(menu.Gameplay_QuickMove_0:GetClass(), controller)
-    ours.Row.Text = FText("Get Up Exits More")
-    ours.Row.DetailText = FText("Get Up closes more screens, the same way Escape does.")
-    ours.Row.CanResetToDefault = false
-    ours.Row.NamedSlot:SetContent(ours.Control)
-    ours.Row:SetVisibility(HIDDEN)
-    rows:AddChild(ours.Row)
-    ours.Control:SelectIndex(1)
+    -- The game un-highlights the tabs on this list when another is picked, so ours need to be on it.
+    local buttons = {}
+    menu.SettingsFieldButtons:ForEach(function(_, button) table.insert(buttons, button:get()) end)
+    for _, entry in ipairs(ours.Entries) do table.insert(buttons, entry.Tab) end
+    menu.SettingsFieldButtons = buttons
 
     pages[menu:GetAddress()] = ours
+    Log("Listed " .. #ours.Entries .. " mods.")
     return ours
+end
+
+local function Pick(ours, entry)
+    ours.Picked = entry
+    Refresh(ours)
+    ours.Menu:SelectSettingField(entry.Tab, ours.Menu.VerticalBox_Others)
+    SetInfo(ours.Menu, Describe(entry.Mod))
 end
 
 local function ShowOurs(ours)
@@ -153,28 +298,26 @@ local function ShowOurs(ours)
             game.Was = game.Piece:GetVisibility() -- so it goes back exactly how it was
             game.Piece:SetVisibility(HIDDEN)
         end
-        ours.Tab:SetVisibility(VISIBLE)
-        ours.Row:SetVisibility(VISIBLE)
+        ours.GamesInfo = ours.Menu.Text_SettingExplain.Text:ToString()
         ours.Showing = true
     end
-    ours.Menu:SelectSettingField(ours.Tab, ours.Rows)
-    Log("Showing our page.")
+    Pick(ours, ours.Picked)
 end
 
 local function ShowGames(ours)
     if not ours.Showing then return end
-    ours.Tab:SetVisibility(HIDDEN)
-    ours.Row:SetVisibility(HIDDEN)
-    for _, game in ipairs(ours.Games) do game.Piece:SetVisibility(game.Was) end
     ours.Showing = false
+    Refresh(ours)
+    for _, game in ipairs(ours.Games) do game.Piece:SetVisibility(game.Was) end
     ours.Menu:SelectSettingField(ours.Menu.Button_Setting_GamePlay, ours.Menu.VerticalBox_Gameplay)
-    Log("Showing the game's settings again.")
+    SetInfo(ours.Menu, ours.GamesInfo)
 end
 
 -- The pause menu: open its own Settings page, then swap ours in.
 local function OpenInPauseMenu(menu, controller)
     local ours = pages[menu:GetAddress()]
-    if not (ours and IsReal(ours.Tab) and IsReal(ours.Tab:GetParent())) then ours = AddOurs(menu, controller) end
+    local tab = ours and ours.Entries[1].Tab
+    if not (IsReal(tab) and IsReal(tab:GetParent())) then ours = AddOurs(menu, controller) end
     local press = FindFunction(menu:GetClass(), OPEN_SETTINGS)
     if not press then error("the game's Settings button has changed") end
     menu[press:GetFName():ToString()](menu)
@@ -184,7 +327,7 @@ end
 -- The main menu: open a separate copy of the Settings page, then swap ours in.
 local function OpenOverMainMenu(controller)
     for _, ours in pairs(pages) do
-        if IsReal(ours.Menu) and ours.Separate and ours.Menu:IsInViewport() then return end
+        if ours.Separate and IsReal(ours.Menu) and ours.Menu:IsInViewport() then return end
     end
     local page = MakeAnother(StaticFindObject(PAGE_PATH), controller)
     page.FromMainMenu = true -- opens straight to Settings, the way the main menu does it
@@ -239,14 +382,18 @@ local function OnClick(clicked)
         end
     end
     for menuAddress, ours in pairs(pages) do
-        if not (IsReal(ours.Menu) and IsReal(ours.Tab)) then
+        if not IsReal(ours.Menu) then
             pages[menuAddress] = nil
-        elseif ours.Tab:GetAddress() == address then
-            ShowOurs(ours)
-            return
         elseif ours.Menu.Button_Setting:GetAddress() == address then
             ShowGames(ours) -- the game's own Settings button, so give it its page back
             return
+        else
+            for _, entry in ipairs(ours.Entries) do
+                if IsReal(entry.Tab) and entry.Tab:GetAddress() == address then
+                    Pick(ours, entry)
+                    return
+                end
+            end
         end
     end
 end
