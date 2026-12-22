@@ -154,20 +154,20 @@ end
 
 function ModList.Read()
     local mods = {}
+    local showUtilities = Config.Read(MODS_FOLDER .. "/" .. OWN_FOLDER .. "/config.lua", "ShowUtilities")
     local installed = FindMods(IterateGameDirectories() or {}) or {}
     for folder, inside in pairs(installed) do
         -- Every mod has one of these. Folders without them, like UE4SS's "shared", aren't mods.
-        if type(inside) == "table" and (inside.Scripts or inside.scripts or inside.dlls) then
+        local isMod = type(inside) == "table" and (inside.Scripts or inside.scripts or inside.dlls)
+        if isMod and (showUtilities or not UTILITIES[folder]) then
             local mod = { Folder = folder, Name = folder, Settings = {} }
+            local text = ReadFile(MODS_FOLDER .. "/" .. folder .. "/mod.json")
+            mod.HasInfo = text ~= nil
+            if text then ReadInfo(mod, text) else ScanConfig(mod) end
             if folder == OWN_FOLDER then
-                mod.IsManager, mod.Name, mod.Order = true, "Mod Manager", 1
-                AddSetting(mod, "Show UE4SS Utilities",
-                    "Lists the mods that come with UE4SS at the top, before your other mods.", "ShowUtilities")
+                mod.IsManager, mod.TabName, mod.Order = true, "Mod Manager", 1
                 AddFolderButton(mod)
             else
-                local text = ReadFile(MODS_FOLDER .. "/" .. folder .. "/mod.json")
-                mod.HasInfo = text ~= nil
-                if text then ReadInfo(mod, text) else ScanConfig(mod) end
                 mod.IsUtility = UTILITIES[folder] == true
                 mod.HasSettings = #mod.Settings > 0
                 AddLoadSwitch(mod)

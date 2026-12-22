@@ -109,13 +109,6 @@ local function Follow(classPath, partOfName, callback)
     end)
 end
 
-local function ShowUtilities(ours)
-    for _, entry in ipairs(ours.Entries) do
-        if entry.Mod.IsManager then return entry.Mod.Settings[1].Value == true end
-    end
-    return false
-end
-
 -- The bar along the bottom. The game puts its own tip there whenever the mouse leaves a row.
 local function SetInfo(menu, text)
     menu.Text_SettingExplain.Text = FText(text)
@@ -124,7 +117,6 @@ end
 
 local function Describe(mod)
     local text = mod.Subtitle and (mod.Name .. " - " .. mod.Subtitle) or mod.Name
-    if mod.IsManager then return text .. ". Settings for the mod manager itself." end
     if not mod.Version and not mod.Author then return text end
     return text .. "." .. (mod.Version and (" Version " .. mod.Version) or "")
         .. (mod.Author and ((mod.Version and " by " or " By ") .. mod.Author) or "") .. "."
@@ -171,10 +163,8 @@ local function Refresh(ours)
     if ours.Notice then
         ours.Notice:SetVisibility(ours.Showing and NeedsRestart(ours) and CLICK_THROUGH or HIDDEN)
     end
-    local showUtilities = ShowUtilities(ours)
     for _, entry in ipairs(ours.Entries) do
-        local listed = ours.Showing and (not entry.Mod.IsUtility or showUtilities)
-        entry.Tab:SetVisibility(listed and VISIBLE or HIDDEN)
+        entry.Tab:SetVisibility(ours.Showing and VISIBLE or HIDDEN)
         for _, row in ipairs(entry.Rows) do
             row:SetVisibility(ours.Showing and entry == ours.Picked and VISIBLE or HIDDEN)
         end
@@ -285,7 +275,7 @@ local function AddMod(ours, controller, mod)
     local entry = { Mod = mod, Rows = {} }
 
     entry.Tab = MakeAnother(menu.Button_Setting_GamePlay:GetClass(), controller)
-    entry.Tab.ButtonText = FText(mod.Name)
+    entry.Tab.ButtonText = FText(mod.TabName or mod.Name)
     entry.Tab:SetVisibility(HIDDEN)
     Attempt("Letting a long name scroll", function() LetNameScroll(entry.Tab) end)
     ours.TabList:AddChild(entry.Tab)
