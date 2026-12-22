@@ -6,7 +6,7 @@
     A setting is named by where it is: "Features.GetUpExitsMore.Enabled" is the Enabled inside
     GetUpExitsMore, inside Features.
 
-    Copies it keeps next to the config, so nothing is ever lost:
+    Copies it keeps next to the file, so nothing is ever lost:
       config.original.lua       the file before the manager changed it for the first time
       config.backup.lua         the file as the manager last left it
       config.backup.<date>.lua  an older config.backup.lua, kept when the config was changed by
@@ -117,14 +117,30 @@ function Config.Read(file, path)
     return setting.Value
 end
 
+-- "config.lua" with "backup" gives "config.backup.lua".
+local function CopyName(file, kind)
+    local base, ending = file:match("^(.*)(%.%w+)$")
+    return base .. "." .. kind .. ending
+end
+
 local function KeepCopies(file, text)
-    local base = file:gsub("%.lua$", "")
-    local original, backup = base .. ".original.lua", base .. ".backup.lua"
+    local original, backup = CopyName(file, "original"), CopyName(file, "backup")
     if not ReadFile(original) and not WriteFile(original, text) then return false end
     local last = ReadFile(backup)
     if last and last ~= text then
-        return WriteFile(base .. ".backup." .. os.date("%Y-%m-%d-%H%M%S") .. ".lua", last)
+        return WriteFile(CopyName(file, "backup." .. os.date("%Y-%m-%d-%H%M%S")), last)
     end
+    return true
+end
+
+-- Saves a changed file, keeping copies. Returns true, or false and what went wrong.
+function Config.Save(file, text, changed)
+    if not KeepCopies(file, text) then return false, "A backup couldn't be made, so nothing was changed." end
+    if not WriteFile(file, changed) then
+        WriteFile(file, text)
+        return false, "The change couldn't be saved."
+    end
+    WriteFile(CopyName(file, "backup"), changed)
     return true
 end
 
@@ -141,13 +157,9 @@ function Config.Write(file, path, value)
     if not check or check.Value ~= value or (load(text) and not load(changed)) then
         return false, "The config couldn't be changed safely, so it was left alone."
     end
-    if not KeepCopies(file, text) then return false, "A backup couldn't be made, so the config was left alone." end
-    if not WriteFile(file, changed) then
-        WriteFile(file, text)
-        return false, "The config couldn't be saved."
-    end
-    WriteFile(file:gsub("%.lua$", "") .. ".backup.lua", changed)
-    return true
+    return Config.Save(file, text, changed)
 end
+
+Config.ReadFile = ReadFile
 
 return Config

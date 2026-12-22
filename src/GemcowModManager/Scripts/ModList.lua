@@ -6,6 +6,7 @@
 
 local Config = require("Config")
 local Json = require("Json")
+local Loading = require("Loading")
 
 local ModList = {}
 
@@ -50,7 +51,25 @@ local function AddSetting(mod, name, description, path)
     local file = MODS_FOLDER .. "/" .. mod.Folder .. "/config.lua"
     local value, problem = Config.Read(file, path)
     table.insert(mod.Settings, {
-        Name = name, Description = description, File = file, Path = path, Value = value, Problem = problem,
+        Name = name, Description = description, Value = value, Problem = problem,
+        Save = function(on) return Config.Write(file, path, on) end,
+    })
+end
+
+local onAtStart = {} -- which mods were on when the game started, by folder
+
+-- The switch at the top of each page that turns the whole mod on or off.
+local function AddLoadSwitch(mod)
+    local isOn = Loading.IsOn(MODS_FOLDER, mod.Folder)
+    if onAtStart[mod.Folder] == nil then onAtStart[mod.Folder] = isOn end
+    table.insert(mod.Settings, 1, {
+        Name = "This Mod",
+        Description = "Turns the whole mod on or off after you restart the game."
+            .. (mod.IsUtility and " Other mods may need this one to work." or ""),
+        Value = isOn,
+        IsLoadSwitch = true,
+        AtStart = onAtStart[mod.Folder],
+        Save = function(on) return Loading.Set(MODS_FOLDER, mod.Folder, on) end,
     })
 end
 
@@ -101,6 +120,8 @@ function ModList.Read()
                 mod.HasInfo = text ~= nil
                 if text then ReadInfo(mod, text) end
                 mod.IsUtility = UTILITIES[folder] == true
+                mod.HasSettings = #mod.Settings > 0
+                AddLoadSwitch(mod)
                 mod.Order = mod.IsUtility and 2 or mod.HasInfo and 3 or 4
             end
             table.insert(mods, mod)

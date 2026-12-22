@@ -3,7 +3,7 @@
     Adds a "Mod Manager" button to the main menu and the pause menu. It opens a page with a tab
     for every installed mod, and that mod's settings as rows. ModList.lua finds the mods.
     Flipping a switch changes that setting in the mod's own config.lua (Config.lua does that).
-    Mods aren't told about it yet, so they see it when they next read their config.
+    Mods see it when they next read their config. "This Mod" turns a whole mod on or off (Loading.lua).
 
     The page is the game's own Settings page with our tabs and rows showing instead of the game's.
     The game's are hidden, not removed, so its code still finds everything it expects.
@@ -11,7 +11,6 @@
       Main menu:  it has no Settings page of its own, so ours is a separate copy.
 ]]
 
-local Config = require("Config")
 local ModList = require("ModList")
 
 local BUTTON_TEXT = "Mod Manager"
@@ -32,6 +31,7 @@ local PAGE_PATH = MENUS[1].Path -- the Settings page is part of the pause menu
 local HIDDEN = 1 -- hidden, and takes up no room
 local VISIBLE = 0
 local CLICK_THROUGH = 3 -- visible, but clicks go to whatever is behind it
+local GREEN = { R = 0.27, G = 0.46, B = 0.17, A = 1.0 } -- a soft green, to go with the game's own warning red
 local OPEN_SETTINGS = "BndEvt__WBP_PauseMenu_Button_Setting_K2Node_" -- what pressing Settings runs
 
 local hooked = {}
@@ -140,9 +140,37 @@ local function OnRowLeft(row)
     end
 end
 
+-- The game's texts have their own warning red, so that's used for off.
+local function SetWarning(text, isWarning)
+    text:SetColorAsWarning(isWarning)
+end
+
+-- A mod that's off has a red tab. Its This Mod row is red or green.
+local function ColourMod(entry, setting)
+    SetWarning(entry.Tab.WBP_GCMCText, not setting.Value)
+    local name, value = entry.LoadRow.Text_Name, entry.LoadControl.TextBlock_0
+    name.SlateColorOverride = { SpecifiedColor = GREEN, ColorUseRule = 0 }
+    name.OverrideColor = setting.Value
+    SetWarning(name, not setting.Value)
+    name:Refresh()
+    value:SetColorAndOpacity(name.TextBlock.ColorAndOpacity)
+end
+
+local function NeedsRestart(ours)
+    for _, entry in ipairs(ours.Entries) do
+        for _, setting in ipairs(entry.Mod.Settings) do
+            if setting.IsLoadSwitch and setting.Value ~= setting.AtStart then return true end
+        end
+    end
+    return false
+end
+
 -- Shows each mod's tab, and the rows of the one that's picked.
 local function Refresh(ours)
     ours.TabList:SetVisibility(ours.Showing and VISIBLE or HIDDEN)
+    if ours.Notice then
+        ours.Notice:SetVisibility(ours.Showing and NeedsRestart(ours) and CLICK_THROUGH or HIDDEN)
+    end
     local showUtilities = ShowUtilities(ours)
     for _, entry in ipairs(ours.Entries) do
         local listed = ours.Showing and (not entry.Mod.IsUtility or showUtilities)
@@ -161,7 +189,7 @@ local function OnControlChanged(changed)
             local mod, setting = found.Mod, found.Setting
             local on = changed:GetCurrentIndex() == 1
             if setting.Value == on then return end -- already at the end of the list
-            local saved, problem = Config.Write(setting.File, setting.Path, on)
+            local saved, problem = setting.Save(on)
             if not saved then
                 Log(mod.Name .. ": " .. problem)
                 changed:SelectIndex(setting.Value and 1 or 0) -- put the switch back
@@ -170,7 +198,12 @@ local function OnControlChanged(changed)
             end
             setting.Value = on
             Log(mod.Name .. ": " .. setting.Name .. " is now " .. (on and "on" or "off") .. ".")
-            if mod.IsManager then Refresh(ours) end
+            if setting.IsLoadSwitch then
+                SetInfo(ours.Menu, on == setting.AtStart and "Back to how it was, so this mod doesn't need a restart."
+                    or "Restart the game for this to take effect.")
+                Attempt("Colouring a mod", function() ColourMod(found.Entry, setting) end)
+            end
+            Refresh(ours)
             return
         end
     end
@@ -229,10 +262,6 @@ local function AddMod(ours, controller, mod)
     Attempt("Letting a long name scroll", function() LetNameScroll(entry.Tab) end)
     ours.TabList:AddChild(entry.Tab)
 
-    if mod.Problem then
-        Log(mod.Folder .. ": " .. mod.Problem)
-        table.insert(entry.Rows, MakeRow(ours, controller, "This mod's settings couldn't be read", mod.Problem))
-    end
     if mod.Skipped then Log(mod.Folder .. ": " .. mod.Skipped) end
     for _, setting in ipairs(mod.Settings) do
         if setting.Problem then -- show the setting, and say why it can't be changed
@@ -240,13 +269,22 @@ local function AddMod(ours, controller, mod)
             table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Problem))
         else
             local control = MakeToggle(menu, controller)
-            table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Description, control))
+            local row = MakeRow(ours, controller, setting.Name, setting.Description, control)
+            table.insert(entry.Rows, row)
             control:SelectIndex(setting.Value and 1 or 0)
-            ours.Controls[control:GetAddress()] = { Control = control, Mod = mod, Setting = setting }
+            ours.Controls[control:GetAddress()] = { Control = control, Mod = mod, Setting = setting, Entry = entry }
+            if setting.IsLoadSwitch then
+                entry.LoadRow, entry.LoadControl = row, control
+                Attempt("Colouring a mod", function() ColourMod(entry, setting) end)
+            end
         end
     end
-    if #entry.Rows == 0 then
-        table.insert(entry.Rows, MakeRow(ours, controller, "Nothing to show yet", "This mod has no settings the mod manager can show."))
+    if mod.Problem then
+        Log(mod.Folder .. ": " .. mod.Problem)
+        table.insert(entry.Rows, MakeRow(ours, controller, "This mod's settings couldn't be read", mod.Problem))
+    end
+    if not (mod.IsManager or mod.HasSettings or mod.Problem) then
+        table.insert(entry.Rows, MakeRow(ours, controller, "No settings to show", "This mod hasn't said which settings to show here."))
     end
     table.insert(ours.Entries, entry)
 end
@@ -261,6 +299,22 @@ local function MakeTabList(menu)
     return list
 end
 
+-- "Requires Restart", above the right end of the panel. Shows on every tab until nothing needs one.
+local function MakeNotice(menu, controller)
+    local notice = MakeAnother(menu.Text_SettingExplain:GetClass(), controller)
+    notice.TextStyle = menu.Button_Setting_GamePlay.WBP_GCMCText.TextStyle
+    notice.Text = FText("Requires Restart")
+    notice:SetVisibility(HIDDEN)
+    SetWarning(notice, true)
+    menu.CanvasPanel_Settings:AddChild(notice)
+    local corner = { X = 0.85, Y = 0.1 } -- the panel's top right corner
+    notice.Slot:SetAnchors({ Minimum = corner, Maximum = corner })
+    notice.Slot:SetAlignment({ X = 1.0, Y = 1.0 })
+    notice.Slot:SetPosition({ X = 0.0, Y = -46.0 }) -- level with Return
+    notice.Slot:SetAutoSize(true)
+    return notice
+end
+
 -- Adds our tabs and rows to a Settings page. They start hidden.
 local function AddOurs(menu, controller)
     local tabs = menu.Button_Setting_GamePlay:GetParent()
@@ -270,6 +324,7 @@ local function AddOurs(menu, controller)
     end
     table.insert(ours.Games, { Piece = menu.Button_Apply })
     ours.TabList = MakeTabList(menu)
+    Attempt("Making the restart notice", function() ours.Notice = MakeNotice(menu, controller) end)
 
     for _, mod in ipairs(ModList.Read()) do
         AddMod(ours, controller, mod)
