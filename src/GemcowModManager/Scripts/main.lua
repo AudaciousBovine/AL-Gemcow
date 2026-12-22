@@ -87,21 +87,21 @@ local function MakeAnother(class, controller)
     return piece
 end
 
-local function FindFunction(class, nameStart)
+local function FindFunction(class, partOfName)
     local found
     class:ForEachFunction(function(fn)
-        if fn:GetFName():ToString():sub(1, #nameStart) == nameStart then found = fn end
+        if fn:GetFName():ToString():find(partOfName, 1, true) then found = fn end
     end)
     return found
 end
 
--- Runs the callback after any function on that class whose name starts with nameStart.
-local function Follow(classPath, nameStart, callback)
-    local id = classPath .. nameStart
+-- Runs the callback after the function on that class with partOfName in its name.
+local function Follow(classPath, partOfName, callback)
+    local id = classPath .. partOfName
     if hooked[id] then return end
     local class = StaticFindObject(classPath)
     if not IsReal(class) then return end
-    local fn = FindFunction(class, nameStart)
+    local fn = FindFunction(class, partOfName)
     if not fn then return end
     hooked[id] = true
     RegisterHook(fn:GetFullName():match("^%S+%s+(.+)$"), function(self)
@@ -236,6 +236,34 @@ local function MakeToggle(menu, controller)
     return control
 end
 
+local function OnPressed(button)
+    local address = button:GetAddress()
+    for _, ours in pairs(pages) do
+        local press = ours.Showing and ours.Presses[address]
+        if press then
+            press()
+            return
+        end
+    end
+end
+
+-- The same kind of button as Reset and Return, sized to fit where a switch would go.
+local function MakePressButton(ours, controller, text, press)
+    local menu = ours.Menu
+    local button = MakeAnother(menu.Button_Apply:GetClass(), controller)
+    Follow(button:GetClass():GetFullName():match("^%S+%s+(.+)$"), "OnButtonClickedEvent", OnPressed)
+    button.Text = FText(text)
+    button.EnableIcon, button.TextWithButton = false, false
+    button.OverrideTextStyle, button.TextStyle = true, menu.Button_Apply.TextStyle
+    local box = StaticConstructObject(StaticFindObject("/Script/UMG.SizeBox"), menu.WidgetTree)
+    if not IsReal(box) then error("the engine didn't make a box for the button") end
+    box:SetWidthOverride(220.0)
+    box:SetHeightOverride(40.0)
+    box:SetContent(button)
+    ours.Presses[button:GetAddress()] = press
+    return box
+end
+
 -- Names too long for their tab scroll sideways, in the same box the game uses for jewellery names in lists.
 local function LetNameScroll(tab)
     local name = tab.WBP_GCMCText
@@ -267,6 +295,9 @@ local function AddMod(ours, controller, mod)
         if setting.Problem then -- show the setting, and say why it can't be changed
             Log(mod.Folder .. ": " .. setting.Problem)
             table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Problem))
+        elseif setting.Press then
+            local button = MakePressButton(ours, controller, setting.ButtonText, setting.Press)
+            table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Description, button))
         else
             local control = MakeToggle(menu, controller)
             local row = MakeRow(ours, controller, setting.Name, setting.Description, control)
@@ -318,7 +349,7 @@ end
 -- Adds our tabs and rows to a Settings page. They start hidden.
 local function AddOurs(menu, controller)
     local tabs = menu.Button_Setting_GamePlay:GetParent()
-    local ours = { Menu = menu, Entries = {}, Controls = {}, RowAddresses = {}, Games = {}, Showing = false }
+    local ours = { Menu = menu, Entries = {}, Controls = {}, Presses = {}, RowAddresses = {}, Games = {}, Showing = false }
     for _, list in ipairs({ tabs, menu.VerticalBox_Others }) do
         for i = 0, list:GetChildrenCount() - 1 do table.insert(ours.Games, { Piece = list:GetChildAt(i) }) end
     end

@@ -56,6 +56,20 @@ local function AddSetting(mod, name, description, path)
     })
 end
 
+-- Windows opens a file:/// link to a folder in File Explorer.
+local function AddFolderButton(mod)
+    table.insert(mod.Settings, {
+        Name = "Mods Folder", Description = "Opens the folder your mods are in.",
+        ButtonText = "Open Folder",
+        Press = function()
+            local link = "file:///" .. MODS_FOLDER:gsub("\\", "/"):gsub("[%% #]", function(letter)
+                return ("%%%02X"):format(letter:byte())
+            end)
+            StaticFindObject("/Script/Engine.Default__KismetSystemLibrary"):LaunchURL(link)
+        end,
+    })
+end
+
 local onAtStart = {} -- which mods were on when the game started, by folder
 
 -- The switch at the top of each page that turns the whole mod on or off.
@@ -115,6 +129,7 @@ function ModList.Read()
                 mod.IsManager, mod.Name, mod.Order = true, "Mod Manager", 1
                 AddSetting(mod, "Show UE4SS Utilities",
                     "Lists the mods that come with UE4SS at the top, before your other mods.", "ShowUtilities")
+                AddFolderButton(mod)
             else
                 local text = ReadFile(MODS_FOLDER .. "/" .. folder .. "/mod.json")
                 mod.HasInfo = text ~= nil
