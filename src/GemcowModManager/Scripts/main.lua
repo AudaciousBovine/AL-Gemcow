@@ -3,7 +3,7 @@
     Adds a "Mod Manager" button to the main menu and the pause menu. It opens a page with a tab
     for every installed mod, and that mod's settings as rows. ModList.lua finds the mods.
     Flipping a switch changes that setting in the mod's own config.lua (Config.lua does that).
-    Mods see it when they next read their config. "This Mod" turns a whole mod on or off (Loading.lua).
+    Mods see it when they next read their config. "Load Mod" turns a whole mod on or off (Loading.lua).
 
     The page is the game's own Settings page with our tabs and rows showing instead of the game's.
     The game's are hidden, not removed, so its code still finds everything it expects.
@@ -145,7 +145,7 @@ local function SetWarning(text, isWarning)
     text:SetColorAsWarning(isWarning)
 end
 
--- A mod that's off has a red tab. Its This Mod row is red or green.
+-- A mod that's off has a red tab. Its Load Mod row is red or green.
 local function ColourMod(entry, setting)
     SetWarning(entry.Tab.WBP_GCMCText, not setting.Value)
     local name, value = entry.LoadRow.Text_Name, entry.LoadControl.TextBlock_0
@@ -315,7 +315,7 @@ local function AddMod(ours, controller, mod)
         table.insert(entry.Rows, MakeRow(ours, controller, "This mod's settings couldn't be read", mod.Problem))
     end
     if not (mod.IsManager or mod.HasSettings or mod.Problem) then
-        table.insert(entry.Rows, MakeRow(ours, controller, "No settings to show", "This mod hasn't said which settings to show here."))
+        table.insert(entry.Rows, MakeRow(ours, controller, "No settings to show", "There are no on/off settings to change for this mod."))
     end
     table.insert(ours.Entries, entry)
 end

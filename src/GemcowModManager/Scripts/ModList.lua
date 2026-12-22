@@ -1,6 +1,7 @@
 --[[
     Mod List
-    Finds every installed mod, reads the mod.json of the ones that have it, and puts them in order:
+    Finds every installed mod and its settings. The ones to show come from its mod.json, or from its
+    config.lua if it doesn't have one. The mods go in this order:
       1. The mod manager   2. UE4SS's own mods   3. Mods with a mod.json   4. Everything else
 ]]
 
@@ -47,13 +48,46 @@ local function Text(value)
 end
 
 -- A setting's value comes from the mod's own config.lua, and goes back there when it's changed.
-local function AddSetting(mod, name, description, path)
-    local file = MODS_FOLDER .. "/" .. mod.Folder .. "/config.lua"
+local function AddSetting(mod, name, description, path, file)
+    file = file or MODS_FOLDER .. "/" .. mod.Folder .. "/config.lua"
     local value, problem = Config.Read(file, path)
     table.insert(mod.Settings, {
         Name = name, Description = description, Value = value, Problem = problem,
         Save = function(on) return Config.Write(file, path, on) end,
     })
+end
+
+-- "GetUpExitsMore" gives "Get Up Exits More".
+local function Spaced(name)
+    name = name:gsub("_", " "):gsub("(%l)(%u)", "%1 %2"):gsub("(%u)(%u%l)", "%1 %2")
+    return (name:gsub("^%l", string.upper):gsub(" %l", string.upper))
+end
+
+-- "Features.GetUpExitsMore.Enabled" is called "Get Up Exits More", and it's in "Features".
+local function NameFromPath(path)
+    local parts = {}
+    for part in path:gmatch("[^.]+") do table.insert(parts, Spaced(part)) end
+    local last = parts[#parts]:lower()
+    if #parts > 1 and (last == "enabled" or last == "enable") then table.remove(parts) end
+    return table.remove(parts), table.concat(parts, ", ")
+end
+
+-- For mods without a mod.json: shows every on/off setting in their config.lua.
+local function ScanConfig(mod)
+    for _, place in ipairs({ "/config.lua", "/Scripts/config.lua" }) do
+        local file = MODS_FOLDER .. "/" .. mod.Folder .. place
+        local found, count = Config.Settings(ReadFile(file) or ""), {}
+        for _, setting in ipairs(found) do count[setting.Path] = (count[setting.Path] or 0) + 1 end
+        for _, setting in ipairs(found) do
+            -- Ones in a list have no name of their own, so there's no telling them apart.
+            if count[setting.Path] == 1 and not setting.Path:find("?", 1, true) then
+                local name, group = NameFromPath(setting.Path)
+                AddSetting(mod, name, (group ~= "" and "In " .. group .. ". " or "")
+                    .. "This mod may need a restart to notice the change.", setting.Path, file)
+            end
+        end
+        if #mod.Settings > 0 then return end
+    end
 end
 
 -- Windows opens a file:/// link to a folder in File Explorer.
@@ -77,8 +111,8 @@ local function AddLoadSwitch(mod)
     local isOn = Loading.IsOn(MODS_FOLDER, mod.Folder)
     if onAtStart[mod.Folder] == nil then onAtStart[mod.Folder] = isOn end
     table.insert(mod.Settings, 1, {
-        Name = "This Mod",
-        Description = "Turns the whole mod on or off after you restart the game."
+        Name = "Load Mod",
+        Description = "Whether the game loads this mod when it starts. Changes need a restart."
             .. (mod.IsUtility and " Other mods may need this one to work." or ""),
         Value = isOn,
         IsLoadSwitch = true,
@@ -133,7 +167,7 @@ function ModList.Read()
             else
                 local text = ReadFile(MODS_FOLDER .. "/" .. folder .. "/mod.json")
                 mod.HasInfo = text ~= nil
-                if text then ReadInfo(mod, text) end
+                if text then ReadInfo(mod, text) else ScanConfig(mod) end
                 mod.IsUtility = UTILITIES[folder] == true
                 mod.HasSettings = #mod.Settings > 0
                 AddLoadSwitch(mod)
