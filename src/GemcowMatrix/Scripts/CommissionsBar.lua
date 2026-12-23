@@ -31,6 +31,7 @@ local DRAG_ICON = TEXTURES .. "T_Icon_Hand"
 local ARROW_ICON = TEXTURES .. "T_TriArrow" -- points up; turned over while the list is closed
 local TIME_ICON = TEXTURES .. "T_Icon_SandTime"
 local ROW_PICTURE = TEXTURES .. "T_GFWindow_CenterGradient"
+local LINE_PICTURE = TEXTURES .. "T_GFWindow_Line"
 local TITLE_STYLE = "/Game/AGCMC/UIMisc/TextStyles/TS_Text_L"
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
@@ -66,8 +67,10 @@ local CARD_VIEW = 4 -- the game's number for how the card looks on the Deeds pag
 local DAILY = 1 -- the game's number for a normal commission; story ones have another
 
 local WIDTH = 400
-local HEADER_HEIGHT, ROW_HEIGHT = 36, 36
+local HEADER_HEIGHT, ROW_HEIGHT = 42, 36
+local TITLE_LIFT = 6 -- the letters sit low in their line, so this evens out the space above and below
 local BUTTON_SIZE, TYPE_SIZE, TIME_SIZE = 28, 24, 20
+local SUBTITLE_LINE = 90
 local EDGE_GAP = 20 -- from the side of the screen, until it's dragged
 local MOST_CARD_HEIGHT = 700
 
@@ -77,18 +80,27 @@ local RED = { R = 1.0, G = 0.05, B = 0.15, A = 1.0 }
 local GREEN = { R = 0.036, G = 0.26, B = 0.108, A = 1.0 } -- the game's green, if a row doesn't have a colour
 local DIM = { R = 1.0, G = 1.0, B = 1.0, A = 0.35 } -- nothing reserved for this one yet
 
+-- The game's windows are a little see-through. These keep ours the same, since things stack up.
+local ROW_OPACITY = 0.7 -- what the game uses for its own rows
+local CLIENT_GREEN = { R = GREEN.R, G = GREEN.G, B = GREEN.B, A = ROW_OPACITY }
+local HALF = { R = 1.0, G = 1.0, B = 1.0, A = 0.5 } -- what the game uses for its divider lines
+local CLEAR = { R = 0.0, G = 0.0, B = 0.0, A = 0.0 }
+
 -- The game's numbers for these.
-local FILL, LEFT, MIDDLE, RIGHT, TOP = 0, 1, 2, 3, 1
+local FILL, LEFT, MIDDLE, RIGHT, TOP, BOTTOM = 0, 1, 2, 3, 1, 3
 local HIDDEN, CLICK_THROUGH = 1, 3 -- hidden things don't take up any space
 
 -- Sitting down and clicking are both still happening when we hear about them, so let them finish.
 local FRAMES_TO_WAIT = 2
+
+local FADE_IN, FADE_OUT = 0.2, 0.15 -- in seconds, the same as the game's own menus
 
 local listOpen = false
 local openId -- the commission that's open, or nil
 local spots = {} -- where the bar was left, for each place
 
 local bar -- our window on screen, or nil
+local barPlace -- which place it was made for
 local handButton
 local clicks = {} -- what each of our buttons does
 local grab -- while dragging: where on the bar the mouse is holding it
@@ -171,11 +183,11 @@ local function MakeButton(controller, icon, click)
     return button
 end
 
-local function Layer(overlay, content, across, down, edge)
+local function Layer(overlay, content, across, down, edge, below)
     local slot = overlay:AddChildToOverlay(content)
     slot:SetHorizontalAlignment(across)
     slot:SetVerticalAlignment(down)
-    slot:SetPadding({ Left = edge or 0, Top = 0, Right = edge or 0, Bottom = 0 })
+    slot:SetPadding({ Left = edge or 0, Top = 0, Right = edge or 0, Bottom = below or 0 })
 end
 
 local function NextInLine(line, content, gap)
@@ -274,7 +286,8 @@ local function AddHeader(column, controller, held)
     arrow.Icon:SetRenderTransformAngle(listOpen and 0 or 180)
     handButton = MakeButton(controller, DRAG_ICON)
 
-    Layer(header, MakeText(controller, ("%s %d/%d"):format(TITLE, held, MostHeld()), TITLE_STYLE), MIDDLE, MIDDLE)
+    local title = MakeText(controller, ("%s %d/%d"):format(TITLE, held, MostHeld()), TITLE_STYLE)
+    Layer(header, title, MIDDLE, MIDDLE, 0, TITLE_LIFT)
     Layer(header, InBox(handButton, BUTTON_SIZE, BUTTON_SIZE), LEFT, MIDDLE, 10)
     Layer(header, InBox(arrow, BUTTON_SIZE, BUTTON_SIZE), RIGHT, MIDDLE, 10)
     column:AddChildToVerticalBox(InBox(header, nil, HEADER_HEIGHT))
@@ -296,13 +309,29 @@ local function AddRow(list, controller, commission)
     NextInLine(line, text, 10):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the row
 
     local row = MakePlain("/Script/UMG.Overlay")
-    Layer(row, MakePicture(Load(ROW_PICTURE), colour), FILL, FILL)
+    local background = MakePicture(Load(ROW_PICTURE), colour)
+    background:SetRenderOpacity(ROW_OPACITY)
+    Layer(row, background, FILL, FILL)
     Layer(row, MakeButton(controller, nil, Changed(function()
         openId = openId ~= commission.Id and commission.Id or nil
     end)), FILL, FILL)
     Layer(row, line, FILL, FILL, 14)
 
     list:AddChild(InBox(row, nil, ROW_HEIGHT))
+end
+
+-- "Conditions" and "Rewards" have a black box behind them, to hide the line running through the
+-- word. It shows up on a see-through panel, so use a short line on each side instead.
+local function ClearSubtitle(subtitle)
+    local box = subtitle.WBP_GCMCText:GetParent()
+    box:SetBrushColor(CLEAR)
+    subtitle.WBP_GCMCLine:GetParent():SetVisibility(HIDDEN)
+
+    local word = box:GetParent()
+    local line = word:GetParent()
+    NextInLine(line, InBox(MakePicture(Load(LINE_PICTURE), HALF), SUBTITLE_LINE, 2), 0)
+    NextInLine(line, word, 4) -- adding it again moves it after the first line
+    NextInLine(line, InBox(MakePicture(Load(LINE_PICTURE), HALF), SUBTITLE_LINE, 2), 4)
 end
 
 -- The game's own card, without the parts the bar already has.
@@ -317,12 +346,23 @@ local function AddCard(list, controller, commission)
     card.SizeBox_52:ClearMinDesiredHeight()
     card.SizeBox_52:SetMaxDesiredHeight(MOST_CARD_HEIGHT)
 
-    -- No window of its own, since it's inside ours.
+    -- It's inside our window, so its own backgrounds would make it too dark. The lines at the top
+    -- and bottom are part of one of them, so put those back, with the diamond in front.
     local window = card.WBP_GCMCWindow
-    window.NamedSlot.Slot:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 0 })
-    window.Border_44:SetBrushColor({ R = 0.0, G = 0.0, B = 0.0, A = 0.0 })
+    window["Border Brush Color"] = CLEAR
+    local inside = window.Border_44:GetContent()
+    for _, edge in ipairs({ TOP, BOTTOM }) do
+        local slot = inside:AddChildToOverlay(InBox(MakePicture(Load(LINE_PICTURE), WHITE), nil, 2))
+        slot:SetHorizontalAlignment(FILL)
+        slot:SetVerticalAlignment(edge)
+        slot:SetPadding({ Left = 0, Top = 8, Right = 0, Bottom = 1 })
+    end
+    local diamond = inside:AddChildToOverlay(window.Image_Rec)
+    diamond:SetHorizontalAlignment(MIDDLE)
+    diamond:SetVerticalAlignment(TOP)
+    card.Border_Request:SetBrushColor(CLEAR)
+    card.Border_170:SetBrushColor(CLIENT_GREEN)
     window.BackgroundBlur_37:SetVisibility(HIDDEN)
-    window.Image_Rec:SetVisibility(HIDDEN)
 
     -- The row above already has the name, so only keep the client.
     local client = card.Text_IntEnt:GetParent()
@@ -331,6 +371,9 @@ local function AddCard(list, controller, commission)
         local child = title:GetChildAt(i)
         if child:GetAddress() ~= client:GetAddress() then child:SetVisibility(HIDDEN) end
     end
+
+    ClearSubtitle(card.WBP_RequestSubtitle_1) -- Rewards
+    ClearSubtitle(card.SizeBox_Conditions:GetParent():GetChildAt(0)) -- Conditions
 
     -- The line above the buttons, and two labels only client offers use. They're blank here, but
     -- still take up space.
@@ -343,9 +386,33 @@ local function AddCard(list, controller, commission)
     frame.Slot:SetPadding({ Left = 12, Top = 15, Right = 12, Bottom = 16 })
 end
 
-local function RemoveBar()
-    if IsReal(bar) then bar:RemoveFromParent() end
-    bar, handButton, grab, clicks = nil, nil, nil, {}
+-- Runs once a frame, and only until the fade is finished.
+local function Fade(window, goal, whenDone)
+    local start, began = window:GetRenderOpacity(), os.clock()
+    local seconds = math.abs(goal - start) * (goal > start and FADE_IN or FADE_OUT)
+    local function Step()
+        if not IsReal(window) then return end
+        local done = seconds > 0 and math.min((os.clock() - began) / seconds, 1) or 1
+        window:SetRenderOpacity(start + (goal - start) * done)
+        if done < 1 then
+            ExecuteInGameThreadAfterFrames(1, function() pcall(Step) end)
+        elseif whenDone then
+            whenDone()
+        end
+    end
+    Step()
+end
+
+local function RemoveBar(fadeOut)
+    local old = bar
+    bar, barPlace, handButton, grab, clicks = nil, nil, nil, nil, {}
+    if not IsReal(old) then return end
+    if not fadeOut then
+        old:RemoveFromParent()
+        return
+    end
+    old:SetVisibility(CLICK_THROUGH) -- it's on its way out, so it shouldn't catch clicks
+    Fade(old, 0, function() old:RemoveFromParent() end)
 end
 
 local function PlayerAtStation()
@@ -383,12 +450,19 @@ local function MoveBar(controller, spot)
 end
 
 -- Makes the bar again from scratch, so it always matches what you have and what's open.
+-- It fades when it comes, goes or changes place, but not when you're just clicking on it.
 local function BuildBar(context)
-    RemoveBar()
     local controller = context.Active() and PlayerAtStation()
-    if not controller then return end
+    if not controller then
+        RemoveBar(true)
+        return
+    end
+    local place = CurrentPlace(controller)
+    local samePlace = IsReal(bar) and barPlace == place
+    local opacity = samePlace and bar:GetRenderOpacity() or 0
+    RemoveBar(not samePlace)
 
-    bar = Make(WINDOW_CLASS, controller)
+    bar, barPlace = Make(WINDOW_CLASS, controller), place
     local _, screenHeight = ScreenSize(controller)
     local column = MakePlain("/Script/UMG.VerticalBox")
     local commissions, held = GetCommissions()
@@ -406,10 +480,11 @@ local function BuildBar(context)
     end
 
     bar.NamedSlot:SetContent(InBox(column, WIDTH))
-    bar.NamedSlot.Slot:SetPadding({ Left = 0, Top = 12, Right = 0, Bottom = 6 })
+    bar:SetRenderOpacity(opacity)
     bar:AddToViewport(barLayer)
     bar:SetDesiredSizeInViewport({ X = 0, Y = 0 }) -- zero means as big as it needs to be
-    MoveBar(controller, spots[CurrentPlace(controller)])
+    MoveBar(controller, spots[place])
+    if opacity < 1 then Fade(bar, 1) end
 end
 
 -- Saving -----------------------------------------------------------------------
@@ -450,7 +525,7 @@ function CommissionsBar.Start(context)
 
     local function Build()
         if not Attempt("Making the commissions bar", function() BuildBar(context) end) then
-            Attempt("Removing the commissions bar", RemoveBar)
+            Attempt("Removing the commissions bar", function() RemoveBar() end)
         end
     end
 
