@@ -1,0 +1,81 @@
+--[[
+    Gemcow Matrix
+    Quality of life for Abyssal Lapidary. Settings are in config.lua, one folder up.
+
+    main.lua loads the settings and starts each feature.
+    Each feature is its own file and is listed in FEATURES below.
+]]
+
+local TAG = "[GemcowMatrix] "
+local FEATURES = { "GetUpExitsMore", "VendorsShowOwned" }
+
+local source = debug.getinfo(1, "S").source:gsub("^@", "")
+local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowMatrix"
+local configPath = modFolder .. "/config.lua"
+
+local function Log(text) print(TAG .. text .. "\n") end
+
+local running = {}
+local config = { Enabled = false, Features = {} }
+
+local PAUSE_MENU = "/Game/AGCMC/MenuAndSetting/WBP_PauseMenu.WBP_PauseMenu_C"
+local lastText -- the config file as it was last read
+
+-- Does nothing if the file hasn't changed, so it's fine to call often.
+-- If the file has a mistake in it, the last good settings stay in use.
+local function LoadConfig()
+    local file = io.open(configPath, "rb")
+    local text = file and file:read("a")
+    if file then file:close() end
+    if text ~= nil and text == lastText then return false end
+    lastText = text
+
+    local ok, result = pcall(dofile, configPath)
+    if not ok or type(result) ~= "table" then
+        Log("config.lua has a problem, keeping the last settings: " .. tostring(result))
+        return false
+    end
+    result.Features = result.Features or {}
+    config = result
+    for _, feature in ipairs(running) do
+        if feature.OnSettingsChanged then pcall(feature.OnSettingsChanged) end
+    end
+    Log("Settings loaded. Mod is " .. (config.Enabled and "on" or "off") .. ".")
+    return true
+end
+
+-- Returns a feature's settings, or nil if the feature or the whole mod is off.
+local function ActiveSettings(name)
+    local settings = config.Features[name]
+    if config.Enabled and settings and settings.Enabled then return settings end
+    return nil
+end
+
+LoadConfig()
+
+for _, name in ipairs(FEATURES) do
+    local ok, err = pcall(function()
+        local feature = require(name)
+        feature.Start({
+            Log = Log,
+            Active = function() return ActiveSettings(name) end,
+        })
+        running[#running + 1] = feature
+    end)
+    Log(ok and (name .. " ready.") or (name .. " could not start: " .. tostring(err)))
+end
+
+-- Read the config again when a save loads and when the pause menu closes. The game is paused while
+-- settings are being changed, so they're in place by the time the player is back.
+local following = false
+local function FollowPauseMenu()
+    LoadConfig()
+    if following then return end
+    local menu = StaticFindObject(PAUSE_MENU)
+    if not (menu and menu:IsValid()) then return end
+    following = true
+    RegisterHook(PAUSE_MENU .. ":CustomDestroy", function() pcall(LoadConfig) end)
+end
+
+RegisterHook("/Script/Engine.PlayerController:ClientRestart", function() pcall(FollowPauseMenu) end)
+ExecuteInGameThread(function() pcall(FollowPauseMenu) end)
