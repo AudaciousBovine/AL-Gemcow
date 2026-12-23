@@ -48,5 +48,10 @@ return {
                 { Name = "Craft item",          Allow = true, State = 5 },
             },
         },
+
+        -- Adds a pin to commissions you've accepted. The pinned one stays on screen at your stations.
+        PinnedCommissions = {
+            Enabled = true,
+        },
     },
 }

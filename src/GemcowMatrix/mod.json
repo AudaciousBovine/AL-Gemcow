@@ -16,6 +16,12 @@
             "name": "Vendors Show Owned",
             "setting": "Features.VendorsShowOwned.Enabled",
             "description": "Shops and crafting show how many of each item you already own, like 3 (1)."
+        },
+        {
+            "type": "toggle",
+            "name": "Pinned Commissions",
+            "setting": "Features.PinnedCommissions.Enabled",
+            "description": "Pin a commission to keep it on screen at the ore box, faceting table, workstation and jewellery bench."
         }
     ]
 }
