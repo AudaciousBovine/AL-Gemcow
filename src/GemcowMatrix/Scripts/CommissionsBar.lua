@@ -11,9 +11,13 @@
     same ticks and crosses as the game's Compare Commissions. A closed one gets a tick if
     everything fits.
 
+    In the Gem Case, a gem that fits the open commission can be reserved for it, which colours in
+    that commission's picture and puts a scroll on the gem in the list: gold for the open
+    commission, silver for another. It's only a marker: the gem can still be sold or used.
+
     Hold the hand to drag the bar. Each station remembers its own spot, and so do the cutting
-    options, Choose Facet Cut and the Gem Case. What's open and where the bar goes are saved in
-    commissions_bar.lua, one folder up. Delete that file to start fresh.
+    options, Choose Facet Cut and the Gem Case. What's open, what's reserved and where the bar
+    goes are saved in commissions_bar.lua, one folder up. Delete that file to start fresh.
 ]]
 
 local CommissionsBar = {}
@@ -37,6 +41,7 @@ local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 local DRAG_ICON = TEXTURES .. "T_Icon_Hand"
 local ARROW_ICON = TEXTURES .. "T_TriArrow" -- points up; turned over while the list is closed
 local TIME_ICON = TEXTURES .. "T_Icon_SandTime"
+local RESERVED_ICON = TEXTURES .. "T_Icon_Quest" -- the scroll the game uses for commissions
 local TICK = TEXTURES .. "T_Mark_Tick"
 local ROW_PICTURE = TEXTURES .. "T_GFWindow_CenterGradient"
 local LINE_PICTURE = TEXTURES .. "T_GFWindow_Line"
@@ -47,6 +52,7 @@ local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/Gem
 local SAVE_FILE = modFolder .. "/commissions_bar.lua"
 
 local TITLE = "Commissions"
+local RESERVE, UNRESERVE = "Reserve", "Unreserve"
 local TRIMMED_WORD = " Commission" -- this is the commissions bar, so the names don't need it
 
 local SHORTER = { ["Faceted Gems"] = "Gem" }
@@ -62,6 +68,7 @@ local MINERAL_CONDITIONS = {
 
 -- The game's own names in an item. The long endings belong to the game and could change with an update.
 local ITEM_ID = "GUID_44_CF0465C64EEA089B43C7A499DA43F817"
+local ITEM_LIST = "ItemDatas_3_28F8F1D544E3D5116DBFFAA42FE6A953"
 local ITEM_DETAILS = "Details_16_08FF735E42DE547762A391ADC75E158A"
 
 -- The places the bar shows.
@@ -76,6 +83,7 @@ local STATIONS = {
 local GEM_CASE, CHOOSE_CUT = 7, 8
 
 local CARD_VIEW = 4 -- the game's number for how the card looks on the Deeds page
+local FACETED_GEMS = 3 -- the game's number for this kind of item
 local GEM = 1 -- the game's number for commissions that want a cut gem
 local DAILY = 1 -- the game's number for a normal commission; story ones have another
 
@@ -86,11 +94,15 @@ local BUTTON_SIZE, TYPE_SIZE, TIME_SIZE, TICK_SIZE = 28, 24, 20, 22
 local SUBTITLE_LINE = 90
 local EDGE_GAP = 20 -- from the side of the screen, until it's dragged
 local MOST_CARD_HEIGHT = 700
+local MARK_SIZE, MARK_OVERHANG = 20, 4 -- the scroll on a reserved gem, and how far it hangs over the corner
+local ICON_PIECES = 2 -- what the game puts on an item's icon: the icon, and the equipped mark
 
 local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
 local YELLOW = { R = 1.0, G = 0.6, B = 0.05, A = 1.0 }
 local RED = { R = 1.0, G = 0.05, B = 0.15, A = 1.0 }
 local GREEN = { R = 0.036, G = 0.26, B = 0.108, A = 1.0 } -- the game's green, if a row doesn't have a colour
+local GOLD = { R = 1.0, G = 0.62, B = 0.2, A = 1.0 } -- something is reserved for this one
+local SILVER = { R = 0.7, G = 0.75, B = 0.8, A = 1.0 } -- reserved for one that isn't open
 local DIM = { R = 1.0, G = 1.0, B = 1.0, A = 0.35 } -- nothing reserved for this one yet
 
 -- The game's windows are a little see-through. These keep ours the same, since things stack up.
@@ -110,6 +122,7 @@ local FADE_IN, FADE_OUT = 0.2, 0.15 -- in seconds, the same as the game's own me
 
 local listOpen = false
 local openId -- the commission that's open, or nil
+local reserved = {} -- which gem is kept for each commission
 local spots = {} -- where the bar was left, for each place
 
 local bar -- our window on screen, or nil
@@ -119,6 +132,8 @@ local clicks = {} -- what each of our buttons does
 local grab -- while dragging: where on the bar the mouse is holding it
 local barLayer = 0 -- higher layers are drawn on top; the game keeps most screens on 0
 local openScreen -- the cutting options, Choose Facet Cut or Gem Case while it's open, or nil
+local gemRows = {} -- the rows in the Gem Case's list
+local reserveButton -- ours, under the gem's info in the Gem Case
 local gemCase -- the Gem Case's window while it's open, or nil
 local lastPreview -- the stone and cut the ticks were last made for
 local hooked = {}
@@ -156,8 +171,9 @@ local function Make(classPath, controller)
 end
 
 -- Makes one of the engine's plain pieces, such as a box to put things in.
-local function MakePlain(classPath)
-    local piece = StaticConstructObject(StaticFindObject(classPath), bar.WidgetTree)
+-- It belongs to the bar unless another owner is given.
+local function MakePlain(classPath, owner)
+    local piece = StaticConstructObject(StaticFindObject(classPath), (owner or bar).WidgetTree)
     if not IsReal(piece) then error("the engine didn't make a " .. classPath) end
     return piece
 end
@@ -170,8 +186,8 @@ local function InBox(content, width, height)
     return box
 end
 
-local function MakePicture(texture, colour)
-    local picture = MakePlain("/Script/UMG.Image")
+local function MakePicture(texture, colour, owner)
+    local picture = MakePlain("/Script/UMG.Image", owner)
     picture:SetBrushFromTexture(texture, false)
     picture:SetColorAndOpacity(colour)
     picture:SetVisibility(CLICK_THROUGH)
@@ -282,8 +298,8 @@ local function ReadDetail(details, name)
     return found
 end
 
-local function SameId(a, b)
-    return a.A == b.A and a.B == b.B and a.C == b.C and a.D == b.D
+local function IdText(id)
+    return table.concat({ id.A, id.B, id.C, id.D }, ",")
 end
 
 -- Each mineral has a number in the game's table. A gem keeps a copy of its row, and the row's name.
@@ -306,7 +322,7 @@ local function PickedGem()
     if not IsReal(store) then return nil end
     local shape
     store.GemMeshDatas:ForEach(function(key, value)
-        if SameId(key:get(), id) then shape = value:get() end
+        if IdText(key:get()) == IdText(id) then shape = value:get() end
     end)
     local weight = tonumber((ReadDetail(item[ITEM_DETAILS], "NetWeight") or ""):match("[%d.]+"))
     if not (shape and weight and IsReal(shape.DA_Item)) then return nil end
@@ -314,7 +330,7 @@ local function PickedGem()
     local tier = {}
     StaticFindObject(GAME_LIBRARY):GetTierFromItemData(item, page, tier, {})
     return {
-        Name = table.concat({ id.A, id.B, id.C, id.D }, ","),
+        Name = IdText(id),
         Item = item,
         Mineral = MineralNumber(shape),
         Weight = weight,
@@ -403,6 +419,33 @@ local function EverythingFits(controller, quest, preview)
     return conditions > 0 and CountTicks(card.VerticalBox_Conditions, Load(TICK)) >= conditions
 end
 
+-- Reserving --------------------------------------------------------------------
+
+local function OwnsGem(gemId)
+    local found = false
+    FindFirstOf("BP_CharacterSubsystem_C").Items:ForEach(function(kind, list)
+        if kind:get() ~= FACETED_GEMS then return end
+        list:get()[ITEM_LIST]:ForEach(function(_, item)
+            if IdText(item:get()[ITEM_ID]) == gemId then found = true end
+        end)
+    end)
+    return found
+end
+
+-- A reservation only counts while you still have the gem.
+local function IsReserved(commissionId)
+    local gemId = reserved[commissionId]
+    return gemId ~= nil and OwnsGem(gemId)
+end
+
+-- A gem is only ever kept for one commission, so this moves it if it was kept for another.
+local function Reserve(commissionId, gemId)
+    for other, gem in pairs(reserved) do
+        if gem == gemId then reserved[other] = nil end
+    end
+    reserved[commissionId] = gemId
+end
+
 -- Names and pictures -----------------------------------------------------------
 
 -- The game's own row already works out the name, the picture for the type and the colour. So fill
@@ -453,7 +496,8 @@ local function AddRow(list, controller, commission, preview)
 
     local line = MakePlain("/Script/UMG.HorizontalBox")
     line:SetVisibility(CLICK_THROUGH)
-    NextInLine(line, InBox(MakePicture(typeIcon, DIM), TYPE_SIZE, TYPE_SIZE), 0)
+    local typeColour = IsReserved(commission.Id) and GOLD or DIM
+    NextInLine(line, InBox(MakePicture(typeIcon, typeColour), TYPE_SIZE, TYPE_SIZE), 0)
     NextInLine(line, InBox(MakePicture(Load(TIME_ICON), TimeColour(commission.Quest)), TIME_SIZE, TIME_SIZE), 8)
     NextInLine(line, text, 10):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the row
     if EverythingFits(controller, commission.Quest, preview) then
@@ -646,6 +690,73 @@ local function BuildBar(context)
     if opacity < 1 then Fade(bar, 1) end
 end
 
+-- Puts Reserve under the gem's info, where tools have Take Out. The game clears that spot whenever
+-- it shows another item, so this puts it back each time.
+local function UpdateReserveButton()
+    if reserveButton and IsReal(reserveButton.Row) then reserveButton.Row:RemoveFromParent() end
+    reserveButton = nil
+    local gem = openScreen == "GemCase" and listOpen and openId and PickedGem()
+    if not gem then return end
+
+    local page = gemCase.Page_Inventory
+    local controller = page:GetOwningPlayer()
+    for _, commission in ipairs((GetCommissions())) do
+        if commission.Id == openId and EverythingFits(controller, commission.Quest, gem) then
+            local isKept = reserved[openId] == gem.Name
+            local made = {}
+            page:AddItemFunctionButton_Public(FText(isKept and UNRESERVE or RESERVE), false, false, made)
+            local buttons = page.VerticalBox_ItemButtons
+            reserveButton = {
+                Row = buttons:GetChildAt(buttons:GetChildrenCount() - 1),
+                Address = made.WBP_Button:GetAddress(),
+                Click = Changed(function()
+                    if isKept then reserved[commission.Id] = nil else Reserve(commission.Id, gem.Name) end
+                end),
+            }
+        end
+    end
+end
+
+-- Which colour of scroll this gem gets, if any.
+local function MarkColour(gemId)
+    if not IsReal(bar) then return nil end
+    for _, commission in ipairs((GetCommissions())) do
+        if reserved[commission.Id] == gemId then
+            return listOpen and commission.Id == openId and GOLD or SILVER
+        end
+    end
+end
+
+-- Puts the scroll in the top left of the item's icon, like the equipped mark in the bottom right.
+-- The game reuses rows for other items, so a scroll that's already there is recoloured or hidden.
+local function UpdateMark(row)
+    local colour = MarkColour(IdText(row.ItemData[ITEM_ID]))
+    local icon = row.WBP_GFIcon
+    local pieces = icon.Border:GetParent()
+    local count = pieces:GetChildrenCount()
+    local mark = count > ICON_PIECES and pieces:GetChildAt(count - 1) or nil
+    if not colour then
+        if mark then mark:SetVisibility(HIDDEN) end
+        return
+    end
+    if not mark then
+        mark = MakePicture(Load(RESERVED_ICON), colour, icon)
+        mark:SetDesiredSizeOverride({ X = MARK_SIZE, Y = MARK_SIZE })
+        local slot = pieces:AddChildToOverlay(mark)
+        slot:SetHorizontalAlignment(LEFT)
+        slot:SetVerticalAlignment(TOP)
+        slot:SetPadding({ Left = -MARK_OVERHANG, Top = -MARK_OVERHANG, Right = 0, Bottom = 0 })
+    end
+    mark:SetColorAndOpacity(colour)
+    mark:SetVisibility(CLICK_THROUGH)
+end
+
+local function UpdateMarks()
+    for _, row in pairs(gemRows) do
+        if IsReal(row) then UpdateMark(row) end
+    end
+end
+
 -- Saving -----------------------------------------------------------------------
 
 local function LoadSaved()
@@ -653,6 +764,7 @@ local function LoadSaved()
     if not ok or type(saved) ~= "table" then return end
     listOpen = saved.ListOpen == true
     openId = saved.OpenCommission
+    reserved = saved.Reserved or {}
     spots = saved.Spots or {}
 end
 
@@ -662,13 +774,19 @@ local function Save()
         table.insert(lines, ("        %s = { X = %d, Y = %d },\n"):format(place, spot.X // 1, spot.Y // 1))
     end
     table.sort(lines)
+    local kept = {}
+    for commission, gem in pairs(reserved) do
+        table.insert(kept, ("        [%q] = %q,\n"):format(commission, gem))
+    end
+    table.sort(kept)
     local file, problem = io.open(SAVE_FILE, "w")
     if not file then error(problem) end
-    file:write("-- What's open on the commissions bar, and where it was left in each place.\n",
+    file:write("-- What's open on the commissions bar, what's reserved, and where it was left in each place.\n",
         "-- Delete this file to start fresh.\n",
         "return {\n",
         ("    ListOpen = %s,\n"):format(listOpen),
         openId and ("    OpenCommission = %q,\n"):format(openId) or "",
+        "    Reserved = { -- commission, then gem\n", table.concat(kept), "    },\n",
         "    Spots = {\n", table.concat(lines), "    },\n}\n")
     file:close()
 end
@@ -686,6 +804,8 @@ function CommissionsBar.Start(context)
         if not Attempt("Making the commissions bar", function() BuildBar(context) end) then
             Attempt("Removing the commissions bar", function() RemoveBar() end)
         end
+        Attempt("Updating the Reserve button", UpdateReserveButton)
+        Attempt("Marking reserved gems", UpdateMarks)
     end
 
     local function BuildSoon()
@@ -728,7 +848,8 @@ function CommissionsBar.Start(context)
     end
 
     local function OnClick(button)
-        local click = clicks[button:GetAddress()]
+        local address = button:GetAddress()
+        local click = clicks[address] or reserveButton and reserveButton.Address == address and reserveButton.Click
         if click then click() end
     end
 
@@ -752,7 +873,7 @@ function CommissionsBar.Start(context)
     -- Back to the normal layer, so the pause menu and everything else can cover the bar again.
     -- Deeds is one of these menus too, so this also catches a commission being abandoned there.
     local function OnMenuClosed()
-        gemCase = nil
+        gemCase, gemRows = nil, {}
         if barLayer ~= 0 then openScreen, screenBehind, barLayer = screenBehind, nil, 0 end
         BuildSoon()
     end
@@ -770,9 +891,17 @@ function CommissionsBar.Start(context)
         ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
             Attempt("Checking the gem", function()
                 local preview = GetPreview()
-                if (preview and preview.Name) ~= lastPreview then Build() end
+                if (preview and preview.Name) ~= lastPreview then Build() else UpdateReserveButton() end
             end)
         end)
+    end
+
+    -- The game fills in a row whenever it scrolls into view.
+    local function OnRowFilled(page, rowParam)
+        if page.WindowState ~= GEM_CASE then return end
+        local row = rowParam:get()
+        gemRows[row:GetAddress()] = row
+        UpdateMark(row)
     end
 
     local function OnCuttingOptionsClosed()
@@ -790,8 +919,8 @@ function CommissionsBar.Start(context)
             if name ~= partOfName and not (name:find("^BndEvt") and name:find(partOfName, 1, true)) then return end
             local path = fn:GetFullName():match("^%S+%s+(.+)$")
             if hooked[path] == fn:GetAddress() then return end
-            RegisterHook(path, function(self)
-                Attempt("Following the game's menus", function() callback(self:get()) end)
+            RegisterHook(path, function(self, first)
+                Attempt("Following the game's menus", function() callback(self:get(), first) end)
             end)
             hooked[path] = fn:GetAddress()
         end)
@@ -807,10 +936,11 @@ function CommissionsBar.Start(context)
             Follow(CUTTING_OPTIONS_CLASS, "UpdateEstimate", OnPreviewChanged)
             Follow(ITEM_PAGE_CLASS, "ItemLine_Click", OnPreviewChanged)
             Follow(ITEM_PAGE_CLASS, "ShowItem3D", OnPreviewChanged)
+            Follow(ITEM_PAGE_CLASS, "BindVirtualRow", OnRowFilled)
             Follow(MENU_CLASS, "Construct", OnMenuOpened)
             Follow(MENU_CLASS, "CustomDestroy", OnMenuClosed)
         end)
-        openScreen, screenBehind, barLayer, gemCase = nil, nil, 0, nil
+        openScreen, screenBehind, barLayer, gemCase, gemRows = nil, nil, 0, nil, {}
         BuildSoon()
     end
 
