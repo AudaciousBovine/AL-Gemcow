@@ -7,6 +7,10 @@
     The arrow opens the list. Clicking a commission opens it under its name, using the game's own
     commission card. The arrow then closes the open commission first, and the list after that.
 
+    With a stone ready to cut, or a gem picked in the Gem Case, an open gem commission gets the
+    same ticks and crosses as the game's Compare Commissions. A closed one gets a tick if
+    everything fits.
+
     Hold the hand to drag the bar. Each station remembers its own spot, and so do the cutting
     options, Choose Facet Cut and the Gem Case. What's open and where the bar goes are saved in
     commissions_bar.lua, one folder up. Delete that file to start fresh.
@@ -20,6 +24,9 @@ local TEXT_CLASS = "/Game/AGCMC/UIMisc/TextStyles/WBP_GCMCText.WBP_GCMCText_C"
 local CARD_CLASS = "/Game/AGCMC/Narrative/Request/WBP_QuestDetail.WBP_QuestDetail_C"
 local GAME_ROW_CLASS = "/Game/AGCMC/Quest/WBP_QuestUnit.WBP_QuestUnit_C" -- a row in the game's own list
 local CUTTING_OPTIONS_CLASS = "/Game/AGCMC/OreAndGem/FacetTable/WBP_Facet_SelectMethod.WBP_Facet_SelectMethod_C"
+local ITEM_PAGE_CLASS = "/Game/AGCMC/CharacterAndItem/Pages/WBP_CharacterPage_Inventory.WBP_CharacterPage_Inventory_C"
+local GAME_LIBRARY = "/Game/AGCMC/Misc/FunctionLibraryGCMC.Default__FunctionLibraryGCMC_C"
+local MINERAL_TABLE = "/Game/AGCMC/OreAndGem/DT_MineralMaterial"
 local MENU_CLASS = "/Game/AGCMC/CharacterAndItem/WBP_CharacterWindow.WBP_CharacterWindow_C"
 
 -- The full names have a number in them that updates can change.
@@ -30,6 +37,7 @@ local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 local DRAG_ICON = TEXTURES .. "T_Icon_Hand"
 local ARROW_ICON = TEXTURES .. "T_TriArrow" -- points up; turned over while the list is closed
 local TIME_ICON = TEXTURES .. "T_Icon_SandTime"
+local TICK = TEXTURES .. "T_Mark_Tick"
 local ROW_PICTURE = TEXTURES .. "T_GFWindow_CenterGradient"
 local LINE_PICTURE = TEXTURES .. "T_GFWindow_Line"
 local TITLE_STYLE = "/Game/AGCMC/UIMisc/TextStyles/TS_Text_L"
@@ -52,6 +60,10 @@ local MINERAL_CONDITIONS = {
     [27] = true, -- this type of mineral, like Crystal
 }
 
+-- The game's own names in an item. The long endings belong to the game and could change with an update.
+local ITEM_ID = "GUID_44_CF0465C64EEA089B43C7A499DA43F817"
+local ITEM_DETAILS = "Details_16_08FF735E42DE547762A391ADC75E158A"
+
 -- The places the bar shows.
 local STATIONS = {
     BP_OreStorage_C = true,
@@ -64,12 +76,13 @@ local STATIONS = {
 local GEM_CASE, CHOOSE_CUT = 7, 8
 
 local CARD_VIEW = 4 -- the game's number for how the card looks on the Deeds page
+local GEM = 1 -- the game's number for commissions that want a cut gem
 local DAILY = 1 -- the game's number for a normal commission; story ones have another
 
 local WIDTH = 400
 local HEADER_HEIGHT, ROW_HEIGHT = 42, 36
 local TITLE_LIFT = 6 -- the letters sit low in their line, so this evens out the space above and below
-local BUTTON_SIZE, TYPE_SIZE, TIME_SIZE = 28, 24, 20
+local BUTTON_SIZE, TYPE_SIZE, TIME_SIZE, TICK_SIZE = 28, 24, 20, 22
 local SUBTITLE_LINE = 90
 local EDGE_GAP = 20 -- from the side of the screen, until it's dragged
 local MOST_CARD_HEIGHT = 700
@@ -106,6 +119,8 @@ local clicks = {} -- what each of our buttons does
 local grab -- while dragging: where on the bar the mouse is holding it
 local barLayer = 0 -- higher layers are drawn on top; the game keeps most screens on 0
 local openScreen -- the cutting options, Choose Facet Cut or Gem Case while it's open, or nil
+local gemCase -- the Gem Case's window while it's open, or nil
+local lastPreview -- the stone and cut the ticks were last made for
 local hooked = {}
 
 local function IsReal(object)
@@ -256,6 +271,140 @@ local function ShortName(controller, quest, name)
     return mineral ~= "" and kind .. ": " .. mineral or kind
 end
 
+-- Ticks and crosses ------------------------------------------------------------
+
+-- A cut's shape and a gem's weight are kept as text, in a list of names and values.
+local function ReadDetail(details, name)
+    local found
+    details:ForEach(function(key, value)
+        if key:get():ToString() == name then found = value:get():ToString() end
+    end)
+    return found
+end
+
+local function SameId(a, b)
+    return a.A == b.A and a.B == b.B and a.C == b.C and a.D == b.D
+end
+
+-- Each mineral has a number in the game's table. A gem keeps a copy of its row, and the row's name.
+local function MineralNumber(shape)
+    local number = shape.MineralMaterial.MaterialIndex
+    if number > 0 then return number end
+    local row = Load(MINERAL_TABLE):FindRow(shape.MineralRowName:ToString())
+    return row and row.MaterialIndex or 0
+end
+
+-- The gem picked in the Gem Case, or nil.
+local function PickedGem()
+    local page = IsReal(gemCase) and gemCase.Page_Inventory
+    if not (page and IsReal(page)) then return nil end
+    local item = page.CurrentItemData
+    local id = item[ITEM_ID]
+
+    -- What it's made of and how it's cut are saved with its shape.
+    local store = FindFirstOf("BP_FacetStoneSaveActor_C")
+    if not IsReal(store) then return nil end
+    local shape
+    store.GemMeshDatas:ForEach(function(key, value)
+        if SameId(key:get(), id) then shape = value:get() end
+    end)
+    local weight = tonumber((ReadDetail(item[ITEM_DETAILS], "NetWeight") or ""):match("[%d.]+"))
+    if not (shape and weight and IsReal(shape.DA_Item)) then return nil end
+
+    local tier = {}
+    StaticFindObject(GAME_LIBRARY):GetTierFromItemData(item, page, tier, {})
+    return {
+        Name = table.concat({ id.A, id.B, id.C, id.D }, ","),
+        Item = item,
+        Mineral = MineralNumber(shape),
+        Weight = weight,
+        Quality = tier.Rarity,
+        Cut = shape.DA_Item,
+    }
+end
+
+-- The stone on the wheel and the cut that's picked, or nil if there isn't one ready.
+local function StoneOnWheel()
+    local bench = FindFirstOf("BP_FacetingTable_C")
+    local options = IsReal(bench) and bench.WBP_Facet_SelectMethod
+    if not (options and IsReal(options)) then return nil end
+    local cut = options.ReferenceFacet
+    if not IsReal(cut) or options.ReferenceMineralIndex < 0 or options.ReferenceWeight <= 0 then return nil end
+
+    return {
+        Mineral = options.ReferenceMineralIndex,
+        Weight = options.ReferenceWeight,
+        Quality = options.ReferenceQuality,
+        Cut = cut,
+        Name = table.concat({
+            options.ReferenceMineralIndex, options.ReferenceWeight, options.ReferenceQuality, cut:GetFullName(),
+        }, " "),
+    }
+end
+
+-- What the ticks are for, wherever you are.
+local function GetPreview()
+    if openScreen == "GemCase" then return PickedGem() end
+    if openScreen == "CuttingOptions" or openScreen == "ChooseFacetCut" then return StoneOnWheel() end
+    return nil
+end
+
+-- The game's commission card adds the ticks itself while Compare Commissions is open, using what's
+-- in its preview. So say it's open just while the card is being filled in.
+local function FillCard(card, quest, preview)
+    local quests = FindFirstOf("BP_QuestSubsystem_C")
+    if not preview or quest.CustomerRequest.RequestType ~= GEM or quests.bProductionReference then
+        card:Update(quest, CARD_VIEW)
+        return
+    end
+    local wanted = quests.ProductionPreview
+    wanted.Type = GEM
+    wanted.MineralIndex = preview.Mineral
+    wanted.NetWeight = preview.Weight
+    wanted.Quality = preview.Quality
+    wanted.Facet = preview.Cut
+    wanted.FacetTier = preview.Cut.Tier
+    wanted.FacetShape = ReadDetail(preview.Cut.DefaultDetails, "FacetShape") or ""
+
+    quests.bProductionReference = true
+    local ok, problem = pcall(function() card:Update(quest, CARD_VIEW) end)
+    quests.bProductionReference = false
+    if not ok then error(problem) end
+end
+
+local PANELS = { HorizontalBox = true, VerticalBox = true, Overlay = true, SizeBox = true }
+
+-- Counts the ticks inside a piece of the card.
+local function CountTicks(piece, tick)
+    local kind = piece:GetClass():GetFName():ToString()
+    if kind == "Image" then
+        local picture = piece.Brush.ResourceObject
+        return IsReal(picture) and picture:GetAddress() == tick:GetAddress() and 1 or 0
+    end
+    local count = 0
+    if PANELS[kind] then
+        for i = 0, piece:GetChildrenCount() - 1 do count = count + CountTicks(piece:GetChildAt(i), tick) end
+    end
+    return count
+end
+
+-- True if the stone or gem meets every condition.
+local function EverythingFits(controller, quest, preview)
+    if not preview or quest.CustomerRequest.RequestType ~= GEM then return false end
+    if preview.Item then -- it's finished, so the game can say
+        local answer = {}
+        FindFirstOf("BP_QuestSubsystem_C"):MatchItemAgainstRequest(preview.Item, quest.CustomerRequest, answer)
+        return answer.Matched == true
+    end
+    local conditions = 0
+    quest.CustomerRequest.Conditions:ForEach(function() conditions = conditions + 1 end)
+    local card = Make(CARD_CLASS, controller) -- only for reading, never shown
+    FillCard(card, quest, preview)
+    return conditions > 0 and CountTicks(card.VerticalBox_Conditions, Load(TICK)) >= conditions
+end
+
+-- Names and pictures -----------------------------------------------------------
+
 -- The game's own row already works out the name, the picture for the type and the colour. So fill
 -- one in, read those from it, and never show it.
 local function Describe(controller, quest)
@@ -293,7 +442,7 @@ local function AddHeader(column, controller, held)
     column:AddChildToVerticalBox(InBox(header, nil, HEADER_HEIGHT))
 end
 
-local function AddRow(list, controller, commission)
+local function AddRow(list, controller, commission, preview)
     local name, typeIcon, colour = Describe(controller, commission.Quest)
 
     local text = MakePlain("/Script/GCMC.MarqueeScrollBox") -- long names scroll sideways, like the game's
@@ -307,6 +456,9 @@ local function AddRow(list, controller, commission)
     NextInLine(line, InBox(MakePicture(typeIcon, DIM), TYPE_SIZE, TYPE_SIZE), 0)
     NextInLine(line, InBox(MakePicture(Load(TIME_ICON), TimeColour(commission.Quest)), TIME_SIZE, TIME_SIZE), 8)
     NextInLine(line, text, 10):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the row
+    if EverythingFits(controller, commission.Quest, preview) then
+        NextInLine(line, InBox(MakePicture(Load(TICK), WHITE), TICK_SIZE, TICK_SIZE), 8)
+    end
 
     local row = MakePlain("/Script/UMG.Overlay")
     local background = MakePicture(Load(ROW_PICTURE), colour)
@@ -335,13 +487,14 @@ local function ClearSubtitle(subtitle)
 end
 
 -- The game's own card, without the parts the bar already has.
-local function AddCard(list, controller, commission)
+local function AddCard(list, controller, commission, preview)
     local card = Make(CARD_CLASS, controller)
     list:AddChild(card)
-    card:Update(commission.Quest, CARD_VIEW)
+    FillCard(card, commission.Quest, preview)
     card:HideButtons(true) -- so Deliver and Abandon can't be clicked from here
 
     -- As tall as what's written on it.
+    card.SizeBox_52:SetWidthOverride(WIDTH)
     card.SizeBox_52:ClearHeightOverride()
     card.SizeBox_52:ClearMinDesiredHeight()
     card.SizeBox_52:SetMaxDesiredHeight(MOST_CARD_HEIGHT)
@@ -466,13 +619,19 @@ local function BuildBar(context)
     local _, screenHeight = ScreenSize(controller)
     local column = MakePlain("/Script/UMG.VerticalBox")
     local commissions, held = GetCommissions()
+    local worked, preview = pcall(GetPreview)
+    if not worked then
+        context.Log("Reading the gem didn't work, so there are no ticks: " .. tostring(preview))
+        preview = nil
+    end
+    lastPreview = preview and preview.Name
     AddHeader(column, controller, held)
 
     if listOpen then
         local list = MakePlain("/Script/UMG.ScrollBox") -- only scrolls if it doesn't fit on the screen
         for _, commission in ipairs(commissions) do
-            AddRow(list, controller, commission)
-            if commission.Id == openId then AddCard(list, controller, commission) end
+            AddRow(list, controller, commission, preview)
+            if commission.Id == openId then AddCard(list, controller, commission, preview) end
         end
         local box = InBox(list)
         box:SetMaxDesiredHeight(screenHeight - HEADER_HEIGHT - 40)
@@ -577,6 +736,7 @@ function CommissionsBar.Start(context)
 
     local function OnMenuOpened(menu)
         if menu.WindowState ~= GEM_CASE and menu.WindowState ~= CHOOSE_CUT then return end
+        gemCase = menu.WindowState == GEM_CASE and menu or nil
         screenBehind = openScreen
         openScreen = menu.WindowState == GEM_CASE and "GemCase" or "ChooseFacetCut"
         -- The menu is on a higher layer than the bar, so go one above it.
@@ -592,6 +752,7 @@ function CommissionsBar.Start(context)
     -- Back to the normal layer, so the pause menu and everything else can cover the bar again.
     -- Deeds is one of these menus too, so this also catches a commission being abandoned there.
     local function OnMenuClosed()
+        gemCase = nil
         if barLayer ~= 0 then openScreen, screenBehind, barLayer = screenBehind, nil, 0 end
         BuildSoon()
     end
@@ -600,6 +761,18 @@ function CommissionsBar.Start(context)
     local function OnCuttingOptionsOpened()
         openScreen = "CuttingOptions"
         BuildSoon()
+    end
+
+    -- The stone's numbers arrive a moment after the screen opens, and change with the cut. In the
+    -- Gem Case they change with the gem you pick.
+    local function OnPreviewChanged()
+        if not IsReal(bar) then return end
+        ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
+            Attempt("Checking the gem", function()
+                local preview = GetPreview()
+                if (preview and preview.Name) ~= lastPreview then Build() end
+            end)
+        end)
     end
 
     local function OnCuttingOptionsClosed()
@@ -630,10 +803,14 @@ function CommissionsBar.Start(context)
             Follow(BUTTON_CLASS, PRESS_FUNCTION, OnPress)
             Follow(CUTTING_OPTIONS_CLASS, "Construct", OnCuttingOptionsOpened)
             Follow(CUTTING_OPTIONS_CLASS, "CustomDestroy", OnCuttingOptionsClosed)
+            Follow(CUTTING_OPTIONS_CLASS, "Update", OnPreviewChanged)
+            Follow(CUTTING_OPTIONS_CLASS, "UpdateEstimate", OnPreviewChanged)
+            Follow(ITEM_PAGE_CLASS, "ItemLine_Click", OnPreviewChanged)
+            Follow(ITEM_PAGE_CLASS, "ShowItem3D", OnPreviewChanged)
             Follow(MENU_CLASS, "Construct", OnMenuOpened)
             Follow(MENU_CLASS, "CustomDestroy", OnMenuClosed)
         end)
-        openScreen, screenBehind, barLayer = nil, nil, 0
+        openScreen, screenBehind, barLayer, gemCase = nil, nil, 0, nil
         BuildSoon()
     end
 
