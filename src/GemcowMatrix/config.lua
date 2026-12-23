@@ -49,8 +49,8 @@ return {
             },
         },
 
-        -- Adds a pin to commissions you've accepted. The pinned one stays on screen at your stations.
-        PinnedCommissions = {
+        -- A bar at your stations that lists the commissions you've accepted.
+        CommissionsBar = {
             Enabled = true,
         },
     },

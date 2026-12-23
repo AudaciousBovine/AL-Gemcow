@@ -6,9 +6,12 @@
     What's on screen is a second copy of the game's own commission card, so it looks the
     same and the game fills it in. One commission can be pinned at a time.
 
-    Hold the hand in its other corner to drag it. Each station remembers its own spot, and so
-    do the cutting options, Choose Facet Cut and the Gem Case. The spots are saved in
-    card_spots.lua, one folder up. Delete that file to put them all back.
+    Its buttons are in a row along the top. Hold the hand to drag it. Each station remembers its own spot, and so
+    do the cutting options, Choose Facet Cut and the Gem Case. The arrow folds the card down to
+    its title bar.
+
+    What's pinned, whether it's folded and where it goes are saved in card_spots.lua, one folder
+    up. Delete that file to start fresh.
 ]]
 
 local PinnedCommissions = {}
@@ -23,10 +26,11 @@ local ICON_FOLDER = "/Game/AGCMC/UIMisc/Texture/"
 local PINNED_ICON = "T_UI_Pinned"
 local UNPINNED_ICON = "T_UI_Unpinned"
 local DRAG_ICON = "T_Icon_Hand"
+local FOLD_ICON = "T_TriArrow" -- points up; turned over while the card is folded
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowMatrix"
-local SPOTS_FILE = modFolder .. "/card_spots.lua"
+local SAVE_FILE = modFolder .. "/card_spots.lua"
 
 -- The places the pinned card shows.
 local STATIONS = {
@@ -40,10 +44,17 @@ local STATIONS = {
 local GEM_CASE, CHOOSE_CUT = 7, 8
 
 local CARD_VIEW = 4 -- the game's number for how the card looks on the Deeds page
-local CARD_WIDTH, MAX_HEIGHT = 400, 700 -- the size the game shows it at; ours shrinks to fit its text
+local CARD_WIDTH, MAX_HEIGHT = 400, 737 -- the game's size, plus our row; it shrinks to fit its text
 local EDGE_GAP = 20
-local BUTTON_SIZE = 36
-local TITLE_GAP = 32 -- keeps the title clear of the corner buttons; long titles scroll in what's left
+
+-- On our card the buttons get a row of their own above the title.
+local ROW_BUTTON = 28
+local ROW_TOP, ROW_EDGE, ROW_GAP = 15, 10, 4
+local ROW_BOTTOM = ROW_TOP + ROW_BUTTON + ROW_GAP -- where the title starts
+
+-- On the game's own cards the pin goes in the corner of the title bar.
+local CORNER_BUTTON, CORNER_TOP, CORNER_EDGE = 36, 18, 12
+local TITLE_GAP = 32 -- keeps the title clear of the pin; long titles scroll in what's left
 
 local LEFT, RIGHT, TOP = 1, 3, 1 -- the game's numbers for these alignments
 local VISIBLE, HIDDEN = 0, 1 -- hidden things don't take up any space
@@ -54,7 +65,8 @@ local FRAMES_TO_WAIT = 2
 local pinnedId -- which commission is pinned, or nil
 local pinnedCard -- our card on screen, or nil
 local cardLayer = 0 -- higher layers are drawn on top; the game keeps most screens on 0
-local handButton -- the hand on our card
+local handButton, foldButton -- the hand and the arrow on our card
+local folded = false -- whether the card is down to just its title bar
 local grab -- while dragging: where on the card the mouse is holding it
 local openScreen -- the cutting options, Choose Facet Cut or Gem Case while it's open, or nil
 local spots = {} -- where the card was left, for each place
@@ -114,28 +126,34 @@ local function PlayerAtStation()
     return nil
 end
 
--- Adds one of the game's picture buttons to a top corner of the card.
-local function AddCornerButton(card, icon, side)
+-- Adds one of the game's picture buttons to the card, that far from its left or right edge.
+local function AddButton(card, icon, side, edge, top, size)
     local button = Make(BUTTON_CLASS, card:GetOwningPlayer())
     button.Text = FText("")
     button.TextWithButton = false -- how the game makes its own picture-only buttons
     button.Texture = Icon(icon) -- set before adding it, because the button reads these as it's drawn
 
     local box = StaticConstructObject(StaticFindObject("/Script/UMG.SizeBox"), card.WidgetTree)
-    box:SetWidthOverride(BUTTON_SIZE)
-    box:SetHeightOverride(BUTTON_SIZE)
+    box:SetWidthOverride(size)
+    box:SetHeightOverride(size)
     box:AddChild(button)
 
     local slot = card.WBP_GCMCWindow.Border_44:GetContent():AddChildToOverlay(box)
     slot:SetHorizontalAlignment(side)
     slot:SetVerticalAlignment(TOP)
-    slot:SetPadding({ Left = 12, Top = 18, Right = 12, Bottom = 0 })
+    slot:SetPadding({ Left = edge, Top = top, Right = edge, Bottom = 0 })
     return button, box
 end
 
 local function AddPin(card)
-    local button, box = AddCornerButton(card, UNPINNED_ICON, RIGHT)
-    card.Marquee_RequestTitle_0.Slot:SetPadding({ Left = TITLE_GAP, Top = 0, Right = TITLE_GAP, Bottom = 0 })
+    local button, box
+    if IsReal(pinnedCard) and card:GetAddress() == pinnedCard:GetAddress() then
+        local besideArrow = ROW_EDGE + ROW_BUTTON + ROW_GAP
+        button, box = AddButton(card, UNPINNED_ICON, RIGHT, besideArrow, ROW_TOP, ROW_BUTTON)
+    else
+        button, box = AddButton(card, UNPINNED_ICON, RIGHT, CORNER_EDGE, CORNER_TOP, CORNER_BUTTON)
+        card.Marquee_RequestTitle_0.Slot:SetPadding({ Left = TITLE_GAP, Top = 0, Right = TITLE_GAP, Bottom = 0 })
+    end
 
     local pin = { Card = card, Button = button, Box = box }
     table.insert(pins, pin)
@@ -176,24 +194,30 @@ end
 
 local function RemoveCard()
     if IsReal(pinnedCard) then pinnedCard:RemoveFromParent() end
-    pinnedCard, handButton, grab = nil, nil, nil
+    pinnedCard, handButton, foldButton, grab = nil, nil, nil, nil
 end
 
-local function LoadSpots()
-    local ok, saved = pcall(dofile, SPOTS_FILE)
-    if ok and type(saved) == "table" then spots = saved end
+local function LoadSaved()
+    local ok, saved = pcall(dofile, SAVE_FILE)
+    if not ok or type(saved) ~= "table" then return end
+    pinnedId = saved.Pinned
+    folded = saved.Folded == true
+    spots = saved.Spots or saved -- the first version only had spots in it
 end
 
-local function SaveSpots()
+local function Save()
     local lines = {}
     for place, spot in pairs(spots) do
-        table.insert(lines, ("    %s = { X = %d, Y = %d },"):format(place, spot.X // 1, spot.Y // 1))
+        table.insert(lines, ("        %s = { X = %d, Y = %d },\n"):format(place, spot.X // 1, spot.Y // 1))
     end
     table.sort(lines)
-    local file, problem = io.open(SPOTS_FILE, "w")
+    local file, problem = io.open(SAVE_FILE, "w")
     if not file then error(problem) end
-    file:write("-- Where the pinned commission was left in each place. Delete this file to reset them.\n",
-        "return {\n", table.concat(lines, "\n"), "\n}\n")
+    file:write("-- The pinned commission, and where its card was left in each place. Delete this file to start fresh.\n",
+        "return {\n",
+        pinnedId and ("    Pinned = %q,\n"):format(pinnedId) or "",
+        ("    Folded = %s,\n"):format(folded),
+        "    Spots = {\n", table.concat(lines), "    },\n}\n")
     file:close()
 end
 
@@ -225,6 +249,10 @@ local function MoveCard(controller, spot)
     return spot
 end
 
+local function TextFrame()
+    return pinnedCard.WBP_GCMCScrollBox_126:GetParent():GetParent()
+end
+
 -- Puts the card on screen, or takes it off, to match what's pinned and where you are.
 local function UpdateCard(context)
     local quest = context.Active() and FindAccepted(pinnedId)
@@ -242,9 +270,12 @@ local function UpdateCard(context)
         pinnedCard.SizeBox_52:ClearMinDesiredHeight()
         pinnedCard.SizeBox_52:SetMaxDesiredHeight(MAX_HEIGHT)
         -- The frame around the text, with the same gap under it as at its sides.
-        local frame = pinnedCard.WBP_GCMCScrollBox_126:GetParent():GetParent()
-        frame.Slot:SetPadding({ Left = 12, Top = 15, Right = 12, Bottom = 16 })
-        handButton = AddCornerButton(pinnedCard, DRAG_ICON, LEFT)
+        TextFrame().Slot:SetPadding({ Left = 12, Top = 15, Right = 12, Bottom = 16 })
+        -- Everything moves down to make room for the row of buttons.
+        pinnedCard.WBP_GCMCWindow.NamedSlot.Slot:SetPadding({ Left = 0, Top = ROW_BOTTOM, Right = 0, Bottom = 0 })
+        handButton = AddButton(pinnedCard, DRAG_ICON, LEFT, ROW_EDGE, ROW_TOP, ROW_BUTTON)
+        foldButton = AddButton(pinnedCard, FOLD_ICON, RIGHT, ROW_EDGE, ROW_TOP, ROW_BUTTON)
+        foldButton.Icon:SetRenderTransformAngle(folded and 180 or 0)
         context.Log("Pinned card shown.")
     end
     pinnedCard:Update(quest, CARD_VIEW)
@@ -253,6 +284,10 @@ local function UpdateCard(context)
     -- Two labels under the frame that only client offers use. They're blank here, but still take up space.
     pinnedCard.Text_OfferState_0:SetVisibility(HIDDEN)
     pinnedCard.Deco_HasDeliverable_0:GetParent():SetVisibility(HIDDEN)
+    if folded then
+        pinnedCard.HorizontalBox_TimeLimit:SetVisibility(HIDDEN)
+        TextFrame():SetVisibility(HIDDEN)
+    end
     if not grab then MoveCard(controller, spots[CurrentPlace(controller)]) end
 end
 
@@ -283,7 +318,7 @@ function PinnedCommissions.Start(context)
             if grab.Spot then
                 spots[grab.Place] = grab.Spot
                 context.Log("Card spot saved for " .. grab.Place .. ".")
-                Attempt("Saving the card's spot", SaveSpots)
+                Attempt("Saving the card's spot", Save)
             end
             grab = nil
         end)
@@ -353,10 +388,17 @@ function PinnedCommissions.Start(context)
 
     local function OnClick(button)
         local address = button:GetAddress()
+        if IsReal(foldButton) and foldButton:GetAddress() == address then
+            folded = not folded
+            Attempt("Saving the fold", Save)
+            BringForwardSoon() -- makes the card again, folded or open
+            return
+        end
         for _, pin in ipairs(pins) do
             if IsReal(pin.Button) and pin.Button:GetAddress() == address then
                 pinnedId = pin.Id ~= pinnedId and pin.Id or nil
                 context.Log(pinnedId and "Commission pinned." or "Commission unpinned.")
+                Attempt("Saving the pin", Save)
                 UpdateSoon()
                 return
             end
@@ -392,7 +434,7 @@ function PinnedCommissions.Start(context)
         UpdateSoon()
     end
 
-    LoadSpots()
+    LoadSaved()
 
     -- The game does this when a save loads, and when you sit down at or leave a station.
     RegisterHook("/Script/Engine.PlayerController:ClientRestart", Connect)

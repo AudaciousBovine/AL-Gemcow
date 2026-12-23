@@ -1,0 +1,574 @@
+--[[
+    Commissions Bar
+    A bar that lists every commission you've accepted, for the ore box, faceting table,
+    workstation and jewellery bench. The number is how many you're holding out of the most you
+    can hold. Story commissions are listed too, but not counted.
+
+    The arrow opens the list. Clicking a commission opens it under its name, using the game's own
+    commission card. The arrow then closes the open commission first, and the list after that.
+
+    Hold the hand to drag the bar. Each station remembers its own spot, and so do the cutting
+    options, Choose Facet Cut and the Gem Case. What's open and where the bar goes are saved in
+    commissions_bar.lua, one folder up. Delete that file to start fresh.
+]]
+
+local CommissionsBar = {}
+
+local WINDOW_CLASS = "/Game/AGCMC/UIMisc/WBPs/WBP_GCMCWindow.WBP_GCMCWindow_C"
+local BUTTON_CLASS = "/Game/AGCMC/UIMisc/WBPs/WBP_GCMCButton.WBP_GCMCButton_C"
+local TEXT_CLASS = "/Game/AGCMC/UIMisc/TextStyles/WBP_GCMCText.WBP_GCMCText_C"
+local CARD_CLASS = "/Game/AGCMC/Narrative/Request/WBP_QuestDetail.WBP_QuestDetail_C"
+local GAME_ROW_CLASS = "/Game/AGCMC/Quest/WBP_QuestUnit.WBP_QuestUnit_C" -- a row in the game's own list
+local CUTTING_OPTIONS_CLASS = "/Game/AGCMC/OreAndGem/FacetTable/WBP_Facet_SelectMethod.WBP_Facet_SelectMethod_C"
+local MENU_CLASS = "/Game/AGCMC/CharacterAndItem/WBP_CharacterWindow.WBP_CharacterWindow_C"
+
+-- The full names have a number in them that updates can change.
+local PRESS_FUNCTION = "OnButtonPressedEvent"
+local CLICK_FUNCTION = "OnButtonClickedEvent"
+
+local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
+local DRAG_ICON = TEXTURES .. "T_Icon_Hand"
+local ARROW_ICON = TEXTURES .. "T_TriArrow" -- points up; turned over while the list is closed
+local TIME_ICON = TEXTURES .. "T_Icon_SandTime"
+local ROW_PICTURE = TEXTURES .. "T_GFWindow_CenterGradient"
+local TITLE_STYLE = "/Game/AGCMC/UIMisc/TextStyles/TS_Text_L"
+
+local source = debug.getinfo(1, "S").source:gsub("^@", "")
+local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowMatrix"
+local SAVE_FILE = modFolder .. "/commissions_bar.lua"
+
+local TITLE = "Commissions"
+local TRIMMED_WORD = " Commission" -- this is the commissions bar, so the names don't need it
+
+local SHORTER = { ["Faceted Gems"] = "Gem" }
+
+-- The game's numbers for the conditions that say which mineral a commission wants.
+local MINERAL_CONDITIONS = {
+    [1] = true,  -- this mineral, for ore
+    [10] = true, -- this mineral, for gems
+    [17] = true, -- this mineral, for the main stone in jewellery
+    [20] = true, -- any of these minerals
+    [27] = true, -- this type of mineral, like Crystal
+}
+
+-- The places the bar shows.
+local STATIONS = {
+    BP_OreStorage_C = true,
+    BP_FacetingTable_C = true,
+    BP_Workbench_C = true,
+    BP_AdornmentWorkbench_C = true,
+}
+
+-- The menus where the bar stays readable, by the game's own number for each. Other menus blur it.
+local GEM_CASE, CHOOSE_CUT = 7, 8
+
+local CARD_VIEW = 4 -- the game's number for how the card looks on the Deeds page
+local DAILY = 1 -- the game's number for a normal commission; story ones have another
+
+local WIDTH = 400
+local HEADER_HEIGHT, ROW_HEIGHT = 36, 36
+local BUTTON_SIZE, TYPE_SIZE, TIME_SIZE = 28, 24, 20
+local EDGE_GAP = 20 -- from the side of the screen, until it's dragged
+local MOST_CARD_HEIGHT = 700
+
+local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
+local YELLOW = { R = 1.0, G = 0.6, B = 0.05, A = 1.0 }
+local RED = { R = 1.0, G = 0.05, B = 0.15, A = 1.0 }
+local GREEN = { R = 0.036, G = 0.26, B = 0.108, A = 1.0 } -- the game's green, if a row doesn't have a colour
+local DIM = { R = 1.0, G = 1.0, B = 1.0, A = 0.35 } -- nothing reserved for this one yet
+
+-- The game's numbers for these.
+local FILL, LEFT, MIDDLE, RIGHT, TOP = 0, 1, 2, 3, 1
+local HIDDEN, CLICK_THROUGH = 1, 3 -- hidden things don't take up any space
+
+-- Sitting down and clicking are both still happening when we hear about them, so let them finish.
+local FRAMES_TO_WAIT = 2
+
+local listOpen = false
+local openId -- the commission that's open, or nil
+local spots = {} -- where the bar was left, for each place
+
+local bar -- our window on screen, or nil
+local handButton
+local clicks = {} -- what each of our buttons does
+local grab -- while dragging: where on the bar the mouse is holding it
+local barLayer = 0 -- higher layers are drawn on top; the game keeps most screens on 0
+local openScreen -- the cutting options, Choose Facet Cut or Gem Case while it's open, or nil
+local hooked = {}
+
+local function IsReal(object)
+    return object ~= nil and object:IsValid()
+end
+
+-- The game may not have loaded this yet, so load it if it's missing.
+local function Load(path)
+    local fullPath = path .. "." .. path:match("[^/]+$")
+    local object = StaticFindObject(fullPath)
+    if not IsReal(object) then
+        LoadAsset(path)
+        object = StaticFindObject(fullPath)
+    end
+    if not IsReal(object) then error(path .. " wasn't found") end
+    return object
+end
+
+-- Making pieces ----------------------------------------------------------------
+
+-- Makes another of one of the game's own pieces.
+local function Make(classPath, controller)
+    local class = StaticFindObject(classPath)
+    if not IsReal(class) then
+        LoadAsset(classPath:match("^[^.]+"))
+        class = StaticFindObject(classPath)
+    end
+    if not IsReal(class) then error(classPath .. " wasn't found") end
+    local library = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary")
+    local piece = library:Create(controller, class, controller)
+    if not IsReal(piece) then error("the game didn't make a new " .. classPath) end
+    return piece
+end
+
+-- Makes one of the engine's plain pieces, such as a box to put things in.
+local function MakePlain(classPath)
+    local piece = StaticConstructObject(StaticFindObject(classPath), bar.WidgetTree)
+    if not IsReal(piece) then error("the engine didn't make a " .. classPath) end
+    return piece
+end
+
+local function InBox(content, width, height)
+    local box = MakePlain("/Script/UMG.SizeBox")
+    if width then box:SetWidthOverride(width) end
+    if height then box:SetHeightOverride(height) end
+    box:SetContent(content)
+    return box
+end
+
+local function MakePicture(texture, colour)
+    local picture = MakePlain("/Script/UMG.Image")
+    picture:SetBrushFromTexture(texture, false)
+    picture:SetColorAndOpacity(colour)
+    picture:SetVisibility(CLICK_THROUGH)
+    return picture
+end
+
+local function MakeText(controller, words, style)
+    local text = Make(TEXT_CLASS, controller)
+    if style then text.TextStyle = Load(style) end
+    text.Text = FText(words)
+    text:SetVisibility(CLICK_THROUGH)
+    return text
+end
+
+-- With no icon it's a see-through button, for making a whole row clickable.
+local function MakeButton(controller, icon, click)
+    local button = Make(BUTTON_CLASS, controller)
+    button.Text = FText("")
+    button.TextWithButton = false
+    button.EnableIcon = icon ~= nil
+    button.EnableFrame = icon ~= nil
+    if icon then button.Texture = Load(icon) end
+    if click then clicks[button:GetAddress()] = click end
+    return button
+end
+
+local function Layer(overlay, content, across, down, edge)
+    local slot = overlay:AddChildToOverlay(content)
+    slot:SetHorizontalAlignment(across)
+    slot:SetVerticalAlignment(down)
+    slot:SetPadding({ Left = edge or 0, Top = 0, Right = edge or 0, Bottom = 0 })
+end
+
+local function NextInLine(line, content, gap)
+    local slot = line:AddChildToHorizontalBox(content)
+    slot:SetVerticalAlignment(MIDDLE)
+    slot:SetPadding({ Left = gap, Top = 0, Right = 0, Bottom = 0 })
+    return slot
+end
+
+-- Commissions ------------------------------------------------------------------
+
+-- Every commission has its own ID. Story quests don't, so they're left out.
+local function IdOf(quest)
+    local id = quest.CustomerRequest.RequestGUID
+    if id.A == 0 and id.B == 0 and id.C == 0 and id.D == 0 then return nil end
+    return id.A .. "," .. id.B .. "," .. id.C .. "," .. id.D
+end
+
+local function GetCommissions()
+    local list, held = {}, 0
+    FindFirstOf("BP_QuestSubsystem_C").Quests:ForEach(function(_, entry)
+        local quest = entry:get()
+        local id = IdOf(quest)
+        if not id then return end
+        table.insert(list, { Id = id, Quest = quest })
+        if quest.CustomerRequest.Origin == DAILY then held = held + 1 end
+    end)
+    return list, held
+end
+
+local function MostHeld()
+    return math.floor(FindFirstOf("BP_CharacterSubsystem_C"):GetCurrentAttributeValue(FName("MaxRequest")) + 0.5)
+end
+
+local function TimeColour(quest)
+    local request = quest.CustomerRequest
+    if request.DeadlineDay < 0 then return WHITE end
+    local daysLeft = request.DeadlineDay - FindFirstOf("BP_TimeSubsystem_C"):GetCurrentTotalDays()
+    return daysLeft <= 0 and RED or daysLeft == 1 and YELLOW or WHITE
+end
+
+-- Reads which minerals it wants from the game's own card, which lists the conditions in order.
+local function MineralWanted(controller, quest)
+    local place
+    quest.CustomerRequest.Conditions:ForEach(function(i, condition)
+        if MINERAL_CONDITIONS[condition:get().ConditionType] then
+            place = i - 1 -- the card counts from 0
+            return true
+        end
+    end)
+    if not place then return "" end
+    local card = Make(CARD_CLASS, controller) -- only for reading, never shown
+    card:Update(quest, CARD_VIEW)
+    local line = card.VerticalBox_Conditions:GetChildAt(place)
+    return IsReal(line) and line.Num:ToString():gsub("、", ", ") or ""
+end
+
+-- "Faceted Gems Commission" becomes "Gem: Noble Crystal". Only for English; other languages keep
+-- the game's full name.
+local function ShortName(controller, quest, name)
+    local from = name:find(TRIMMED_WORD, 1, true)
+    if not from then return name end
+    local kind = name:sub(1, from - 1)
+    kind = SHORTER[kind] or kind
+    local mineral = MineralWanted(controller, quest)
+    return mineral ~= "" and kind .. ": " .. mineral or kind
+end
+
+-- The game's own row already works out the name, the picture for the type and the colour. So fill
+-- one in, read those from it, and never show it.
+local function Describe(controller, quest)
+    local row = Make(GAME_ROW_CLASS, controller)
+    row:Init(quest)
+    local name = ShortName(controller, quest, row.Text_Name.Text:ToString())
+    local colour = row.RequestTypeGlow.ColorAndOpacity
+    if colour.R > 0.9 and colour.G > 0.9 and colour.B > 0.9 then colour = GREEN end
+    return name, row.Image_Icon.Brush.ResourceObject, colour
+end
+
+-- The bar ----------------------------------------------------------------------
+
+local rebuild -- set when the feature starts
+
+local function Changed(change)
+    return function()
+        change()
+        rebuild()
+    end
+end
+
+local function AddHeader(column, controller, held)
+    local header = MakePlain("/Script/UMG.Overlay")
+    local arrow = MakeButton(controller, ARROW_ICON, Changed(function()
+        if openId and listOpen then openId = nil else listOpen = not listOpen end
+    end))
+    arrow.Icon:SetRenderTransformAngle(listOpen and 0 or 180)
+    handButton = MakeButton(controller, DRAG_ICON)
+
+    Layer(header, MakeText(controller, ("%s %d/%d"):format(TITLE, held, MostHeld()), TITLE_STYLE), MIDDLE, MIDDLE)
+    Layer(header, InBox(handButton, BUTTON_SIZE, BUTTON_SIZE), LEFT, MIDDLE, 10)
+    Layer(header, InBox(arrow, BUTTON_SIZE, BUTTON_SIZE), RIGHT, MIDDLE, 10)
+    column:AddChildToVerticalBox(InBox(header, nil, HEADER_HEIGHT))
+end
+
+local function AddRow(list, controller, commission)
+    local name, typeIcon, colour = Describe(controller, commission.Quest)
+
+    local text = MakePlain("/Script/GCMC.MarqueeScrollBox") -- long names scroll sideways, like the game's
+    text.ScrollSpeed, text.StartWaitTime, text.EndWaitTime = 25.0, 1.2, 1.2
+    text.bEnableEdgeFade = false
+    text:SetVisibility(CLICK_THROUGH)
+    text:SetContent(MakeText(controller, name))
+
+    local line = MakePlain("/Script/UMG.HorizontalBox")
+    line:SetVisibility(CLICK_THROUGH)
+    NextInLine(line, InBox(MakePicture(typeIcon, DIM), TYPE_SIZE, TYPE_SIZE), 0)
+    NextInLine(line, InBox(MakePicture(Load(TIME_ICON), TimeColour(commission.Quest)), TIME_SIZE, TIME_SIZE), 8)
+    NextInLine(line, text, 10):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the row
+
+    local row = MakePlain("/Script/UMG.Overlay")
+    Layer(row, MakePicture(Load(ROW_PICTURE), colour), FILL, FILL)
+    Layer(row, MakeButton(controller, nil, Changed(function()
+        openId = openId ~= commission.Id and commission.Id or nil
+    end)), FILL, FILL)
+    Layer(row, line, FILL, FILL, 14)
+
+    list:AddChild(InBox(row, nil, ROW_HEIGHT))
+end
+
+-- The game's own card, without the parts the bar already has.
+local function AddCard(list, controller, commission)
+    local card = Make(CARD_CLASS, controller)
+    list:AddChild(card)
+    card:Update(commission.Quest, CARD_VIEW)
+    card:HideButtons(true) -- so Deliver and Abandon can't be clicked from here
+
+    -- As tall as what's written on it.
+    card.SizeBox_52:ClearHeightOverride()
+    card.SizeBox_52:ClearMinDesiredHeight()
+    card.SizeBox_52:SetMaxDesiredHeight(MOST_CARD_HEIGHT)
+
+    -- No window of its own, since it's inside ours.
+    local window = card.WBP_GCMCWindow
+    window.NamedSlot.Slot:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 0 })
+    window.Border_44:SetBrushColor({ R = 0.0, G = 0.0, B = 0.0, A = 0.0 })
+    window.BackgroundBlur_37:SetVisibility(HIDDEN)
+    window.Image_Rec:SetVisibility(HIDDEN)
+
+    -- The row above already has the name, so only keep the client.
+    local client = card.Text_IntEnt:GetParent()
+    local title = client:GetParent()
+    for i = 0, title:GetChildrenCount() - 1 do
+        local child = title:GetChildAt(i)
+        if child:GetAddress() ~= client:GetAddress() then child:SetVisibility(HIDDEN) end
+    end
+
+    -- The line above the buttons, and two labels only client offers use. They're blank here, but
+    -- still take up space.
+    card.WBP_GCMCLine_197:SetVisibility(HIDDEN)
+    card.Text_OfferState_0:SetVisibility(HIDDEN)
+    card.Deco_HasDeliverable_0:GetParent():SetVisibility(HIDDEN)
+
+    -- The frame around the text, with the same gap under it as at its sides.
+    local frame = card.WBP_GCMCScrollBox_126:GetParent():GetParent()
+    frame.Slot:SetPadding({ Left = 12, Top = 15, Right = 12, Bottom = 16 })
+end
+
+local function RemoveBar()
+    if IsReal(bar) then bar:RemoveFromParent() end
+    bar, handButton, grab, clicks = nil, nil, nil, {}
+end
+
+local function PlayerAtStation()
+    local controller = FindFirstOf("BP_GCMCPlayerController_C")
+    local seat = IsReal(controller) and controller.Pawn
+    if seat and IsReal(seat) and STATIONS[seat:GetClass():GetFName():ToString()] then return controller end
+    return nil
+end
+
+local function CurrentPlace(controller)
+    return openScreen or controller.Pawn:GetClass():GetFName():ToString()
+end
+
+local function LayoutLibrary()
+    return StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary")
+end
+
+local function ScreenSize(controller)
+    local size, scale = LayoutLibrary():GetViewportSize(controller), LayoutLibrary():GetViewportScale(controller)
+    return size.X / scale, size.Y / scale
+end
+
+-- Moves the bar's top left corner there, but never off the screen.
+local function MoveBar(controller, spot)
+    local width, height = ScreenSize(controller)
+    bar:ForceLayoutPrepass()
+    local mostX, mostY = width - WIDTH, height - bar:GetDesiredSize().Y
+    spot = spot or { X = mostX - EDGE_GAP, Y = height / 6 } -- where it starts: the right side
+    spot = {
+        X = math.max(0.0, math.min(spot.X, mostX)),
+        Y = math.max(0.0, math.min(spot.Y, mostY)),
+    }
+    bar:SetPositionInViewport(spot, false)
+    return spot
+end
+
+-- Makes the bar again from scratch, so it always matches what you have and what's open.
+local function BuildBar(context)
+    RemoveBar()
+    local controller = context.Active() and PlayerAtStation()
+    if not controller then return end
+
+    bar = Make(WINDOW_CLASS, controller)
+    local _, screenHeight = ScreenSize(controller)
+    local column = MakePlain("/Script/UMG.VerticalBox")
+    local commissions, held = GetCommissions()
+    AddHeader(column, controller, held)
+
+    if listOpen then
+        local list = MakePlain("/Script/UMG.ScrollBox") -- only scrolls if it doesn't fit on the screen
+        for _, commission in ipairs(commissions) do
+            AddRow(list, controller, commission)
+            if commission.Id == openId then AddCard(list, controller, commission) end
+        end
+        local box = InBox(list)
+        box:SetMaxDesiredHeight(screenHeight - HEADER_HEIGHT - 40)
+        column:AddChildToVerticalBox(box)
+    end
+
+    bar.NamedSlot:SetContent(InBox(column, WIDTH))
+    bar.NamedSlot.Slot:SetPadding({ Left = 0, Top = 12, Right = 0, Bottom = 6 })
+    bar:AddToViewport(barLayer)
+    bar:SetDesiredSizeInViewport({ X = 0, Y = 0 }) -- zero means as big as it needs to be
+    MoveBar(controller, spots[CurrentPlace(controller)])
+end
+
+-- Saving -----------------------------------------------------------------------
+
+local function LoadSaved()
+    local ok, saved = pcall(dofile, SAVE_FILE)
+    if not ok or type(saved) ~= "table" then return end
+    listOpen = saved.ListOpen == true
+    openId = saved.OpenCommission
+    spots = saved.Spots or {}
+end
+
+local function Save()
+    local lines = {}
+    for place, spot in pairs(spots) do
+        table.insert(lines, ("        %s = { X = %d, Y = %d },\n"):format(place, spot.X // 1, spot.Y // 1))
+    end
+    table.sort(lines)
+    local file, problem = io.open(SAVE_FILE, "w")
+    if not file then error(problem) end
+    file:write("-- What's open on the commissions bar, and where it was left in each place.\n",
+        "-- Delete this file to start fresh.\n",
+        "return {\n",
+        ("    ListOpen = %s,\n"):format(listOpen),
+        openId and ("    OpenCommission = %q,\n"):format(openId) or "",
+        "    Spots = {\n", table.concat(lines), "    },\n}\n")
+    file:close()
+end
+
+-- Starting ---------------------------------------------------------------------
+
+function CommissionsBar.Start(context)
+    local function Attempt(what, fn)
+        local ok, err = pcall(fn)
+        if not ok then context.Log(what .. " didn't work: " .. tostring(err)) end
+        return ok
+    end
+
+    local function Build()
+        if not Attempt("Making the commissions bar", function() BuildBar(context) end) then
+            Attempt("Removing the commissions bar", RemoveBar)
+        end
+    end
+
+    local function BuildSoon()
+        ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, Build)
+    end
+
+    rebuild = function()
+        Attempt("Saving the commissions bar", Save)
+        BuildSoon()
+    end
+
+    -- Runs once a frame, and only while the hand is held down.
+    local function FollowMouse()
+        local worked = Attempt("Dragging the commissions bar", function()
+            if not (grab and IsReal(bar) and IsReal(handButton)) then return end
+            local controller = bar:GetOwningPlayer()
+            if handButton.Button:IsPressed() then
+                local mouse = LayoutLibrary():GetMousePositionOnViewport(controller)
+                grab.Spot = MoveBar(controller, { X = mouse.X - grab.X, Y = mouse.Y - grab.Y })
+                ExecuteInGameThreadAfterFrames(1, FollowMouse)
+                return
+            end
+            if grab.Spot then
+                spots[grab.Place] = grab.Spot
+                Attempt("Saving the commissions bar", Save)
+            end
+            grab = nil
+        end)
+        if not worked then grab = nil end
+    end
+
+    local function OnPress(button)
+        if grab or not (IsReal(handButton) and button:GetAddress() == handButton:GetAddress()) then return end
+        local controller = bar:GetOwningPlayer()
+        local mouse = LayoutLibrary():GetMousePositionOnViewport(controller)
+        local place = CurrentPlace(controller)
+        local corner = MoveBar(controller, spots[place])
+        grab = { Place = place, X = mouse.X - corner.X, Y = mouse.Y - corner.Y }
+        ExecuteInGameThreadAfterFrames(1, FollowMouse)
+    end
+
+    local function OnClick(button)
+        local click = clicks[button:GetAddress()]
+        if click then click() end
+    end
+
+    local screenBehind -- Choose Facet Cut opens over the cutting options, so remember to go back to them
+
+    local function OnMenuOpened(menu)
+        if menu.WindowState ~= GEM_CASE and menu.WindowState ~= CHOOSE_CUT then return end
+        screenBehind = openScreen
+        openScreen = menu.WindowState == GEM_CASE and "GemCase" or "ChooseFacetCut"
+        -- The menu is on a higher layer than the bar, so go one above it.
+        ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
+            Attempt("Finding the menu's layer", function()
+                if not IsReal(menu) then return end
+                barLayer = FindFirstOf("GameViewportSubsystem"):GetWidgetSlot(menu).ZOrder + 1
+                Build()
+            end)
+        end)
+    end
+
+    -- Back to the normal layer, so the pause menu and everything else can cover the bar again.
+    -- Deeds is one of these menus too, so this also catches a commission being abandoned there.
+    local function OnMenuClosed()
+        if barLayer ~= 0 then openScreen, screenBehind, barLayer = screenBehind, nil, 0 end
+        BuildSoon()
+    end
+
+    -- On the same layer, whatever was added last is on top. So making the bar again puts it in front.
+    local function OnCuttingOptionsOpened()
+        openScreen = "CuttingOptions"
+        BuildSoon()
+    end
+
+    local function OnCuttingOptionsClosed()
+        screenBehind = nil
+        if openScreen == "CuttingOptions" then openScreen = nil end
+        BuildSoon()
+    end
+
+    -- Runs the callback after the function on that class. Safe to call again; it only connects once.
+    local function Follow(classPath, partOfName, callback)
+        local class = StaticFindObject(classPath)
+        if not IsReal(class) then return end
+        class:ForEachFunction(function(fn)
+            local name = fn:GetFName():ToString()
+            if name ~= partOfName and not (name:find("^BndEvt") and name:find(partOfName, 1, true)) then return end
+            local path = fn:GetFullName():match("^%S+%s+(.+)$")
+            if hooked[path] == fn:GetAddress() then return end
+            RegisterHook(path, function(self)
+                Attempt("Following the game's menus", function() callback(self:get()) end)
+            end)
+            hooked[path] = fn:GetAddress()
+        end)
+    end
+
+    local function Connect()
+        Attempt("Following the game's menus", function()
+            Follow(BUTTON_CLASS, CLICK_FUNCTION, OnClick)
+            Follow(BUTTON_CLASS, PRESS_FUNCTION, OnPress)
+            Follow(CUTTING_OPTIONS_CLASS, "Construct", OnCuttingOptionsOpened)
+            Follow(CUTTING_OPTIONS_CLASS, "CustomDestroy", OnCuttingOptionsClosed)
+            Follow(MENU_CLASS, "Construct", OnMenuOpened)
+            Follow(MENU_CLASS, "CustomDestroy", OnMenuClosed)
+        end)
+        openScreen, screenBehind, barLayer = nil, nil, 0
+        BuildSoon()
+    end
+
+    LoadSaved()
+
+    -- The game does this when a save loads, and when you sit down at or leave a station.
+    RegisterHook("/Script/Engine.PlayerController:ClientRestart", Connect)
+    ExecuteInGameThread(Connect)
+
+    CommissionsBar.OnSettingsChanged = BuildSoon
+end
+
+return CommissionsBar

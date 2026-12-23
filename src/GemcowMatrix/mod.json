@@ -19,9 +19,9 @@
         },
         {
             "type": "toggle",
-            "name": "Pinned Commissions",
-            "setting": "Features.PinnedCommissions.Enabled",
-            "description": "Pin a commission to keep it on screen at the ore box, faceting table, workstation and jewellery bench."
+            "name": "Commissions Bar",
+            "setting": "Features.CommissionsBar.Enabled",
+            "description": "A bar that lists your commissions at the ore box, faceting table, workstation and jewellery bench."
         }
     ]
 }
