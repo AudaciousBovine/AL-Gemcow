@@ -1,7 +1,10 @@
 --[[
     Look
-    How the frame looks right now. It's kept in frame_look.lua, in the mod's folder, so it's the same
-    after a restart. Delete that file to start fresh.
+    How each piece on the screen looks right now. It's kept in frame_look.lua, in the mod's folder, so
+    it's the same after a restart. Delete that file to start fresh.
+
+    Look.Pieces is all of them, from the back to the front. Look.Now is the picked one, which is the one
+    the settings window changes. Look.Window is where the settings window is, and if its layers are open.
 ]]
 
 local Localization = require("Localization")
@@ -37,16 +40,15 @@ Look.LIMITS = {
     Opacity = { 10, 100 }, -- never fully gone, so nobody loses the frame
     X = { 0, 100 },
     Y = { 0, 100 },
-    WindowX = { 0, 100 },
-    WindowY = { 0, 100 },
 }
 
-local SAVED = { "Text", "FontSize", "TextColour", "Style", "Ornament", "TitleLines", "AutoSize", "Padding",
-    "Width", "Height", "BackColour", "Glow", "Backing", "Opacity", "X", "Y", "WindowX", "WindowY" }
+local SAVED = { "Text", "FontSize", "TextColour", "Style", "Ornament", "TitleLines", "FlipAcross", "FlipDown",
+    "AutoSize", "Padding", "Width", "Height", "BackColour", "Glow", "Backing", "Opacity", "X", "Y" }
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowBezel"
 local SAVE_FILE = modFolder .. "/frame_look.lua"
+local NUDGE = 3 -- how far a new piece moves over so it isn't right on top of another, in percent
 
 local function Defaults()
     return {
@@ -56,6 +58,8 @@ local function Defaults()
         Style = "Dark",
         Ornament = true, -- the diamond at the top
         TitleLines = false, -- a line with two diamonds on each side of the words
+        FlipAcross = false, -- left and right swapped. The words never flip.
+        FlipDown = false, -- top and bottom swapped
         AutoSize = true, -- the frame fits itself around the words
         Padding = 30, -- the space around the words, with Auto-Size on
         Width = 400,
@@ -65,7 +69,6 @@ local function Defaults()
         Backing = 0, -- how solid that is, in percent
         Opacity = 100, -- the whole frame, in percent
         X = 50, Y = 50, -- where the middle of the frame is, in percent of the screen
-        WindowX = 98, WindowY = 50, -- where the settings window's right side is
     }
 end
 
@@ -86,38 +89,105 @@ local function IsFine(name, value, default)
     return true
 end
 
--- Everything goes back except where the settings window is, so it doesn't jump away from the mouse.
+-- Which piece is picked, counting from the back.
+function Look.Number()
+    for i, piece in ipairs(Look.Pieces) do if piece == Look.Now then return i end end
+end
+
+function Look.Pick(piece) Look.Now = piece end
+
+local function IsTaken(x, y)
+    for _, piece in ipairs(Look.Pieces) do
+        if math.abs(piece.X - x) < 1 and math.abs(piece.Y - y) < 1 then return true end
+    end
+    return false
+end
+
+-- Puts a new piece in front and picks it.
+local function AddPiece(piece)
+    while IsTaken(piece.X, piece.Y) and piece.X + NUDGE <= 100 and piece.Y + NUDGE <= 100 do
+        piece.X, piece.Y = piece.X + NUDGE, piece.Y + NUDGE
+    end
+    table.insert(Look.Pieces, piece)
+    Look.Now = piece
+end
+
+function Look.Add() AddPiece(Defaults()) end
+
+function Look.Copy()
+    local copy = {}
+    for name, value in pairs(Look.Now) do copy[name] = value end
+    AddPiece(copy)
+end
+
+-- There's always at least one, so removing the last one leaves a fresh one.
+function Look.Remove()
+    local number = Look.Number()
+    table.remove(Look.Pieces, number)
+    if #Look.Pieces == 0 then Look.Pieces[1] = Defaults() end
+    Look.Now = Look.Pieces[math.min(number, #Look.Pieces)]
+end
+
+-- Moves the picked piece in front of or behind the one next to it. Gives back whether it could.
+function Look.Move(direction)
+    local number = Look.Number()
+    local other = Look.Pieces[number + direction]
+    if not other then return false end
+    Look.Pieces[number], Look.Pieces[number + direction] = other, Look.Now
+    return true
+end
+
+-- Only the picked piece goes back to how a new one looks.
 function Look.Reset()
-    local before = Look.Now
+    local number = Look.Number()
     Look.Now = Defaults()
-    if before then Look.Now.WindowX, Look.Now.WindowY = before.WindowX, before.WindowY end
+    Look.Pieces[number] = Look.Now
+end
+
+local function ReadPiece(saved)
+    local piece = Defaults()
+    if type(saved) ~= "table" then return piece end
+    for name, default in pairs(piece) do
+        if IsFine(name, saved[name], default) then piece[name] = saved[name] end
+    end
+    return piece
+end
+
+local function ReadSpot(value, default)
+    return type(value) == "number" and value >= 0 and value <= 100 and value or default
 end
 
 function Look.Load()
-    Look.Reset()
     local ok, saved = pcall(dofile, SAVE_FILE)
-    if not ok or type(saved) ~= "table" then return end
-    for name, default in pairs(Look.Now) do
-        if IsFine(name, saved[name], default) then Look.Now[name] = saved[name] end
-    end
-    -- Saved when text sizes were only names.
-    for _, size in ipairs(Look.SIZES) do
-        if saved.TextSize == size.Style then Look.Now.FontSize = size.Font end
-    end
-    -- Saved before Auto-Size was added, so keep the size it had.
-    if saved.AutoSize == nil and saved.Width then Look.Now.AutoSize = false end
+    if not ok or type(saved) ~= "table" then saved = {} end
+    -- Before there could be several pieces, the whole file was one.
+    local list = type(saved.Pieces) == "table" and #saved.Pieces > 0 and saved.Pieces or { saved }
+    Look.Window = { X = ReadSpot(saved.WindowLeft, 75), Y = ReadSpot(saved.WindowY, 50) } -- its left side
+    Look.Window.Layers = saved.LayersOpen == true
+    Look.Pieces = {}
+    for i, piece in ipairs(list) do Look.Pieces[i] = ReadPiece(piece) end
+    Look.Now = Look.Pieces[saved.Picked] or Look.Pieces[#Look.Pieces]
+end
+
+local function Written(value)
+    return math.type(value) == "float" and ("%.2f"):format(value) or ("%q"):format(value)
 end
 
 function Look.Save()
     local file, problem = io.open(SAVE_FILE, "w")
     if not file then error(problem) end
-    file:write("-- How the frame was left. Delete this file to start fresh.\nreturn {\n")
-    for _, name in ipairs(SAVED) do
-        local value = Look.Now[name]
-        local written = math.type(value) == "float" and ("%.2f"):format(value) or ("%q"):format(value)
-        file:write(("    %s = %s,\n"):format(name, written))
+    file:write("-- How the pieces were left, from the back to the front. Delete this file to start fresh.\nreturn {\n")
+    file:write(("    WindowLeft = %s,\n    WindowY = %s,\n"):format(Written(Look.Window.X), Written(Look.Window.Y)))
+    file:write(("    LayersOpen = %s,\n"):format(tostring(Look.Window.Layers)))
+    file:write(("    Picked = %d,\n    Pieces = {\n"):format(Look.Number()))
+    for _, piece in ipairs(Look.Pieces) do
+        file:write("        {\n")
+        for _, name in ipairs(SAVED) do
+            file:write(("            %s = %s,\n"):format(name, Written(piece[name])))
+        end
+        file:write("        },\n")
     end
-    file:write("}\n")
+    file:write("    },\n}\n")
     file:close()
 end
 
@@ -133,10 +203,10 @@ function Look.Set(name, number)
     Look.Step(name, 0)
 end
 
--- Which of the game's text styles is this size, or nil if it's a custom one.
-function Look.TextStyle()
+-- Which of the game's text styles is this piece's size, or nil if it's a custom one.
+function Look.TextStyle(piece)
     for _, size in ipairs(Look.SIZES) do
-        if size.Font == Look.Now.FontSize then return size.Style end
+        if size.Font == piece.FontSize then return size.Style end
     end
     return nil
 end

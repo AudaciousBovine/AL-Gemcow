@@ -1,6 +1,6 @@
 --[[
     Frames
-    Puts one of the game's own windows on the screen, with words inside.
+    Puts the pieces on the screen. Each one is one of the game's own windows, with words inside.
 ]]
 
 local Dragging = require("Dragging")
@@ -10,7 +10,7 @@ local Pieces = require("Pieces")
 local Frames = {}
 
 local IsReal = Pieces.IsReal
-local LAYER = 10 -- the game's menus are on 2
+local LAYER = 10 -- the game's menus are on 2. The first piece is one above this.
 local WINDOW_STYLES = { Dark = 0, Copper = 1 } -- the game's own numbers. The rest are put together here.
 
 -- Pictures the game puts behind its own names, bright in the middle and dark at the edges.
@@ -34,10 +34,24 @@ local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 local CLEAR = { R = 0.0, G = 0.0, B = 0.0, A = 0.0 }
 local SPEECH_BLACK = { R = 0.0, G = 0.0, B = 0.0, A = 0.85 } -- these four are the game's own
 local TAIL_SIZE = 60
+local PICKED_COLOUR = { R = 0.0, G = 1.0, B = 0.846, A = 1.0 } -- the line around the picked piece
+local PICKED_LINE = 2
 local LINE_COLOUR = { R = 1.0, G = 0.847, B = 0.533, A = 0.5 }
 local DIAMOND_COLOUR = { R = 0.706, G = 0.58, B = 0.478, A = 1.0 }
 local TAIL_ACROSS, TAIL_OVERLAP = 30, 8
 local DIAMOND_SIZE, DIAMOND_EDGE, DIAMOND_ROOM = 23, 25, 40
+local SMALL_DIAMOND, SMALL_DIAMOND_EDGE = 12, 10 -- for the little previews
+
+-- The game's window has empty space around it, so in a preview it's stretched past the edges by this much
+-- to fill the row.
+local STRETCH = {
+    Dark = { Left = 0, Top = -9, Right = 0, Bottom = -2 },
+    Copper = { Left = -3, Top = -3, Right = -3, Bottom = -3 },
+}
+
+-- How far the colour stays from a preview's edges. Copper's is inside its rails.
+local SMALL_EDGE = { Left = 3, Top = 3, Right = 3, Bottom = 3 }
+local SMALL_EDGES = { Copper = { Left = 14, Top = 9, Right = 14, Bottom = 9 } }
 local LINE_WIDTH, LINE_HEIGHT, LINE_GAP = 100, 20, 14 -- at the game's title size
 local TITLE_SIZE = 25
 
@@ -73,7 +87,8 @@ local GAME_LIBRARY = "/Game/AGCMC/Misc/FunctionLibraryGCMC.Default__FunctionLibr
 local QUALITIES = { Coarse = 1, Common = 2, Fine = 3, Superior = 4, Perfect = 5, Peerless = 6 }
 
 local log
-local frame, box, backing, backingSlot, words, handle, player
+local shown = {} -- what's on the screen for each piece, found by its look
+local player
 local canDrag = false
 
 -- Nil means the text's own colour.
@@ -95,17 +110,40 @@ end
 
 function Frames.Start(writeLog) log = writeLog end
 
-function Frames.AreShown() return IsReal(frame) and frame:IsInViewport() end
+local function IsUp(piece) return piece ~= nil and IsReal(piece.Frame) and piece.Frame:IsInViewport() end
 
-function Frames.Hide()
-    if IsReal(frame) then frame:RemoveFromParent() end
-    frame, box, backing, backingSlot, words, handle, player = nil, nil, nil, nil, nil, nil, nil
+function Frames.AreShown()
+    for _, piece in pairs(shown) do if IsUp(piece) then return true end end
+    return false
 end
 
--- Everything that can change without making the frame again.
-function Frames.Update()
-    if not Frames.AreShown() then return end
-    local look = Look.Now
+local function TakeDown(look)
+    local piece = shown[look]
+    if piece and IsReal(piece.Frame) then piece.Frame:RemoveFromParent() end
+    shown[look] = nil
+end
+
+function Frames.Hide()
+    for _, piece in pairs(shown) do
+        if IsReal(piece.Frame) then piece.Frame:RemoveFromParent() end
+    end
+    shown, player = {}, nil
+end
+
+-- Mirrors the whole frame, then mirrors the words back so they still read normally. The blur is
+-- mirrored back too, since it's only there to blur what's behind it.
+local function Flip(piece, look)
+    local scale = { X = look.FlipAcross and -1 or 1, Y = look.FlipDown and -1 or 1 }
+    piece.Frame:SetRenderScale(scale)
+    piece.Label:SetRenderScale(scale)
+    piece.Frame.BackgroundBlur_37:SetRenderScale(scale)
+end
+
+-- Everything that can change without making the piece again.
+local function Refresh(look)
+    local piece = shown[look]
+    if not IsUp(piece) then return end
+    local frame, box = piece.Frame, piece.Box
     if look.AutoSize then
         box:ClearWidthOverride()
         box:ClearHeightOverride()
@@ -115,33 +153,58 @@ function Frames.Update()
     end
     local space = look.AutoSize and look.Padding or 0
     local sides = space + (look.AutoSize and look.Style == "Upgrade" and DIAMOND_ROOM or 0)
-    words:SetPadding({ Left = sides, Top = space, Right = sides, Bottom = space })
-    backing:SetColorAndOpacity(Frames.Colour(look.BackColour, player) or COLOURS.Black)
-    backing:SetRenderOpacity(look.Backing / 100)
-    backingSlot:SetPadding(EDGES[look.Style])
+    piece.Words:SetPadding({ Left = sides, Top = space, Right = sides, Bottom = space })
+    piece.Backing:SetColorAndOpacity(Frames.Colour(look.BackColour, player) or COLOURS.Black)
+    piece.Backing:SetRenderOpacity(look.Backing / 100)
+    piece.BackingSlot:SetPadding(EDGES[look.Style])
     frame:SetRenderOpacity(look.Opacity / 100)
     if WINDOW_STYLES[look.Style] then frame:SetWindowStyle(WINDOW_STYLES[look.Style]) end
     frame.Image_Rec:SetVisibility(look.Ornament and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
+    Flip(piece, look)
     frame:SetVisibility(canDrag and Pieces.ONLY_INSIDE or Pieces.CLICK_THROUGH)
     look.X, look.Y = Dragging.Place(frame, player, MIDDLE_OF_IT, look.X, look.Y)
 end
 
--- The frame can only be dragged while the settings window is open. The rest of the time, clicks go
--- through it to the game.
+-- For changes to the picked piece.
+function Frames.Update() Refresh(Look.Now) end
+
+-- Shows which piece is picked. Only while the settings window is open, and only if there's a choice.
+function Frames.MarkPicked()
+    for look, piece in pairs(shown) do
+        local marked = canDrag and look == Look.Now and #Look.Pieces > 1
+        for _, line in ipairs(piece.Outline) do
+            line:SetVisibility(marked and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
+        end
+    end
+end
+
+-- The pieces can only be picked and dragged while the settings window is open. The rest of the time,
+-- clicks go through them to the game.
 function Frames.LetDrag(allowed)
     canDrag = allowed
-    Frames.Update()
+    for _, look in ipairs(Look.Pieces) do Refresh(look) end
+    Frames.MarkPicked()
 end
 
--- If that was the frame's handle, starts dragging it.
-function Frames.OnPress(button, attempt)
-    if not (canDrag and Frames.AreShown() and button:GetAddress() == handle:GetAddress()) then return end
-    Dragging.Start(frame, player, handle, MIDDLE_OF_IT, Look.Now.X, Look.Now.Y,
-        function(x, y) Look.Now.X, Look.Now.Y = x, y end, Look.Save, attempt)
+-- Which piece this button drags, or nil.
+function Frames.PieceOf(address)
+    if not canDrag then return nil end
+    for look, piece in pairs(shown) do
+        if IsReal(piece.Handle) and piece.Handle:GetAddress() == address then return look end
+    end
+    return nil
 end
 
--- How big the inside of the frame is right now, to the nearest step.
+function Frames.Drag(look, attempt)
+    local piece = shown[look]
+    if not IsUp(piece) then return end
+    Dragging.Start(piece.Frame, player, piece.Handle, MIDDLE_OF_IT, look.X, look.Y,
+        function(x, y) look.X, look.Y = x, y end, Look.Save, attempt)
+end
+
+-- How big the inside of the picked piece is right now, to the nearest step.
 function Frames.Size(step)
+    local box = shown[Look.Now].Box
     box:ForceLayoutPrepass()
     local size = box:GetDesiredSize()
     return math.floor(size.X / step + 0.5) * step, math.floor(size.Y / step + 0.5) * step
@@ -169,14 +232,14 @@ local function AddBase(inside, window, controller, style)
 end
 
 -- What goes over it.
-local function AddLines(inside, window, controller, style)
+local function AddLines(inside, window, controller, style, diamondSize, diamondEdge)
     if style ~= "Panel" and style ~= "Upgrade" then return end
     Pieces.Layer(inside, Pieces.Notched(controller), Pieces.FILL, Pieces.FILL)
     if style ~= "Upgrade" then return end
     for _, side in ipairs({ Pieces.LEFT, Pieces.RIGHT }) do
         local diamond = Pieces.Picture(window, TEXTURES .. "GFWindow_Rec2", DIAMOND_COLOUR)
-        Pieces.Layer(inside, Pieces.InBox(window, diamond, DIAMOND_SIZE, DIAMOND_SIZE), side, Pieces.MIDDLE,
-            { Left = DIAMOND_EDGE, Right = DIAMOND_EDGE })
+        Pieces.Layer(inside, Pieces.InBox(window, diamond, diamondSize, diamondSize), side, Pieces.MIDDLE,
+            { Left = diamondEdge, Right = diamondEdge })
     end
 end
 
@@ -201,36 +264,101 @@ local function WithTitleLines(text, window, look)
     return row
 end
 
-function Frames.Show(controller)
-    Frames.Hide()
-    local look = Look.Now
-    local window = Pieces.Window(controller)
+-- Four thin lines around the edges, hidden until the piece is picked.
+local function AddOutline(inside, window)
+    local lines = {}
+    local function Line(across, down, width, height)
+        local line = Pieces.InBox(window, Pieces.Block(window, PICKED_COLOUR), width, height)
+        line:SetVisibility(Pieces.HIDDEN)
+        Pieces.Layer(inside, line, across, down)
+        lines[#lines + 1] = line
+    end
+    Line(Pieces.FILL, Pieces.UP, nil, PICKED_LINE)
+    Line(Pieces.FILL, Pieces.DOWN, nil, PICKED_LINE)
+    Line(Pieces.LEFT, Pieces.FILL, PICKED_LINE, nil)
+    Line(Pieces.RIGHT, Pieces.FILL, PICKED_LINE, nil)
+    return lines
+end
+
+local function MakeBacking(window, look)
+    local backing = Pieces.Block(window, COLOURS.Black)
+    if GLOWS[look.Glow] then backing:SetBrushFromTexture(Pieces.Load(GLOWS[look.Glow]), false) end
+    return backing
+end
+
+-- A small version of a piece for the list of layers, with its style and colours. It fills whatever it's
+-- put in, and always shows clearly, even if the real one is see-through.
+function Frames.Preview(owner, controller, look, name)
+    local inside = Pieces.Plain("Overlay", owner)
+    local windowStyle = WINDOW_STYLES[look.Style]
+    if windowStyle then
+        local window = Pieces.Window(controller)
+        window.ShowRec = false
+        window:SetWindowStyle(windowStyle)
+        window.Image_Rec:SetVisibility(Pieces.HIDDEN)
+        window:SetVisibility(Pieces.CLICK_THROUGH)
+        Pieces.Layer(inside, window, Pieces.FILL, Pieces.FILL, STRETCH[look.Style])
+    elseif look.Style == "Speech" then
+        Pieces.Layer(inside, Pieces.Block(owner, SPEECH_BLACK), Pieces.FILL, Pieces.FILL) -- no room for the tail
+    else
+        AddBase(inside, owner, controller, look.Style)
+    end
+    local backing = MakeBacking(owner, look)
+    backing:SetColorAndOpacity(Frames.Colour(look.BackColour, controller) or COLOURS.Black)
+    backing:SetRenderOpacity(look.Backing / 100)
+    Pieces.Layer(inside, backing, Pieces.FILL, Pieces.FILL, SMALL_EDGES[look.Style] or SMALL_EDGE)
+    AddLines(inside, owner, controller, look.Style, SMALL_DIAMOND, SMALL_DIAMOND_EDGE)
+    Pieces.Layer(inside, Pieces.Text(controller, name, "S", Frames.Colour(look.TextColour, controller)),
+        Pieces.MIDDLE, Pieces.MIDDLE)
+    return inside
+end
+
+local function Put(look, layer)
+    TakeDown(look)
+    local window = Pieces.Window(player)
     window.ShowRec = look.Ornament
+    local piece = { Frame = window }
 
     local inside = Pieces.Plain("Overlay", window)
-    AddBase(inside, window, controller, look.Style)
-    backing = Pieces.Block(window, COLOURS.Black)
-    if GLOWS[look.Glow] then backing:SetBrushFromTexture(Pieces.Load(GLOWS[look.Glow]), false) end
-    backingSlot = Pieces.Layer(inside, backing, Pieces.FILL, Pieces.FILL)
-    AddLines(inside, window, controller, look.Style)
-    local text = Pieces.Text(controller, look.Text, Look.TextStyle() or "M", Frames.Colour(look.TextColour, controller))
-    words = Pieces.Layer(inside, WithTitleLines(text, window, look), Pieces.MIDDLE, Pieces.MIDDLE)
+    AddBase(inside, window, player, look.Style)
+    piece.Backing = MakeBacking(window, look)
+    piece.BackingSlot = Pieces.Layer(inside, piece.Backing, Pieces.FILL, Pieces.FILL)
+    AddLines(inside, window, player, look.Style, DIAMOND_SIZE, DIAMOND_EDGE)
+    local style = Look.TextStyle(look)
+    local text = Pieces.Text(player, look.Text, style or "M", Frames.Colour(look.TextColour, player))
+    piece.Label = WithTitleLines(text, window, look)
+    piece.Words = Pieces.Layer(inside, piece.Label, Pieces.MIDDLE, Pieces.MIDDLE)
+    piece.Outline = AddOutline(inside, window)
     local grip
-    grip, handle = Pieces.Handle(controller, window)
+    grip, piece.Handle = Pieces.Handle(player, window)
     Pieces.Layer(inside, grip, Pieces.FILL, Pieces.FILL)
-    box = Pieces.InBox(window, inside)
-    box:SetMinDesiredWidth(Look.LIMITS.Width[1])
-    box:SetMinDesiredHeight(Look.LIMITS.Height[1])
-    window.NamedSlot:SetContent(box)
+    piece.Box = Pieces.InBox(window, inside)
+    piece.Box:SetMinDesiredWidth(Look.LIMITS.Width[1])
+    piece.Box:SetMinDesiredHeight(Look.LIMITS.Height[1])
+    window.NamedSlot:SetContent(piece.Box)
 
-    window:AddToViewport(LAYER)
-    frame, player = window, controller
+    window:AddToViewport(layer)
+    shown[look] = piece
     if not WINDOW_STYLES[look.Style] then ClearWindow(window) end -- the game sets it again when it shows
-    if not Look.TextStyle() then
+    if not style then
         local ok, problem = pcall(Pieces.ChangeFontSize, text, look.FontSize)
         if not ok then log("Changing the font size didn't work: " .. tostring(problem)) end
     end
-    Frames.Update()
+    Refresh(look)
+end
+
+-- Makes the picked piece again, for changes that need it.
+function Frames.Remake()
+    Put(Look.Now, LAYER + Look.Number())
+    Frames.MarkPicked()
+end
+
+-- Puts every piece on the screen, from the back to the front.
+function Frames.Show(controller)
+    Frames.Hide()
+    player = controller
+    for i, look in ipairs(Look.Pieces) do Put(look, LAYER + i) end
+    Frames.MarkPicked()
 end
 
 return Frames

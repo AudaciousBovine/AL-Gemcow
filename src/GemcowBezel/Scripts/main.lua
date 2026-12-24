@@ -3,18 +3,21 @@
     Photo mode for Abyssal Lapidary. Settings are in config.lua, one folder up.
 
     main.lua loads the settings and connects the keys.
-    Frames.lua makes the frame, Look.lua remembers how it looks, and SettingsWindow.lua changes it.
+    Frames.lua puts the pieces on the screen, Look.lua remembers how they look, and SettingsWindow.lua
+    changes them. Freeze.lua pauses the game meanwhile.
     Pieces.lua makes the game's windows, buttons and text for both, and Dragging.lua moves them.
 ]]
 
 local TAG = "[GemcowBezel] "
 local CONTROLLER_CLASS = "BP_GCMCPlayerController_C"
+local LONGEST_HOLD = 300 -- frames to wait for Escape to be let go of
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowBezel"
 local configPath = modFolder .. "/config.lua"
 
 local Frames = require("Frames")
+local Freeze = require("Freeze")
 local Look = require("Look")
 local SettingsWindow = require("SettingsWindow")
 
@@ -43,15 +46,32 @@ local function Player()
     return controller
 end
 
+-- Paused while anything of ours is up, if that's on in the config.
+local function UpdateFreeze()
+    local settings = config.Features and config.Features.Freeze
+    if settings and settings.Enabled and Frames.AreShown() then
+        Freeze.On(Player(), Frames.AreShown)
+    else
+        Freeze.Off(Player())
+    end
+end
+
+-- The frames go first, so closing the settings doesn't pause the game for them again.
+local function PutAway()
+    Frames.Hide()
+    if SettingsWindow.IsOpen() then SettingsWindow.Close() end
+end
+
 local function OnShowFrames()
     if Frames.AreShown() then
-        if SettingsWindow.IsOpen() then SettingsWindow.Close() end
-        Frames.Hide()
-        return "Frame hidden."
+        PutAway()
+        UpdateFreeze()
+        return "Frames hidden."
     end
     if not ActiveSettings() then return "Frames are off in config.lua." end
     Frames.Show(Player())
-    return "Frame shown."
+    UpdateFreeze()
+    return "Frames shown."
 end
 
 local function OnSettings()
@@ -61,7 +81,27 @@ local function OnSettings()
     end
     if not ActiveSettings() then return "Frames are off in config.lua." end
     SettingsWindow.Open(Player(), ActiveSettings())
+    UpdateFreeze()
     return "Settings opened."
+end
+
+-- The game ignores Escape while it's paused, but if it started again with the key still down, it would
+-- open the pause menu. So wait until it's let go.
+local function UnfreezeAfter(keyName, framesLeft)
+    ExecuteInGameThreadAfterFrames(2, function()
+        local ok, isDown = pcall(function() return Player():IsInputKeyDown({ KeyName = FName(keyName) }) end)
+        if ok and isDown and framesLeft > 0 then return UnfreezeAfter(keyName, framesLeft - 2) end
+        local worked, problem = pcall(UpdateFreeze)
+        if not worked then Log("Unpausing didn't work: " .. tostring(problem)) end
+    end)
+end
+
+-- Escape puts everything away. The rest of the time it's left to the game.
+local function OnEscape()
+    if not Frames.AreShown() then return end
+    PutAway()
+    UnfreezeAfter("Escape", LONGEST_HOLD)
+    Log("Put away with Escape.")
 end
 
 local function Connect(name, default, action)
@@ -83,7 +123,14 @@ end
 LoadConfig()
 Look.Load()
 Frames.Start(Log)
-SettingsWindow.Start(Log)
+Freeze.Start(Log)
+SettingsWindow.Start(Log, function() if Frames.AreShown() then UpdateFreeze() end end)
 local settingsKey = Connect("Settings", "F6", OnSettings)
 local framesKey = Connect("ShowFrames", "F7", OnShowFrames)
-Log(("Ready. %s opens the settings, %s shows the frame."):format(settingsKey, framesKey))
+RegisterKeyBind(Key.ESCAPE, function()
+    ExecuteInGameThread(function()
+        local ok, problem = pcall(OnEscape)
+        if not ok then Log("Escape didn't work: " .. tostring(problem)) end
+    end)
+end)
+Log(("Ready. %s opens the settings, %s shows the frames."):format(settingsKey, framesKey))

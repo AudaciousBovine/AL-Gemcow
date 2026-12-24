@@ -9,13 +9,21 @@ local WBPS = "/Game/AGCMC/UIMisc/WBPs/"
 local WINDOW_CLASS = WBPS .. "WBP_GCMCWindow.WBP_GCMCWindow_C"
 local BORDER_CLASS = WBPS .. "WBP_GCMCBorder.WBP_GCMCBorder_C"
 local TEXT_CLASS = "/Game/AGCMC/UIMisc/TextStyles/WBP_GCMCText.WBP_GCMCText_C"
+local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 local TEXT_STYLES = "/Game/AGCMC/UIMisc/TextStyles/TS_Text_"
 
+-- The sizes and colours of the game's own switch.
+local SWITCH_WIDTH, SWITCH_HEIGHT, KNOB_SIZE, KNOB_CORE, KNOB_EDGE = 52, 24, 16, 6, 4
+local KNOB_TRAVEL = SWITCH_WIDTH - KNOB_SIZE - KNOB_EDGE * 2
+local FILL_EDGE = { Left = 3, Top = 3, Right = 3, Bottom = 3 }
+local FILL_COLOUR = { R = 0.95, G = 0.58, B = 0.24, A = 0.6 }
+local KNOB_COLOUR = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 }
+local CORE_COLOUR = { R = 1.0, G = 0.846613, B = 0.532915, A = 1.0 }
+
 Pieces.BUTTON_CLASS = WBPS .. "WBP_GCMCButton.WBP_GCMCButton_C"
-Pieces.TOGGLE_CLASS = WBPS .. "WBP_GCMCToggle.WBP_GCMCToggle_C"
 
 -- The engine's numbers for these.
-Pieces.FILL, Pieces.LEFT, Pieces.MIDDLE, Pieces.RIGHT, Pieces.DOWN = 0, 1, 2, 3, 3
+Pieces.FILL, Pieces.LEFT, Pieces.UP, Pieces.MIDDLE, Pieces.RIGHT, Pieces.DOWN = 0, 1, 1, 2, 3, 3
 Pieces.VISIBLE, Pieces.HIDDEN, Pieces.CLICK_THROUGH = 0, 1, 3
 Pieces.ONLY_INSIDE = 4 -- clicks go through it, but not through what's inside it
 
@@ -92,13 +100,6 @@ function Pieces.Button(controller, words, picture)
     return button
 end
 
--- The game's own sliding switch, without the words it can have beside it.
-function Pieces.Toggle(controller)
-    local toggle = Make(Pieces.TOGGLE_CLASS, controller)
-    toggle.Text = FText("")
-    return toggle
-end
-
 -- See-through, for dragging or clicking whatever it's on. The game's button asks for about 500 x 500 by itself, so
 -- it goes in a tiny box. It still stretches to fill whatever it's put on.
 -- Gives back the box to put on something, and the button to listen for.
@@ -131,6 +132,31 @@ function Pieces.InBox(owner, content, width, height)
     if height then box:SetHeightOverride(height) end
     box:SetContent(content)
     return box
+end
+
+-- Made to look like the game's sliding switch, since that one doesn't show while the game is paused.
+-- Gives back the switch, the button to listen for, and a function that shows it on or off.
+function Pieces.Switch(controller, owner)
+    local switch, knob = Pieces.Plain("Overlay", owner), Pieces.Plain("Overlay", owner)
+    local button = Pieces.Button(controller)
+    local fill = Pieces.Picture(owner, TEXTURES .. "T_GFSelected", FILL_COLOUR)
+    local ring = Pieces.Picture(owner, TEXTURES .. "T_GFWindow_Rec_NoFill", KNOB_COLOUR)
+    local core = Pieces.Block(owner, CORE_COLOUR)
+    core:SetRenderTransformAngle(45) -- so it's a diamond
+
+    Pieces.Layer(switch, button, Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(switch, fill, Pieces.FILL, Pieces.FILL, FILL_EDGE)
+    Pieces.Layer(knob, ring, Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(knob, Pieces.InBox(owner, core, KNOB_CORE, KNOB_CORE), Pieces.MIDDLE, Pieces.MIDDLE)
+    Pieces.Layer(switch, Pieces.InBox(owner, knob, KNOB_SIZE, KNOB_SIZE), Pieces.LEFT, Pieces.MIDDLE,
+        { Left = KNOB_EDGE })
+
+    local function Show(on)
+        fill:SetRenderOpacity(on and 1 or 0)
+        core:SetRenderOpacity(on and 1 or 0)
+        knob:SetRenderTranslation({ X = on and KNOB_TRAVEL or 0, Y = 0 })
+    end
+    return Pieces.InBox(owner, switch, SWITCH_WIDTH, SWITCH_HEIGHT), button, Show
 end
 
 -- Puts something on an overlay. Edges are how much space to leave on each side.

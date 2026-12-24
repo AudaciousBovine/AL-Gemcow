@@ -1,5 +1,11 @@
 {
     "Settings.Title": "Bezel",
+    "Settings.Layers": "Layers",
+    "Settings.Add": "Add",
+    "Settings.Copy": "Copy",
+    "Settings.Remove": "Remove",
+    "Settings.Back": "Back",
+    "Settings.Forward": "Forward",
     "Settings.Text": "Text",
     "Settings.Set": "Set",
     "Settings.TextSize": "Text Size",
@@ -8,6 +14,8 @@
     "Settings.Style": "Style",
     "Settings.Ornament": "Ornament",
     "Settings.TitleLines": "Title Lines",
+    "Settings.FlipAcross": "Flip Horizontal",
+    "Settings.FlipDown": "Flip Vertical",
     "Settings.AutoSize": "Auto-Size",
     "Settings.Padding": "Padding",
     "Settings.Width": "Width",
@@ -21,6 +29,8 @@
 
     "Value.Percent": "{number}%",
     "Value.Auto": "Auto",
+
+    "Layer.Empty": "(Empty)",
 
     "Glow.Flat": "None",
     "Glow.Soft": "Soft",
