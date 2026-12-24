@@ -13,7 +13,7 @@ local isDragging = false
 
 local function Layout() return StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary") end
 
-local function ScreenSize(player)
+function Dragging.ScreenSize(player)
     local size, scale = Layout():GetViewportSize(player), Layout():GetViewportScale(player)
     return size.X / scale, size.Y / scale
 end
@@ -26,17 +26,24 @@ local function Keep(spot, anchor, size, screen)
     return math.max(least, math.min(spot, most))
 end
 
--- Puts the window at a spot, in percent, and gives back where it ended up.
-function Dragging.Place(window, player, anchor, x, y)
+-- Puts the window at a spot, in percent, even if some of it is off the screen.
+function Dragging.Put(window, player, anchor, x, y)
+    local width, height = Dragging.ScreenSize(player)
     window:SetDesiredSizeInViewport({ X = 0, Y = 0 }) -- zero means as big as it needs to be
     window:SetAlignmentInViewport(anchor)
+    window:SetPositionInViewport({ X = x / 100 * width, Y = y / 100 * height }, false)
+end
+
+-- The same, but keeps it on the screen, and gives back where it ended up.
+function Dragging.Place(window, player, anchor, x, y)
     window:ForceLayoutPrepass()
-    local width, height = ScreenSize(player)
+    local width, height = Dragging.ScreenSize(player)
     local size = window:GetDesiredSize()
     x = Keep(x / 100 * width, anchor.X, size.X, width)
     y = Keep(y / 100 * height, anchor.Y, size.Y, height)
-    window:SetPositionInViewport({ X = x, Y = y }, false)
-    return x / width * 100, y / height * 100
+    x, y = x / width * 100, y / height * 100
+    Dragging.Put(window, player, anchor, x, y)
+    return x, y
 end
 
 -- Follows the mouse once a frame, and only while the handle is held down.
@@ -45,7 +52,7 @@ function Dragging.Start(window, player, handle, anchor, x, y, moved, done, attem
     if isDragging then return end
     isDragging = true
     local mouse = Layout():GetMousePositionOnViewport(player)
-    local width, height = ScreenSize(player)
+    local width, height = Dragging.ScreenSize(player)
     local holdX, holdY = mouse.X - x / 100 * width, mouse.Y - y / 100 * height
 
     local function Follow()

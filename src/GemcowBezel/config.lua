@@ -9,6 +9,7 @@ return {
     Keys = {
         Settings = "F6",   -- opens and closes the settings window
         ShowFrames = "F7", -- shows or hides the frames
+        HideUI = "F8",     -- hides the game's own UI, or brings it back
     },
 
     Features = {
@@ -20,9 +21,18 @@ return {
             -- How far the arrows move each time. Hold one down to keep going.
             SizeStep = 10,
             PercentStep = 5, -- for Padding too
+            PositionStep = 1,
+
+            UndoLimit = 20, -- how many changes Undo remembers
         },
 
-        -- Pauses the game while the frames or the settings window are up. Escape puts them away.
+        -- Hides everything but the frames, for clean screenshots.
+        HideUI = {
+            Enabled = true,
+        },
+
+        -- Pauses the game while the frames or the settings window are up, or the game's UI is hidden.
+        -- Escape puts everything back.
         Freeze = {
             Enabled = true,
         },

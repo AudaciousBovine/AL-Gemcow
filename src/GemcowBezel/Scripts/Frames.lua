@@ -4,6 +4,7 @@
 ]]
 
 local Dragging = require("Dragging")
+local Icons = require("Icons")
 local Look = require("Look")
 local Pieces = require("Pieces")
 
@@ -40,6 +41,7 @@ local LINE_COLOUR = { R = 1.0, G = 0.847, B = 0.533, A = 0.5 }
 local DIAMOND_COLOUR = { R = 0.706, G = 0.58, B = 0.478, A = 1.0 }
 local TAIL_ACROSS, TAIL_OVERLAP = 30, 8
 local DIAMOND_SIZE, DIAMOND_EDGE, DIAMOND_ROOM = 23, 25, 40
+local SMALL_ICON, SMALL_ICON_EDGE = 20, 14
 local SMALL_DIAMOND, SMALL_DIAMOND_EDGE = 12, 10 -- for the little previews
 
 -- The game's window has empty space around it, so in a preview it's stretched past the edges by this much
@@ -55,6 +57,7 @@ local SMALL_EDGES = { Copper = { Left = 14, Top = 9, Right = 14, Bottom = 9 } }
 local LINE_WIDTH, LINE_HEIGHT, LINE_GAP = 100, 20, 14 -- at the game's title size
 local TITLE_SIZE = 25
 
+local SMALLEST_MOVE = 0.05 -- in percent of the screen, about a pixel
 local MIDDLE_OF_IT = { X = 0.5, Y = 0.5 }
 
 -- Mostly the game's own colours, with where they're from. "Game" isn't here, since that one leaves the
@@ -139,6 +142,101 @@ local function Flip(piece, look)
     piece.Frame.BackgroundBlur_37:SetRenderScale(scale)
 end
 
+-- Moves a piece, and everything inside it by just as much.
+local function MoveTo(look, x, y)
+    local acrossBy, downBy = x - look.X, y - look.Y
+    look.X, look.Y = x, y
+    if acrossBy == 0 and downBy == 0 then return end
+    for _, inner in ipairs(Look.InsideOf(look)) do
+        inner.X, inner.Y = inner.X + acrossBy, inner.Y + downBy
+        if IsUp(shown[inner]) then Dragging.Put(shown[inner].Frame, player, MIDDLE_OF_IT, inner.X, inner.Y) end
+    end
+end
+
+-- Puts a piece at a spot, along with everything inside it. On its own it stays on the screen, but inside
+-- another piece it goes wherever that one does.
+local function Settle(look, x, y)
+    local frame = shown[look].Frame
+    if look.Inside then
+        Dragging.Put(frame, player, MIDDLE_OF_IT, x, y)
+        MoveTo(look, x, y)
+    else
+        MoveTo(look, Dragging.Place(frame, player, MIDDLE_OF_IT, x, y))
+    end
+end
+
+-- Lining up --------------------------------------------------------------------
+-- These are in the same units as the width and height.
+
+-- The game's window has this much empty space above what's in it, so the middle of what you see isn't
+-- quite the middle of the window.
+local SPACE_ABOVE = 10
+
+-- The middle of what you see of a piece, and how big it is.
+local function Body(look)
+    local screenWidth, screenHeight = Dragging.ScreenSize(player)
+    local box = shown[look].Box
+    box:ForceLayoutPrepass()
+    local size = box:GetDesiredSize()
+    local lower = look.FlipDown and -SPACE_ABOVE / 2 or SPACE_ABOVE / 2
+    return { X = look.X / 100 * screenWidth, Y = look.Y / 100 * screenHeight + lower,
+        Width = size.X, Height = size.Y, Lower = lower }
+end
+
+-- The same for whatever a piece is inside, which is the screen if it isn't in another piece. Edges is how
+-- far in its lines are.
+local function OuterBody(look)
+    local outer = look.Inside
+    if outer then
+        local body, edges = Body(outer), EDGES[outer.Style]
+        body.Edges = outer.FlipDown and
+            { Left = edges.Left, Top = edges.Bottom, Right = edges.Right, Bottom = edges.Top } or edges
+        return body
+    end
+    local width, height = Dragging.ScreenSize(player)
+    return { X = width / 2, Y = height / 2, Width = width, Height = height, Edges = EDGES.None }
+end
+
+local function CanMeasure(look) return IsUp(shown[look]) and (not look.Inside or IsUp(shown[look.Inside])) end
+
+-- Moves a piece that far from the middle of whatever it's in. Either one can be nil to leave it alone.
+local function SetOffset(look, body, outer, x, y)
+    local width, height = Dragging.ScreenSize(player)
+    Settle(look, x and (outer.X + x) / width * 100 or look.X,
+        y and (outer.Y + y - body.Lower) / height * 100 or look.Y)
+end
+
+-- Puts a piece back at the sides it stays at, or leaves it where it is if there aren't any.
+local function LineUp(look)
+    if not CanMeasure(look) then
+        Settle(look, look.X, look.Y)
+        return
+    end
+    local body, outer = Body(look), OuterBody(look)
+    local spareAcross, spareDown = (outer.Width - body.Width) / 2, (outer.Height - body.Height) / 2
+    local x = ({ Left = outer.Edges.Left + look.Gap - spareAcross, Centre = 0,
+        Right = spareAcross - outer.Edges.Right - look.Gap })[look.Across]
+    local y = ({ Top = outer.Edges.Top + look.Gap - spareDown, Middle = 0,
+        Bottom = spareDown - outer.Edges.Bottom - look.Gap })[look.Down]
+    SetOffset(look, body, outer, x, y)
+end
+
+-- How far the picked piece is from the middle of whatever it's in, to the nearest whole number.
+function Frames.Offset()
+    if not CanMeasure(Look.Now) then return 0, 0 end
+    local body, outer = Body(Look.Now), OuterBody(Look.Now)
+    return math.floor(body.X - outer.X + 0.5), math.floor(body.Y - outer.Y + 0.5)
+end
+
+-- Moves the picked piece by hand, so it doesn't stay at a side anymore. Either one can be nil.
+function Frames.SetOffset(x, y)
+    local look = Look.Now
+    if not CanMeasure(look) then return end
+    if x then look.Across = "None" end
+    if y then look.Down = "None" end
+    SetOffset(look, Body(look), OuterBody(look), x, y)
+end
+
 -- Everything that can change without making the piece again.
 local function Refresh(look)
     local piece = shown[look]
@@ -162,7 +260,11 @@ local function Refresh(look)
     frame.Image_Rec:SetVisibility(look.Ornament and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
     Flip(piece, look)
     frame:SetVisibility(canDrag and Pieces.ONLY_INSIDE or Pieces.CLICK_THROUGH)
-    look.X, look.Y = Dragging.Place(frame, player, MIDDLE_OF_IT, look.X, look.Y)
+    LineUp(look)
+    -- Its size may have changed, so whatever stays at its sides has to move.
+    for _, inner in ipairs(Look.InsideOf(look)) do
+        if inner.Inside == look and IsUp(shown[inner]) then LineUp(inner) end
+    end
 end
 
 -- For changes to the picked piece.
@@ -186,6 +288,14 @@ function Frames.LetDrag(allowed)
     Frames.MarkPicked()
 end
 
+-- Whether this window is one of the pieces.
+function Frames.IsOurs(address)
+    for _, piece in pairs(shown) do
+        if IsReal(piece.Frame) and piece.Frame:GetAddress() == address then return true end
+    end
+    return false
+end
+
 -- Which piece this button drags, or nil.
 function Frames.PieceOf(address)
     if not canDrag then return nil end
@@ -195,11 +305,18 @@ function Frames.PieceOf(address)
     return nil
 end
 
-function Frames.Drag(look, attempt)
+function Frames.Drag(look, attempt, onMove)
     local piece = shown[look]
     if not IsUp(piece) then return end
     Dragging.Start(piece.Frame, player, piece.Handle, MIDDLE_OF_IT, look.X, look.Y,
-        function(x, y) look.X, look.Y = x, y end, Look.Save, attempt)
+        function(x, y)
+            -- It's called while the button is held, even if the mouse hasn't moved. Only a real move lets
+            -- go of the sides.
+            if math.abs(x - look.X) < SMALLEST_MOVE and math.abs(y - look.Y) < SMALLEST_MOVE then return end
+            look.Across, look.Down = "None", "None"
+            MoveTo(look, x, y)
+            onMove()
+        end, Look.Save, attempt)
 end
 
 -- How big the inside of the picked piece is right now, to the nearest step.
@@ -241,6 +358,41 @@ local function AddLines(inside, window, controller, style, diamondSize, diamondE
         Pieces.Layer(inside, Pieces.InBox(window, diamond, diamondSize, diamondSize), side, Pieces.MIDDLE,
             { Left = diamondEdge, Right = diamondEdge })
     end
+end
+
+-- Nil if there isn't one, or it can't be loaded.
+local function MakeIcon(window, look, size)
+    if look.Icon == "" then return nil end
+    local ok, icon = pcall(Pieces.Picture, window, Icons.Path(look.Icon),
+        Frames.Colour(look.IconColour, player) or COLOURS.White)
+    if ok then return Pieces.InBox(window, icon, size, size) end
+    log("The icon " .. look.Icon .. " couldn't be shown: " .. tostring(icon))
+    return nil
+end
+
+-- The words by themselves, or with an icon beside them. With no words, it's only the icon.
+local function WithIcon(text, window, look)
+    local icon = MakeIcon(window, look, look.IconSize)
+    if not icon then return text end
+    if not Look.HasWords(look) then return icon end
+    local side, gap = look.IconSide, look.IconGap
+    local isAcross = side == "Left" or side == "Right"
+    local row = Pieces.Plain(isAcross and "HorizontalBox" or "VerticalBox", window)
+    local function Add(content, edges)
+        local slot
+        if isAcross then
+            slot = row:AddChildToHorizontalBox(content)
+            slot:SetVerticalAlignment(Pieces.MIDDLE)
+        else
+            slot = row:AddChildToVerticalBox(content)
+            slot:SetHorizontalAlignment(Pieces.MIDDLE)
+        end
+        slot:SetPadding({ Left = edges.Left or 0, Top = edges.Top or 0, Right = 0, Bottom = 0 })
+    end
+    local isFirst = side == "Left" or side == "Above"
+    Add(isFirst and icon or text, {})
+    Add(isFirst and text or icon, isAcross and { Left = gap } or { Top = gap })
+    return row
 end
 
 -- The words by themselves, or with a title line on each side. The lines grow with the words.
@@ -310,6 +462,11 @@ function Frames.Preview(owner, controller, look, name)
     AddLines(inside, owner, controller, look.Style, SMALL_DIAMOND, SMALL_DIAMOND_EDGE)
     Pieces.Layer(inside, Pieces.Text(controller, name, "S", Frames.Colour(look.TextColour, controller)),
         Pieces.MIDDLE, Pieces.MIDDLE)
+    local icon = MakeIcon(owner, look, SMALL_ICON)
+    if icon then
+        Pieces.Layer(inside, icon, name == "" and Pieces.MIDDLE or Pieces.LEFT, Pieces.MIDDLE,
+            name ~= "" and { Left = SMALL_ICON_EDGE } or nil)
+    end
     return inside
 end
 
@@ -326,7 +483,7 @@ local function Put(look, layer)
     AddLines(inside, window, player, look.Style, DIAMOND_SIZE, DIAMOND_EDGE)
     local style = Look.TextStyle(look)
     local text = Pieces.Text(player, look.Text, style or "M", Frames.Colour(look.TextColour, player))
-    piece.Label = WithTitleLines(text, window, look)
+    piece.Label = WithTitleLines(WithIcon(text, window, look), window, look)
     piece.Words = Pieces.Layer(inside, piece.Label, Pieces.MIDDLE, Pieces.MIDDLE)
     piece.Outline = AddOutline(inside, window)
     local grip
@@ -340,7 +497,7 @@ local function Put(look, layer)
     window:AddToViewport(layer)
     shown[look] = piece
     if not WINDOW_STYLES[look.Style] then ClearWindow(window) end -- the game sets it again when it shows
-    if not style then
+    if not style and Look.HasWords(look) then
         local ok, problem = pcall(Pieces.ChangeFontSize, text, look.FontSize)
         if not ok then log("Changing the font size didn't work: " .. tostring(problem)) end
     end
