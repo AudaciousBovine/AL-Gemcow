@@ -1,0 +1,394 @@
+--[[
+    Settings Window
+    The window for changing how the frame looks. Every change shows on the frame right away.
+]]
+
+local Dragging = require("Dragging")
+local Frames = require("Frames")
+local Localization = require("Localization")
+local Look = require("Look")
+local Pieces = require("Pieces")
+
+local SettingsWindow = {}
+
+local IsReal = Pieces.IsReal
+local Text = Localization.Text
+
+local LAYER = 11 -- above the frame
+local CURSOR_CASE = "GemcowBezel" -- our name on the game's list of reasons to show the mouse
+local ARROW = "/Game/AGCMC/UIMisc/Texture/T_TriArrow" -- points up
+local WIDTH, ROW_HEIGHT, TITLE_HEIGHT = 400, 42, 54
+local NAME_WIDTH, VALUE_WIDTH, ARROW_SIZE, BUTTON_WIDTH = 140, 130, 34, 130
+local FIELD_NAME_WIDTH, FIELD_WIDTH, SET_WIDTH = 60, 236, 56
+local SWATCH_WIDTH, SWATCH_DROP, SIDE_GAP = 50, 5, 16
+local RIGHT_SIDE = { X = 1.0, Y = 0.5 } -- its spot is for the middle of its right side
+local FIELD_COLOUR = { R = 0.006, G = 0.006, B = 0.006, A = 1.0 } -- what the game puts behind its text fields
+
+local GAME_COLOUR = { R = 0.716, G = 0.597, B = 0.423, A = 1.0 } -- the game's usual text
+
+-- Holding an arrow down waits a moment, then keeps going.
+local FRAMES_BEFORE_REPEAT, FRAMES_BETWEEN = 20, 3
+
+local FRAMES_TO_FOCUS = 10 -- how long a value gets to be ready for typing
+local JUSTIFY_CENTER = 1 -- the engine's number
+
+-- The full names have a number in them that updates can change.
+local PRESS_FUNCTION, CLICK_FUNCTION = "OnButtonPressedEvent", "OnButtonClickedEvent"
+
+local log
+local steps -- how far the arrows move
+local window, player, field
+local handle -- the header, for dragging the window by
+local swatches = {} -- a short line of colour under each colour's name
+local refreshes = {} -- one for each row, to show its value again
+local typing -- the value being typed in, or nil
+local presses, clicks = {}, {} -- what each of our buttons does
+local hooked = {}
+
+local function Attempt(what, fn)
+    local ok, problem = pcall(fn)
+    if not ok then log(what .. " didn't work: " .. tostring(problem)) end
+    return ok
+end
+
+function SettingsWindow.IsOpen() return IsReal(window) and window:IsInViewport() end
+
+local function ShowValues()
+    for _, refresh in ipairs(refreshes) do refresh() end
+    for setting, swatch in pairs(swatches) do
+        swatch:SetColorAndOpacity(Frames.Colour(Look.Now[setting], player) or GAME_COLOUR)
+    end
+end
+
+-- Words need the frame made again. Everything else can change in place.
+local function Changed(needsNewFrame)
+    if needsNewFrame or not Frames.AreShown() then Frames.Show(player) else Frames.Update() end
+    ShowValues()
+end
+
+-- Rows -------------------------------------------------------------------------
+
+local function PutInRow(line, content, width, height)
+    local slot = line:AddChildToHorizontalBox(Pieces.InBox(window, content, width, height))
+    slot:SetVerticalAlignment(Pieces.MIDDLE)
+end
+
+local function NewRow(column, name, nameWidth)
+    local line = Pieces.Plain("HorizontalBox", window)
+    PutInRow(line, Pieces.Text(player, Text(name), "S"), nameWidth or NAME_WIDTH)
+    local slot = column:AddChildToVerticalBox(Pieces.InBox(window, line, nil, ROW_HEIGHT))
+    slot:SetPadding({ Left = SIDE_GAP, Top = 0, Right = SIDE_GAP, Bottom = 0 })
+    return line
+end
+
+local function Arrow(angle, press)
+    local button = Pieces.Button(player, nil, ARROW)
+    button.Icon:SetRenderTransformAngle(angle)
+    presses[button:GetAddress()] = { Button = button, Run = press }
+    return button
+end
+
+-- A name, then a value with an arrow on each side. Change gets -1 or 1.
+local function AddRow(column, name, value, change, needsNewFrame)
+    local line = NewRow(column, name)
+    local text = Pieces.Text(player, value(), "S")
+    local middle = Pieces.Plain("Overlay", window)
+    Pieces.Layer(middle, text, Pieces.MIDDLE, Pieces.MIDDLE)
+    local function Press(direction)
+        return function()
+            change(direction)
+            Changed(needsNewFrame)
+        end
+    end
+    PutInRow(line, Arrow(270, Press(-1)), ARROW_SIZE, ARROW_SIZE)
+    PutInRow(line, middle, VALUE_WIDTH)
+    PutInRow(line, Arrow(90, Press(1)), ARROW_SIZE, ARROW_SIZE)
+    refreshes[#refreshes + 1] = function() Pieces.ChangeText(text, value()) end
+    return middle, text
+end
+
+local function AddSwitch(column, name, setting, needsNewFrame)
+    local line = NewRow(column, name)
+    local toggle = Pieces.Toggle(player)
+    local middle = Pieces.Plain("Overlay", window)
+    Pieces.Layer(middle, toggle, Pieces.MIDDLE, Pieces.MIDDLE)
+    PutInRow(line, middle, VALUE_WIDTH + ARROW_SIZE * 2)
+    clicks[toggle:GetAddress()] = function()
+        Look.Now[setting] = toggle.IsOn
+        Changed(needsNewFrame)
+    end
+    refreshes[#refreshes + 1] = function()
+        if toggle.IsOn ~= Look.Now[setting] then toggle:SetIsOn(Look.Now[setting], true, false) end
+    end
+end
+
+-- Typing a value ---------------------------------------------------------------
+
+local function StopTyping()
+    local was = typing
+    typing = nil
+    if not (was and IsReal(was.Field) and IsReal(was.Text)) then return end
+    was.Field:SetVisibility(Pieces.HIDDEN)
+    was.Text:SetVisibility(Pieces.CLICK_THROUGH)
+    local number = tonumber(was.Field:GetText():ToString():match("%d+%.?%d*"))
+    if not number then return end
+    was.Use(number)
+    Changed(was.NeedsNewFrame)
+end
+
+-- Runs once a frame, and only while a value is being typed. Enter, or clicking anywhere else, ends it.
+local function WaitForTyping(this, framesLeft)
+    ExecuteInGameThreadAfterFrames(1, function()
+        local worked = Attempt("Typing a value", function()
+            if typing ~= this or not (SettingsWindow.IsOpen() and IsReal(this.Field)) then return end
+            if this.Field:HasKeyboardFocus() then
+                WaitForTyping(this, 0)
+            elseif framesLeft > 0 then
+                WaitForTyping(this, framesLeft - 1)
+            else
+                StopTyping()
+            end
+        end)
+        if not worked and typing == this then typing = nil end
+    end)
+end
+
+-- Lets you click the value in a row and type a new one.
+local function LetType(middle, text, current, use, needsNewFrame)
+    local typed = Pieces.Plain("EditableText", window)
+    Attempt("The value's font", function() Pieces.UseGameFont(typed, "S") end)
+    typed.SelectAllTextWhenFocused = true
+    typed:SetJustification(JUSTIFY_CENTER)
+    typed:SetVisibility(Pieces.HIDDEN)
+    local grip, button = Pieces.Handle(player, window)
+    Pieces.Layer(middle, grip, Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(middle, typed, Pieces.FILL, Pieces.MIDDLE)
+    clicks[button:GetAddress()] = function()
+        StopTyping()
+        typing = { Field = typed, Text = text, Use = use, NeedsNewFrame = needsNewFrame }
+        typed:SetText(FText(tostring(current())))
+        text:SetVisibility(Pieces.HIDDEN)
+        typed:SetVisibility(Pieces.VISIBLE)
+        typed:SetKeyboardFocus()
+        WaitForTyping(typing, FRAMES_TO_FOCUS)
+    end
+end
+
+-- Rows with a number, which can be stepped with the arrows or typed in.
+local function AddNumber(column, name, setting, value, step, needsNewFrame)
+    local middle, text = AddRow(column, name, value,
+        function(direction) Look.Step(setting, direction * step) end, needsNewFrame)
+    LetType(middle, text, function() return Look.Now[setting] end,
+        function(number) Look.Set(setting, number) end, needsNewFrame)
+end
+
+local function AddColour(column, name, setting, list, afterwards, needsNewFrame)
+    local middle = AddRow(column, name, function() return Text("Colour." .. Look.Now[setting]) end,
+        function(direction)
+            Look.Turn(setting, list, direction)
+            afterwards()
+        end, needsNewFrame)
+    local swatch = Pieces.Block(window, GAME_COLOUR)
+    swatch:SetRenderTranslation({ X = 0, Y = SWATCH_DROP }) -- under the word, not across it
+    Pieces.Layer(middle, Pieces.InBox(window, swatch, SWATCH_WIDTH, 3), Pieces.MIDDLE, Pieces.DOWN)
+    swatches[setting] = swatch
+end
+
+-- Picking what's behind the words does nothing while it's at 0%, so show it.
+local function MakeBackingShow()
+    if Look.Now.Backing == 0 then Look.Now.Backing = 100 end
+end
+
+local function AddPercent(column, name, setting)
+    AddNumber(column, name, setting,
+        function() return Text("Value.Percent", { number = Look.Now[setting] }) end, steps.Percent)
+end
+
+-- Changing the width or height turns Auto-Size off, and carries on from the size it was.
+local function TakeOverSize()
+    if not (Look.Now.AutoSize and Frames.AreShown()) then return end
+    Look.Now.Width, Look.Now.Height = Frames.Size(steps.Size)
+    Look.Now.AutoSize = false
+end
+
+local function AddSize(column, name, setting)
+    local middle, text = AddRow(column, name,
+        function() return Look.Now.AutoSize and Text("Value.Auto") or tostring(Look.Now[setting]) end,
+        function(direction)
+            TakeOverSize()
+            Look.Step(setting, direction * steps.Size)
+        end)
+    LetType(middle, text,
+        function()
+            if not Look.Now.AutoSize then return Look.Now[setting] end
+            local width, height = Frames.Size(1)
+            return setting == "Width" and width or height
+        end,
+        function(number)
+            TakeOverSize()
+            Look.Set(setting, number)
+        end)
+end
+
+local function WordButton(tag, click)
+    local button = Pieces.Button(player, Text(tag))
+    clicks[button:GetAddress()] = click
+    return button
+end
+
+local function UseTypedText()
+    Look.Now.Text = field:GetText():ToString()
+    Changed(true)
+end
+
+local function AddTextRow(column)
+    local line = NewRow(column, "Settings.Text", FIELD_NAME_WIDTH)
+    field = Pieces.Plain("EditableText", window)
+    Attempt("The text field's font", function() Pieces.UseGameFont(field, "S") end)
+    field:SetText(FText(Look.Now.Text))
+    local dark = Pieces.Plain("Overlay", window)
+    Pieces.Layer(dark, Pieces.Block(window, FIELD_COLOUR), Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(dark, field, Pieces.FILL, Pieces.MIDDLE, { Left = 8, Right = 8 })
+    PutInRow(line, dark, FIELD_WIDTH, ARROW_SIZE)
+    PutInRow(line, WordButton("Settings.Set", UseTypedText), SET_WIDTH, ARROW_SIZE)
+end
+
+local function AddEndButtons(column)
+    local line = Pieces.Plain("HorizontalBox", window)
+    PutInRow(line, WordButton("Settings.Reset", function()
+        Look.Reset()
+        field:SetText(FText(Look.Now.Text))
+        Changed(true)
+    end), BUTTON_WIDTH, ARROW_SIZE)
+    line:AddChildToHorizontalBox(Pieces.InBox(window, Pieces.Plain("Overlay", window), SIDE_GAP))
+    PutInRow(line, WordButton("Settings.Close", SettingsWindow.Close), BUTTON_WIDTH, ARROW_SIZE)
+    local slot = column:AddChildToVerticalBox(line)
+    slot:SetHorizontalAlignment(Pieces.MIDDLE)
+    slot:SetPadding({ Left = 0, Top = 12, Right = 0, Bottom = 20 })
+end
+
+local function Fill()
+    local column = Pieces.Plain("VerticalBox", window)
+    local title = Pieces.Plain("Overlay", window)
+    local grip
+    grip, handle = Pieces.Handle(player, window)
+    Pieces.Layer(title, grip, Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(title, Pieces.Text(player, Text("Settings.Title"), "L"), Pieces.MIDDLE, Pieces.MIDDLE)
+    column:AddChildToVerticalBox(Pieces.InBox(window, title, nil, TITLE_HEIGHT))
+
+    AddTextRow(column)
+    AddRow(column, "Settings.TextSize", function() return Text("Size." .. (Look.TextStyle() or "Custom")) end,
+        Look.TurnTextSize, true)
+    AddNumber(column, "Settings.FontSize", "FontSize", function() return tostring(Look.Now.FontSize) end, 1, true)
+    AddColour(column, "Settings.TextColour", "TextColour", Look.COLOURS, function() end, true)
+    AddRow(column, "Settings.Style", function() return Text("Style." .. Look.Now.Style) end, Look.TurnStyle, true)
+    AddSwitch(column, "Settings.Ornament", "Ornament")
+    AddSwitch(column, "Settings.TitleLines", "TitleLines", true)
+    AddSwitch(column, "Settings.AutoSize", "AutoSize")
+    AddNumber(column, "Settings.Padding", "Padding", function() return tostring(Look.Now.Padding) end, steps.Percent)
+    AddSize(column, "Settings.Width", "Width")
+    AddSize(column, "Settings.Height", "Height")
+    AddColour(column, "Settings.BackColour", "BackColour", Look.BACK_COLOURS, MakeBackingShow)
+    AddRow(column, "Settings.Glow", function() return Text("Glow." .. Look.Now.Glow) end, function(direction)
+        Look.Turn("Glow", Look.GLOWS, direction)
+        MakeBackingShow()
+    end, true)
+    AddPercent(column, "Settings.Backing", "Backing")
+    AddPercent(column, "Settings.Opacity", "Opacity")
+    AddEndButtons(column)
+    window.NamedSlot:SetContent(Pieces.InBox(window, column, WIDTH))
+end
+
+-- Clicks -----------------------------------------------------------------------
+
+-- Runs once every few frames, and only while an arrow is held down.
+local function KeepGoing(press, frames)
+    ExecuteInGameThreadAfterFrames(frames, function()
+        Attempt("Holding an arrow", function()
+            if not (SettingsWindow.IsOpen() and IsReal(press.Button)) then return end
+            if not press.Button.Button:IsPressed() then return end
+            press.Run()
+            KeepGoing(press, FRAMES_BETWEEN)
+        end)
+    end)
+end
+
+local function OnPress(button)
+    if IsReal(handle) and button:GetAddress() == handle:GetAddress() then
+        Dragging.Start(window, player, handle, RIGHT_SIDE, Look.Now.WindowX, Look.Now.WindowY,
+            function(x, y) Look.Now.WindowX, Look.Now.WindowY = x, y end, Look.Save, Attempt)
+        return
+    end
+    Frames.OnPress(button, Attempt)
+    local press = presses[button:GetAddress()]
+    if not press then return end
+    press.Run()
+    KeepGoing(press, FRAMES_BEFORE_REPEAT)
+end
+
+-- The game is still busy with the click, so wait a frame. Switches have moved by then too, and Close can
+-- safely remove the button that was clicked.
+local function OnClick(button)
+    local click = clicks[button:GetAddress()]
+    if click then ExecuteInGameThreadAfterFrames(1, function() Attempt("That button", click) end) end
+end
+
+-- Safe to call again; it only connects once.
+local function Follow(classPath, partOfName, callback)
+    Pieces.Class(classPath):ForEachFunction(function(fn)
+        local name = fn:GetFName():ToString()
+        if not (name:find("^BndEvt") and name:find(partOfName, 1, true)) then return end
+        local path = fn:GetFullName():match("^%S+%s+(.+)$")
+        if hooked[path] == fn:GetAddress() then return end
+        RegisterHook(path, function(self)
+            Attempt("Following a button", function() callback(self:get()) end)
+        end)
+        hooked[path] = fn:GetAddress()
+    end)
+end
+
+-- Opening and closing ----------------------------------------------------------
+
+function SettingsWindow.Close()
+    typing = nil
+    if IsReal(player) then
+        Attempt("Hiding the mouse", function() player:SetCursorCase(false, FName(CURSOR_CASE)) end)
+    end
+    Attempt("Letting go of the frame", function() Frames.LetDrag(false) end)
+    if IsReal(window) then window:RemoveFromParent() end
+    window, player, field, handle = nil, nil, nil, nil
+    refreshes, presses, clicks, swatches = {}, {}, {}, {}
+    Attempt("Saving the frame", Look.Save)
+end
+
+local function Open(controller, settings)
+    steps = { Size = settings.SizeStep or 10, Percent = settings.PercentStep or 5 }
+    refreshes, presses, clicks, swatches = {}, {}, {}, {}
+    player = controller
+    window = Pieces.Window(controller)
+    Fill()
+    Follow(Pieces.BUTTON_CLASS, PRESS_FUNCTION, OnPress)
+    Follow(Pieces.BUTTON_CLASS, CLICK_FUNCTION, OnClick)
+    Follow(Pieces.TOGGLE_CLASS, CLICK_FUNCTION, OnClick)
+    window:SetVisibility(Pieces.VISIBLE) -- clicks on it don't reach the game behind
+    window:AddToViewport(LAYER)
+    Look.Now.WindowX, Look.Now.WindowY =
+        Dragging.Place(window, controller, RIGHT_SIDE, Look.Now.WindowX, Look.Now.WindowY)
+
+    controller:SetCursorCase(true, FName(CURSOR_CASE))
+    if not Frames.AreShown() then Frames.Show(controller) end
+    Frames.LetDrag(true)
+    ShowValues()
+end
+
+function SettingsWindow.Open(controller, settings)
+    local ok, problem = pcall(Open, controller, settings)
+    if not ok then
+        SettingsWindow.Close() -- never leave half a window up
+        error(problem, 0)
+    end
+end
+
+function SettingsWindow.Start(writeLog) log = writeLog end
+
+return SettingsWindow
