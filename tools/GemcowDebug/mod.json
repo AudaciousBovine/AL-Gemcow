@@ -1,0 +1,21 @@
+{
+    "format": 1,
+    "name": "GemcowDebug",
+    "subtitle": "Private testing tool",
+    "author": "AudaciousBovine",
+    "version": "1.0.0",
+    "settings": [
+        {
+            "type": "toggle",
+            "name": "Mark Key",
+            "setting": "Features.Mark.Enabled",
+            "description": "Writes where you are and what's open to the log when you press the key."
+        },
+        {
+            "type": "toggle",
+            "name": "Hatch Logger",
+            "setting": "Features.HatchLogger.Enabled",
+            "description": "Watches for the delivery hatch only letting you select the top commission."
+        }
+    ]
+}
