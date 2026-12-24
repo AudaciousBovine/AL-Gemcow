@@ -6,6 +6,8 @@
     It runs when the game fills in a row of the list, and only changes text.
 ]]
 
+local Localization = require("Localization")
+
 local VendorsShowOwned = {}
 
 local PAGE_CLASS = "/Game/AGCMC/CharacterAndItem/Pages/WBP_CharacterPage_Inventory.WBP_CharacterPage_Inventory_C"
@@ -18,7 +20,7 @@ local HEADING_WIDGET = "WBP_GCMCText_1"
 -- On the Craft Item screen the rows are blueprints, so count the item each one makes.
 local CRAFT_STATE = 5
 
-local HEADING_SUFFIX = " (Owned)"
+local gameHeading, ourHeading -- the game's "Quantity", and what we changed it to
 
 local hookedAddress
 
@@ -53,11 +55,11 @@ local function UpdateHeading(page, show)
     if not (heading and heading:IsValid()) then return end
 
     local text = GetText(heading)
-    local hasSuffix = text:sub(-#HEADING_SUFFIX) == HEADING_SUFFIX
-    if show and not hasSuffix then
-        SetText(heading, text .. HEADING_SUFFIX)
-    elseif not show and hasSuffix then
-        SetText(heading, text:sub(1, -#HEADING_SUFFIX - 1))
+    if show and text ~= ourHeading then
+        gameHeading, ourHeading = text, Localization.Text("Vendors.Owned", { heading = text })
+        SetText(heading, ourHeading)
+    elseif not show and ourHeading and text == ourHeading then
+        SetText(heading, gameHeading)
     end
 end
 

@@ -1,7 +1,15 @@
 {
     "format": 1,
     "name": "Gemcow Settings",
-    "subtitle": "Mod Manager",
+    "subtitle": "Mod.Subtitle",
     "author": "AudaciousBovine",
-    "version": "1.0.0"
+    "version": "1.0.0",
+    "settings": [
+        {
+            "type": "toggle",
+            "name": "Mod.ShortName",
+            "setting": "ShortName",
+            "description": "Mod.ShortName.Info"
+        }
+    ]
 }

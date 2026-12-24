@@ -7,7 +7,8 @@
 ]]
 
 local TAG = "[GemcowMatrix] "
-local FEATURES = { "GetUpExitsMore", "VendorsShowOwned", "CommissionsBar" }
+local FEATURES = { "GetUpExitsMore", "VendorsShowOwned", "KeepTrackedQuest", "StayUntracked",
+    "TutorialPopups", "CommissionsBar" }
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowMatrix"

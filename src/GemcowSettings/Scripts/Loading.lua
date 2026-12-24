@@ -7,6 +7,7 @@
 ]]
 
 local Config = require("Config")
+local Localization = require("Localization")
 
 local Loading = {}
 
@@ -57,7 +58,7 @@ function Loading.Set(modsFolder, folder, on)
         os.rename(enabled, disabled)
     end
 
-    if Loading.IsOn(modsFolder, folder) ~= on then return false, "The mod's files couldn't be changed." end
+    if Loading.IsOn(modsFolder, folder) ~= on then return false, Localization.Text("Problem.Files") end
     return true
 end
 

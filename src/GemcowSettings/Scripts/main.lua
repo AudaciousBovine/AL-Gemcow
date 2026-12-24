@@ -1,6 +1,6 @@
 --[[
-    Gemcow Settings - Mod Manager
-    Adds a "Mod Manager" button to the main menu and the pause menu. It opens a page with a tab
+    Gemcow Settings - Mod Configuration Menu
+    Adds a "Mod Configuration Menu" button to the main menu and the pause menu. It opens a page with a tab
     for every installed mod, and that mod's settings as rows. ModList.lua finds the mods.
     Flipping a switch changes that setting in the mod's own config.lua (Config.lua does that).
     Mods see it when they next read their config. "Load Mod" turns a whole mod on or off (Loading.lua).
@@ -11,11 +11,11 @@
       Main menu:  it has no Settings page of its own, so ours is a separate copy.
 ]]
 
+local Localization = require("Localization")
 local ModList = require("ModList")
 
-local BUTTON_TEXT = "Mod Manager"
-local ICON_NAME = "T_Icon_JewelryDesign_GearGem" -- a gear with a cut gem in it
-local ICON_FILE = "/Game/AGCMC/UIMisc/Texture/" .. ICON_NAME
+local Say = Localization.Text
+local ICON_FILE = "/Game/AGCMC/UIMisc/Texture/T_Icon_JewelryDesign_GearGem" -- a gear with a cut gem in it
 
 -- Each menu, its Settings button, and what the class is called.
 local MENUS = {
@@ -26,6 +26,11 @@ local MENUS = {
 }
 local MENU_BUTTON_PATH = "/Game/AGCMC/MenuAndSetting/WBP_MenuButton.WBP_MenuButton_C"
 local CLICK_FUNCTION = "BndEvt__WBP_MenuButton_WBP_GCMCButton_" -- ends in a number that updates can change
+
+local HEADER_PATH = "/Game/AGCMC/MenuAndSetting/WBP_SettingSubTitle.WBP_SettingSubTitle_C" -- the game's own headings
+local TEXT_STYLES = "/Game/AGCMC/UIMisc/TextStyles/"
+local TITLE_STYLE, SUBTITLE_STYLE = TEXT_STYLES .. "TS_Text_XL", TEXT_STYLES .. "TS_Text_M"
+local TEXT_INDENT = 30 -- lines up with the game's headings
 
 local PAGE_PATH = MENUS[1].Path -- the Settings page is part of the pause menu
 local HIDDEN = 1 -- hidden, and takes up no room
@@ -52,15 +57,15 @@ local function IsReal(object)
     return object ~= nil and object:IsValid()
 end
 
--- The game may not have loaded this picture yet, so load it if it's missing.
-local function Icon()
-    local path = ICON_FILE .. "." .. ICON_NAME
-    local icon = StaticFindObject(path)
-    if not IsReal(icon) then
-        LoadAsset(ICON_FILE)
-        icon = StaticFindObject(path)
+-- The game may not have loaded this yet, so load it if it's missing.
+local function Load(file)
+    local path = file .. "." .. file:match("[^/]+$")
+    local object = StaticFindObject(path)
+    if not IsReal(object) then
+        LoadAsset(file)
+        object = StaticFindObject(path)
     end
-    return IsReal(icon) and icon or nil
+    return IsReal(object) and object or nil
 end
 
 -- New things can only go at the end of the list, so move everything after Settings behind ours.
@@ -116,10 +121,11 @@ local function SetInfo(menu, text)
 end
 
 local function Describe(mod)
-    local text = mod.Subtitle and (mod.Name .. " - " .. mod.Subtitle) or mod.Name
-    if not mod.Version and not mod.Author then return text end
-    return text .. "." .. (mod.Version and (" Version " .. mod.Version) or "")
-        .. (mod.Author and ((mod.Version and " by " or " By ") .. mod.Author) or "") .. "."
+    local name = mod.Subtitle and Say("About.Name", { name = mod.Name, subtitle = mod.Subtitle }) or mod.Name
+    local tag = mod.Version and mod.Author and "About.Both" or mod.Version and "About.Version"
+        or mod.Author and "About.Author"
+    if not tag then return name end
+    return Say(tag, { name = name, version = mod.Version, author = mod.Author })
 end
 
 local function OnRowLeft(row)
@@ -171,26 +177,56 @@ local function Refresh(ours)
     end
 end
 
+local function ButtonName()
+    return FText(Say(ModList.OwnSetting("ShortName") and "Menu.Button.Short" or "Menu.Button"))
+end
+
+-- Renames the buttons that are already on a menu, so a change to Short Name shows right away.
+local function RenameButtons()
+    for _, ours in pairs(ourButtons) do
+        if IsReal(ours.Button) then
+            ours.Button.ButtonText = ButtonName()
+            ours.Button.WBP_GCMCText.Text = ButtonName()
+            ours.Button.WBP_GCMCText:Refresh()
+        end
+    end
+end
+
+-- Where a setting's value is in its control's list, counting from 0. On/off ones are off, then on.
+local function PlaceOf(setting)
+    for i, choice in ipairs(setting.Choices or {}) do
+        if choice.Value == setting.Value then return i - 1 end
+    end
+    return setting.Value == true and 1 or 0
+end
+
 local function OnControlChanged(changed)
     local address = changed:GetAddress()
     for _, ours in pairs(pages) do
         local found = ours.Controls[address]
         if found and IsReal(found.Control) then
             local mod, setting = found.Mod, found.Setting
-            local on = changed:GetCurrentIndex() == 1
-            if setting.Value == on then return end -- already at the end of the list
-            local saved, problem = setting.Save(on)
+            local place = changed:GetCurrentIndex()
+            local value = place == 1
+            if setting.Choices then
+                local choice = setting.Choices[place + 1]
+                if not choice then return end
+                value = choice.Value
+            end
+            if setting.Value == value then return end -- already at the end of the list
+            local saved, problem = setting.Save(value)
             if not saved then
                 Log(mod.Name .. ": " .. problem)
-                changed:SelectIndex(setting.Value and 1 or 0) -- put the switch back
+                changed:SelectIndex(PlaceOf(setting)) -- put the switch back
                 SetInfo(ours.Menu, problem)
                 return
             end
-            setting.Value = on
-            Log(mod.Name .. ": " .. setting.Name .. " is now " .. (on and "on" or "off") .. ".")
+            setting.Value = value
+            local shown = setting.Choices and setting.Choices[place + 1].Name or value and "on" or "off"
+            Log(mod.Name .. ": " .. setting.Name .. " is now " .. shown .. ".")
+            if mod.IsManager then Attempt("Renaming the button", RenameButtons) end
             if setting.IsLoadSwitch then
-                SetInfo(ours.Menu, on == setting.AtStart and "Back to how it was, so this mod doesn't need a restart."
-                    or "Restart the game for this to take effect.")
+                SetInfo(ours.Menu, Say(value == setting.AtStart and "Menu.RestartNotNeeded" or "Menu.RestartNeeded"))
                 Attempt("Colouring a mod", function() ColourMod(found.Entry, setting) end)
             end
             Refresh(ours)
@@ -217,12 +253,18 @@ local function MakeRow(ours, controller, name, description, control)
 end
 
 -- This control is only the arrows and the text. Unlike the ones in Settings, it isn't tied to a game setting.
-local function MakeToggle(menu, controller)
+local function MakeSwitch(menu, controller, choices)
     local control = MakeAnother(menu.DefaultSpinner_QualityPreset:GetClass(), controller)
     local path = control:GetClass():GetFullName():match("^%S+%s+(.+)$")
     Follow(path, "BndEvt__LeftButton_", OnControlChanged)
     Follow(path, "BndEvt__RightButton_", OnControlChanged)
-    control.Options = menu.Gameplay_QuickMove_Content.Options -- the game's own Disabled and Enabled
+    if choices then
+        local options = {}
+        for i, choice in ipairs(choices) do options[i] = { Label = FText(choice.Name), Value = choice.Value } end
+        control.Options = options
+    else
+        control.Options = menu.Gameplay_QuickMove_Content.Options -- the game's own Disabled and Enabled
+    end
     return control
 end
 
@@ -270,6 +312,32 @@ local function LetNameScroll(tab)
     box:SetContent(name)
 end
 
+-- One of the game's own headings, with a line under it.
+local function AddHeader(ours, entry, controller, name)
+    local header = MakeAnother(StaticFindObject(HEADER_PATH), controller)
+    header.Text = FText(name) -- set before adding it, because it reads this as it's drawn
+    header:SetVisibility(HIDDEN)
+    ours.Menu.VerticalBox_Others:AddChild(header)
+    table.insert(entry.Rows, header)
+end
+
+-- The mod's name at the top of its page, with its subtitle smaller underneath.
+local function AddTitle(ours, entry, controller)
+    local mod = entry.Mod
+    local function AddLine(words, style, above, opacity)
+        local line = MakeAnother(ours.Menu.Text_SettingExplain:GetClass(), controller)
+        line.TextStyle = Load(style) or line.TextStyle
+        line.Text = FText(words)
+        line:SetRenderOpacity(opacity)
+        line:SetVisibility(HIDDEN)
+        ours.Menu.VerticalBox_Others:AddChild(line)
+        line.Slot:SetPadding({ Left = TEXT_INDENT, Top = above, Right = 0, Bottom = 0 })
+        table.insert(entry.Rows, line)
+    end
+    AddLine(mod.Name, TITLE_STYLE, 10, 1.0)
+    if mod.Subtitle then AddLine(mod.Subtitle, SUBTITLE_STYLE, 2, 0.7) end
+end
+
 local function AddMod(ours, controller, mod)
     local menu = ours.Menu
     local entry = { Mod = mod, Rows = {} }
@@ -280,19 +348,22 @@ local function AddMod(ours, controller, mod)
     Attempt("Letting a long name scroll", function() LetNameScroll(entry.Tab) end)
     ours.TabList:AddChild(entry.Tab)
 
+    Attempt("Adding a title", function() AddTitle(ours, entry, controller) end)
     if mod.Skipped then Log(mod.Folder .. ": " .. mod.Skipped) end
     for _, setting in ipairs(mod.Settings) do
-        if setting.Problem then -- show the setting, and say why it can't be changed
+        if setting.Header then
+            Attempt("Adding a heading", function() AddHeader(ours, entry, controller, setting.Header) end)
+        elseif setting.Problem then -- show the setting, and say why it can't be changed
             Log(mod.Folder .. ": " .. setting.Problem)
             table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Problem))
         elseif setting.Press then
             local button = MakePressButton(ours, controller, setting.ButtonText, setting.Press)
             table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Description, button))
         else
-            local control = MakeToggle(menu, controller)
+            local control = MakeSwitch(menu, controller, setting.Choices)
             local row = MakeRow(ours, controller, setting.Name, setting.Description, control)
             table.insert(entry.Rows, row)
-            control:SelectIndex(setting.Value and 1 or 0)
+            control:SelectIndex(PlaceOf(setting))
             ours.Controls[control:GetAddress()] = { Control = control, Mod = mod, Setting = setting, Entry = entry }
             if setting.IsLoadSwitch then
                 entry.LoadRow, entry.LoadControl = row, control
@@ -302,10 +373,10 @@ local function AddMod(ours, controller, mod)
     end
     if mod.Problem then
         Log(mod.Folder .. ": " .. mod.Problem)
-        table.insert(entry.Rows, MakeRow(ours, controller, "This mod's settings couldn't be read", mod.Problem))
+        table.insert(entry.Rows, MakeRow(ours, controller, Say("Menu.CantRead"), mod.Problem))
     end
     if not (mod.IsManager or mod.HasSettings or mod.Problem) then
-        table.insert(entry.Rows, MakeRow(ours, controller, "No settings to show", "There are no on/off settings to change for this mod."))
+        table.insert(entry.Rows, MakeRow(ours, controller, Say("Menu.NoSettings"), Say("Menu.NoSettings.Info")))
     end
     table.insert(ours.Entries, entry)
 end
@@ -324,7 +395,7 @@ end
 local function MakeNotice(menu, controller)
     local notice = MakeAnother(menu.Text_SettingExplain:GetClass(), controller)
     notice.TextStyle = menu.Button_Setting_GamePlay.WBP_GCMCText.TextStyle
-    notice.Text = FText("Requires Restart")
+    notice.Text = FText(Say("Menu.RequiresRestart"))
     notice:SetVisibility(HIDDEN)
     SetWarning(notice, true)
     menu.CanvasPanel_Settings:AddChild(notice)
@@ -437,8 +508,8 @@ local function AddButton(menu, info)
     local button = MakeAnother(settingsButton:GetClass(), controller)
 
     local count = list:GetChildrenCount()
-    button.ButtonText = FText(BUTTON_TEXT) -- set before adding it, because the button reads these as it's drawn
-    local found, icon = pcall(Icon)
+    button.ButtonText = ButtonName() -- set before adding it, because the button reads these as it's drawn
+    local found, icon = pcall(Load, ICON_FILE)
     if found and icon then button.TextureIcon = icon else Log("The icon wasn't found, so the button has none.") end
     list:AddChild(button)
     ourButtons[address] = { Button = button, Menu = menu, IsPauseMenu = info.Path == PAGE_PATH }

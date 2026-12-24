@@ -1,0 +1,43 @@
+{
+    "Mod.Subtitle": "Mod Configuration Menu",
+    "Mod.ShortName": "Short Name",
+    "Mod.ShortName.Info": "Shortens Mod Configuration Menu to MCM on the button in the main menu and pause menu.",
+
+    "Menu.Button": "Mod Configuration Menu",
+    "Menu.Button.Short": "MCM",
+    "Menu.Tab": "Mod Configuration Menu",
+    "Menu.RequiresRestart": "Requires Restart",
+    "Menu.RestartNeeded": "Restart the game for this to take effect.",
+    "Menu.RestartNotNeeded": "Back to how it was, so this mod doesn't need a restart.",
+    "Menu.NoSettings": "No settings to show",
+    "Menu.NoSettings.Info": "There are no on/off settings to change for this mod.",
+    "Menu.CantRead": "This mod's settings couldn't be read",
+
+    "About.Name": "{name} - {subtitle}",
+    "About.Both": "{name}. Version {version} by {author}.",
+    "About.Version": "{name}. Version {version}.",
+    "About.Author": "{name}. By {author}.",
+
+    "Folder.Name": "Mods Folder",
+    "Folder.Info": "Opens the folder your mods are in.",
+    "Folder.Button": "Open Folder",
+
+    "Load.Name": "Load Mod",
+    "Load.Info": "Whether the game loads this mod when it starts. Changes need a restart.",
+    "Load.InfoUtility": "Whether the game loads this mod when it starts. Changes need a restart. Other mods may need this one to work.",
+
+    "Scan.Info": "This mod may need a restart to notice the change.",
+
+    "Problem.Mistake": "The mod.json has a mistake on {problem}.",
+    "Problem.Bracket": "The mod.json needs to start with a { bracket.",
+    "Problem.Newer": "This mod.json is for a newer version of the Mod Configuration Menu.",
+    "Problem.CantOpen": "The config couldn't be opened.",
+    "Problem.Twice": "{setting} is in the config more than once.",
+    "Problem.Missing": "There's no on/off setting called {setting} in the config.",
+    "Problem.MissingChoice": "There's no text setting called {setting} in the config.",
+    "Problem.NotAChoice": "{setting} is set to {value} in the config, which isn't one of its choices.",
+    "Problem.NoBackup": "A backup couldn't be made, so nothing was changed.",
+    "Problem.NotSaved": "The change couldn't be saved.",
+    "Problem.NotSafe": "The config couldn't be changed safely, so it was left alone.",
+    "Problem.Files": "The mod's files couldn't be changed."
+}

@@ -1,6 +1,6 @@
 -- Gemcow Matrix settings
 -- Change true to false (or back) and save this file. If the game is running, open and close the
--- pause menu and the change is in. The main switches are also in Gemcow Settings - Mod Manager.
+-- pause menu and the change is in. The main switches are also in Gemcow Settings.
 
 return {
     -- Turns the whole mod on or off.
@@ -32,6 +32,7 @@ return {
                 { Name = "Choose facet cut", Allow = true, Window = "WBP_CharacterWindow_C", State = 8 },
                 { Name = "Gem case",      Allow = true, Window = "WBP_CharacterWindow_C", State = 7 },
                 { Name = "Tea table",     Allow = true, Window = "WBP_CharacterWindow_C", State = 10 },
+                { Name = "Deliver commission", Allow = true, Window = "WBP_CharacterWindow_C", State = 13 },
                 { Name = "Abilities",     Allow = true, Window = "WBP_CharacterWindow_C", State = 0, Page = 0 },
                 { Name = "Items",         Allow = true, Window = "WBP_CharacterWindow_C", State = 0, Page = 1 },
                 { Name = "Jewellery",     Allow = true, Window = "WBP_CharacterWindow_C", State = 0, Page = 2 },
@@ -49,9 +50,38 @@ return {
             },
         },
 
+        -- Getting a new quest doesn't change which one you're tracking.
+        KeepTrackedQuest = {
+            Enabled = false,
+        },
+
+        -- If you weren't tracking a quest when you saved, you still aren't after loading.
+        StayUntracked = {
+            Enabled = true,
+        },
+
+        -- Which tutorial popups you get, and whether to skip the guided lesson on your first rock sample.
+        TutorialPopups = {
+            -- Turning this off also stops it remembering which ones you've seen.
+            Enabled = true,
+
+            -- "Enabled" shows them like the game normally does, "NewOnly" only shows ones you haven't
+            -- seen on any save, and "Disabled" closes them all as soon as they open.
+            Show = "Enabled",
+        },
+
         -- A bar at your stations that lists the commissions you've accepted.
         CommissionsBar = {
             Enabled = true,
+
+            -- How big the button is when the bar is minimized.
+            -- "Small" matches the trash can at the ore box, "Medium" matches the X that closes menus,
+            -- and "Large" matches the leave button.
+            ToggleSize = "Large",
+
+            -- false: the bar remembers a separate spot for each station and menu.
+            -- true: they all use the same spot.
+            SharedLocation = true,
         },
     },
 }

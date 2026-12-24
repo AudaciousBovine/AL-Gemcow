@@ -1,27 +1,75 @@
 {
     "format": 1,
     "name": "Gemcow Matrix",
-    "subtitle": "Core and Quality of Life",
+    "subtitle": "Mod.Subtitle",
     "author": "AudaciousBovine",
     "version": "1.0.0",
     "settings": [
         {
+            "type": "header",
+            "name": "Mod.Header.General"
+        },
+        {
             "type": "toggle",
-            "name": "Get Up Exits More",
+            "name": "Mod.GetUp",
             "setting": "Features.GetUpExitsMore.Enabled",
-            "description": "Get Up closes more screens, and steps back one at a time while faceting."
+            "description": "Mod.GetUp.Info"
         },
         {
             "type": "toggle",
-            "name": "Vendors Show Owned",
+            "name": "Mod.Vendors",
             "setting": "Features.VendorsShowOwned.Enabled",
-            "description": "Shops and crafting show how many of each item you already own, like 3 (1)."
+            "description": "Mod.Vendors.Info"
         },
         {
             "type": "toggle",
-            "name": "Commissions Bar",
+            "name": "Mod.KeepQuest",
+            "setting": "Features.KeepTrackedQuest.Enabled",
+            "description": "Mod.KeepQuest.Info"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.StayUntracked",
+            "setting": "Features.StayUntracked.Enabled",
+            "description": "Mod.StayUntracked.Info"
+        },
+        {
+            "type": "choice",
+            "name": "Mod.Tutorials",
+            "setting": "Features.TutorialPopups.Show",
+            "description": "Mod.Tutorials.Info",
+            "choices": [
+                { "value": "Enabled", "name": "Mod.Tutorials.Enabled" },
+                { "value": "NewOnly", "name": "Mod.Tutorials.NewOnly" },
+                { "value": "Disabled", "name": "Mod.Tutorials.Disabled" }
+            ]
+        },
+        {
+            "type": "header",
+            "name": "Mod.Header.Commissions"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.Commissions",
             "setting": "Features.CommissionsBar.Enabled",
-            "description": "A bar that lists your commissions at the ore box, faceting table, workstation and jewellery bench."
+            "description": "Mod.Commissions.Info"
+        },
+        {
+            "type": "choice",
+            "name": "Mod.ToggleSize",
+            "setting": "Features.CommissionsBar.ToggleSize",
+            "description": "Mod.ToggleSize.Info",
+            "choices": [
+                { "value": "Small", "name": "Mod.ToggleSize.Small" },
+                { "value": "Medium", "name": "Mod.ToggleSize.Medium" },
+                { "value": "Large", "name": "Mod.ToggleSize.Large" }
+            ]
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.SharedLocation",
+            "setting": "Features.CommissionsBar.SharedLocation",
+            "description": "Mod.SharedLocation.Info"
         }
     ]
 }

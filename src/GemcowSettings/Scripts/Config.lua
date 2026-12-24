@@ -1,6 +1,7 @@
 --[[
     Config
-    Finds an on/off setting in a mod's config.lua, and changes only that one word.
+    Finds a setting in a mod's config.lua, and changes only that one word. It can be an on/off
+    setting, or a piece of text for settings with a few choices.
     Everything else in the file, comments included, stays exactly as it was.
 
     A setting is named by where it is: "Features.GetUpExitsMore.Enabled" is the Enabled inside
@@ -13,7 +14,11 @@
                                 something else in between, such as a mod update
 ]]
 
+local Localization = require("Localization")
+
 local Config = {}
+
+local Text = Localization.Text
 
 local function ReadFile(path)
     local file = io.open(path, "rb")
@@ -65,7 +70,7 @@ local function Pieces(text)
     end
 end
 
--- Returns every on/off setting in the text: where it is, its value, and where that word starts and stops.
+-- Returns every on/off and text setting: where it is, its value, and where that word starts and stops.
 function Config.Settings(text)
     local pieces = Pieces(text)
     if not pieces then return {} end
@@ -83,13 +88,16 @@ function Config.Settings(text)
         elseif piece.Kind == "symbol" and piece.Text == "}" then
             inside = inside - 1
             if inside < 0 then return {} end
-        elseif piece.Kind == "word" and (piece.Text == "true" or piece.Text == "false") and name and inside > 0 then
+        elseif name and inside > 0 and (piece.Kind == "word" and (piece.Text == "true" or piece.Text == "false")
+            or piece.Kind == "text" and text:sub(piece.Start, piece.Start) ~= "[") then
             local after = pieces[i + 1]
             if after and (after.Text == "," or after.Text == ";" or after.Text == "}") then -- not part of a sum
                 local path = {}
                 for depth = 2, inside do table.insert(path, names[depth]) end -- the outermost brackets have no name
                 table.insert(path, name)
-                table.insert(found, { Path = table.concat(path, "."), Value = piece.Text == "true",
+                local value = piece.Text
+                if piece.Kind == "word" then value = value == "true" end
+                table.insert(found, { Path = table.concat(path, "."), Value = value,
                                       Start = piece.Start, Stop = piece.Stop })
             end
         end
@@ -97,22 +105,25 @@ function Config.Settings(text)
     return found
 end
 
-local function Find(text, path)
+-- The kind is what Lua calls it: "boolean" for on/off, "string" for text.
+local function Find(text, path, kind)
     local match
     for _, setting in ipairs(Config.Settings(text)) do
-        if setting.Path == path then
-            if match then return nil, path .. " is in the config more than once." end
+        if setting.Path == path and type(setting.Value) == kind then
+            if match then return nil, Text("Problem.Twice", { setting = path }) end
             match = setting
         end
     end
-    if not match then return nil, "There's no on/off setting called " .. path .. " in the config." end
+    if not match then
+        return nil, Text(kind == "string" and "Problem.MissingChoice" or "Problem.Missing", { setting = path })
+    end
     return match
 end
 
-function Config.Read(file, path)
+function Config.Read(file, path, kind)
     local text = ReadFile(file)
-    if not text then return nil, "The config couldn't be opened." end
-    local setting, problem = Find(text, path)
+    if not text then return nil, Text("Problem.CantOpen") end
+    local setting, problem = Find(text, path, kind or "boolean")
     if not setting then return nil, problem end
     return setting.Value
 end
@@ -135,10 +146,10 @@ end
 
 -- Saves a changed file, keeping copies. Returns true, or false and what went wrong.
 function Config.Save(file, text, changed)
-    if not KeepCopies(file, text) then return false, "A backup couldn't be made, so nothing was changed." end
+    if not KeepCopies(file, text) then return false, Text("Problem.NoBackup") end
     if not WriteFile(file, changed) then
         WriteFile(file, text)
-        return false, "The change couldn't be saved."
+        return false, Text("Problem.NotSaved")
     end
     WriteFile(CopyName(file, "backup"), changed)
     return true
@@ -147,15 +158,16 @@ end
 -- Returns true, or false and what went wrong. The file isn't touched unless everything checks out.
 function Config.Write(file, path, value)
     local text = ReadFile(file)
-    if not text then return false, "The config couldn't be opened." end
-    local setting, problem = Find(text, path)
+    if not text then return false, Text("Problem.CantOpen") end
+    local setting, problem = Find(text, path, type(value))
     if not setting then return false, problem end
     if setting.Value == value then return true end
 
-    local changed = text:sub(1, setting.Start - 1) .. tostring(value) .. text:sub(setting.Stop + 1)
-    local check = Find(changed, path)
+    local word = type(value) == "string" and ("%q"):format(value) or tostring(value)
+    local changed = text:sub(1, setting.Start - 1) .. word .. text:sub(setting.Stop + 1)
+    local check = Find(changed, path, type(value))
     if not check or check.Value ~= value or (load(text) and not load(changed)) then
-        return false, "The config couldn't be changed safely, so it was left alone."
+        return false, Text("Problem.NotSafe")
     end
     return Config.Save(file, text, changed)
 end
