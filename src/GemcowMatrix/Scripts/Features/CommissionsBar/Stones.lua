@@ -3,8 +3,10 @@
     The gems and ores you have, and the one you're looking at right now, for the Commissions Bar.
 ]]
 
+local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
+local State = require("Framework.State.State")
 
 local Stones = {}
 
@@ -39,7 +41,7 @@ end
 
 local function OwnsGem(gemId)
     local found = false
-    FindFirstOf("BP_CharacterSubsystem_C").Items:ForEach(function(kind, list)
+    Found.First("BP_CharacterSubsystem_C").Items:ForEach(function(kind, list)
         if kind:get() ~= FACETED_GEMS then return end
         list:get()[ITEM_LIST]:ForEach(function(_, item)
             if Stones.IdOf(item:get()) == gemId then found = true end
@@ -76,7 +78,7 @@ function Stones.PickedGem(gemCase)
     local id = Stones.IdOf(item)
 
     -- What it's made of and how it's cut are saved with its shape.
-    local store = FindFirstOf("BP_FacetStoneSaveActor_C")
+    local store = Found.First("BP_FacetStoneSaveActor_C")
     if not Pieces.IsReal(store) then return nil end
     local shape
     store.GemMeshDatas:ForEach(function(key, value)
@@ -99,7 +101,7 @@ end
 
 -- The stone on the wheel and the cut that's picked, or nil if there isn't one ready.
 function Stones.OnWheel()
-    local bench = FindFirstOf("BP_FacetingTable_C")
+    local bench = Found.First("BP_FacetingTable_C")
     local options = Pieces.IsReal(bench) and bench.WBP_Facet_SelectMethod
     if not (options and Pieces.IsReal(options)) then return nil end
     local cut = options.ReferenceFacet
@@ -118,7 +120,7 @@ end
 
 -- The ore you're pointing at, or the one you've picked, or nil.
 function Stones.InOreBox(pointedOre)
-    local controller = FindFirstOf("BP_GCMCPlayerController_C")
+    local controller = State.Player()
     local box = Pieces.IsReal(controller) and controller.Pawn
     if not (box and Pieces.IsReal(box)) or box:GetClass():GetFName():ToString() ~= Stones.ORE_BOX then return nil end
     local ore = pointedOre

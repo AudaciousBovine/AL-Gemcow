@@ -6,6 +6,7 @@
     It runs when the game fills in a row of the list, and only changes text.
 ]]
 
+local Found = require("Framework.Found")
 local Localization = require("Framework.Localization")
 local State = require("Framework.State.State")
 
@@ -42,7 +43,7 @@ local function IsAllowed(settings, state)
 end
 
 local function CountOwned(item)
-    local subsystem = FindFirstOf("BP_CharacterSubsystem_C")
+    local subsystem = Found.First("BP_CharacterSubsystem_C")
     if not (subsystem and subsystem:IsValid()) then return nil end
     local result = {}
     subsystem:GetNumOfItem(item, result)

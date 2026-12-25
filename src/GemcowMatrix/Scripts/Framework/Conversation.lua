@@ -5,6 +5,7 @@
     - EndButton() is how to leave: the X, or the choice that ends the conversation.
 ]]
 
+local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 
 local Conversation = {}
@@ -15,7 +16,7 @@ local CONSEQUENCES = { "QuestsToAdd", "QuestsToFinish", "GainedItems", "TriggerE
 
 -- The window, or nil if nobody's talking.
 function Conversation.Window()
-    local dialogues = FindFirstOf("BP_DialogueSubsystem_C")
+    local dialogues = Found.First("BP_DialogueSubsystem_C")
     local window = Pieces.IsReal(dialogues) and dialogues.WBP_Dialogue
     return window and Pieces.IsShowing(window) and window or nil
 end

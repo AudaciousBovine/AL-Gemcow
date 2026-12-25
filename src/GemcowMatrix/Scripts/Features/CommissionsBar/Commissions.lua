@@ -4,6 +4,7 @@
     are, and the name, pictures and colours for each.
 ]]
 
+local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 local Text = require("Framework.Localization").Text
 
@@ -51,7 +52,7 @@ end
 -- Every one you have, and how many of them count toward the most you can hold.
 function Commissions.All()
     local list, held = {}, 0
-    FindFirstOf("BP_QuestSubsystem_C").Quests:ForEach(function(_, entry)
+    Found.First("BP_QuestSubsystem_C").Quests:ForEach(function(_, entry)
         local quest = entry:get()
         local id = Commissions.IdOf(quest)
         if not id then return end
@@ -62,13 +63,13 @@ function Commissions.All()
 end
 
 function Commissions.MostHeld()
-    return math.floor(FindFirstOf("BP_CharacterSubsystem_C"):GetCurrentAttributeValue(FName("MaxRequest")) + 0.5)
+    return math.floor(Found.First("BP_CharacterSubsystem_C"):GetCurrentAttributeValue(FName("MaxRequest")) + 0.5)
 end
 
 function Commissions.TimeColour(quest)
     local request = quest.CustomerRequest
     if request.DeadlineDay < 0 then return WHITE end
-    local daysLeft = request.DeadlineDay - FindFirstOf("BP_TimeSubsystem_C"):GetCurrentTotalDays()
+    local daysLeft = request.DeadlineDay - Found.First("BP_TimeSubsystem_C"):GetCurrentTotalDays()
     return daysLeft <= 0 and RED or daysLeft == 1 and YELLOW or WHITE
 end
 

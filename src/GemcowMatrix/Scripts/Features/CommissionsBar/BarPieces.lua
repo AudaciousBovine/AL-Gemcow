@@ -9,6 +9,7 @@
 local Card = require("Features.CommissionsBar.Card")
 local CommissionOrder = require("Features.CommissionsBar.CommissionOrder")
 local Commissions = require("Features.CommissionsBar.Commissions")
+local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 local ReserveButtons = require("Features.CommissionsBar.ReserveButtons")
 local Scrolls = require("Features.CommissionsBar.Scrolls")
@@ -173,7 +174,7 @@ end
 
 -- Everything the list was made from. If any of it changes, the list has to be made again.
 function BarPieces.ListKey(commissions)
-    local parts = { FindFirstOf("BP_TimeSubsystem_C"):GetCurrentTotalDays() }
+    local parts = { Found.First("BP_TimeSubsystem_C"):GetCurrentTotalDays() }
     for _, commission in ipairs(commissions) do
         table.insert(parts, commission.Id)
         table.insert(parts, tostring(ReserveButtons.IsReserved(commission.Id)))

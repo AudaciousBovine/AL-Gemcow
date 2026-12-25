@@ -11,6 +11,7 @@
 
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
 local Commissions = require("Features.CommissionsBar.Commissions")
+local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 local Reservations = require("Features.CommissionsBar.Reservations")
 local Scrolls = require("Features.CommissionsBar.Scrolls")
@@ -158,7 +159,7 @@ local function UpdateOreScrolls()
     if not controller or bar.CurrentPlace() ~= Stones.ORE_BOX then return end
     local currentId = bar.IsListShown() and bar.OpenId
     if bar.IsDeliveringOre(controller) then
-        currentId = Commissions.IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
+        currentId = Commissions.IdOf(Found.First("BP_QuestSubsystem_C").CurrentSelectedQuest)
     end
     local colours = {} -- by ore
     for _, commission in ipairs((Commissions.All())) do
@@ -184,7 +185,7 @@ end
 function ReserveButtons.MarkDelivery(row)
     local colour
     if bar.Settings() then
-        local current = Commissions.IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
+        local current = Commissions.IdOf(Found.First("BP_QuestSubsystem_C").CurrentSelectedQuest)
         colour = MarkColour(Stones.IdOf(row.ItemData), current)
     end
     Scrolls.OnGem(row, colour)

@@ -4,6 +4,7 @@
     Bar. The game adds the ones for gems to its own card. The ones for ores are ours.
 ]]
 
+local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
 local Commissions = require("Features.CommissionsBar.Commissions")
@@ -28,7 +29,7 @@ local onOres = {} -- the ones for ores that are on the bar, so they can change b
 -- The game's commission card adds the ticks itself while Compare Commissions is open, using what's
 -- in its preview. So say it's open just while the card is being filled in. Gives back whether it added them.
 function Ticks.FillCard(card, quest, preview)
-    local quests = FindFirstOf("BP_QuestSubsystem_C")
+    local quests = Found.First("BP_QuestSubsystem_C")
     local wantsGem = quest.CustomerRequest.RequestType == Commissions.GEM
     if not preview or preview.Ore or not wantsGem or quests.bProductionReference then
         card:Update(quest, Commissions.CARD_VIEW)
@@ -71,7 +72,7 @@ function Ticks.GemFits(controller, quest, preview)
     if not preview or preview.Ore or quest.CustomerRequest.RequestType ~= Commissions.GEM then return false end
     if preview.Item then -- it's finished, so the game can say
         local answer = {}
-        FindFirstOf("BP_QuestSubsystem_C"):MatchItemAgainstRequest(preview.Item, quest.CustomerRequest, answer)
+        Found.First("BP_QuestSubsystem_C"):MatchItemAgainstRequest(preview.Item, quest.CustomerRequest, answer)
         return answer.Matched == true
     end
     local id = Commissions.IdOf(quest)
@@ -135,7 +136,7 @@ function Ticks.OreFits(quest, facts)
     end)
     if unknown then return false end
     local answer = {}
-    FindFirstOf("BP_QuestSubsystem_C"):MatchOreAgainstRequest(facts.Ore, quest.CustomerRequest, answer)
+    Found.First("BP_QuestSubsystem_C"):MatchOreAgainstRequest(facts.Ore, quest.CustomerRequest, answer)
     local fits = answer.Matched == true
     if fits == crossed and not (unmarked and not fits) then
         Ticks.Log(("The game says this %s %s a commission, but the ticks say otherwise.")

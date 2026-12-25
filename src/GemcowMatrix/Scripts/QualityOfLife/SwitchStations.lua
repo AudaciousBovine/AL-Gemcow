@@ -17,6 +17,7 @@
 ]]
 
 local Actions = require("Framework.Actions")
+local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
 
@@ -54,18 +55,6 @@ local IsReal = Pieces.IsReal
 
 local function IsSame(object, other) return IsReal(object) and object:GetAddress() == other:GetAddress() end
 
--- Things that stay put once a save has loaded, so each is only searched for once.
-local found, foundFor = {}, nil
-
-local function Remember(name, find)
-    local player = State.Player():GetAddress() -- there's a new one for each save
-    if player ~= foundFor then found, foundFor = {}, player end
-    if not IsReal(found[name]) then found[name] = find() end
-    return found[name]
-end
-
-local function Find(class) return Remember(class, function() return FindFirstOf(class) end) end
-
 -- Calls one of the game's functions that gives its answer through a parameter. Nil if it can't be read.
 -- More is for any other parameters it has.
 local function Ask(object, functionName, answerName, ...)
@@ -89,7 +78,7 @@ end
 
 -- Whether every door on the way to a station is unlocked. The jewellery room's is unlocked by a quest.
 local function DoorsAreUnlocked(placeName, log)
-    local place = Remember("The way to " .. placeName, function()
+    local place = Found.Keep("The way to " .. placeName, function()
         for _, spot in ipairs(FindAllOf("QuickMovePoint") or {}) do
             if IsReal(spot) and spot.PointId:ToString() == placeName then return spot end
         end
@@ -112,7 +101,7 @@ local function FindNext(number, direction, log)
     local last = direction > 0 and #STATIONS or 1
     for i = number + direction, last, direction do
         local station = STATIONS[i]
-        local seat = Find(station.Class)
+        local seat = Found.First(station.Class)
         if IsReal(seat) then
             local allowed = Ask(seat, "CanEnterWorkPawn", "Allowed", {}) -- the other one is the reason
             local forbidden = Ask(seat, "IsForbidden", "IsForbidden")
@@ -145,7 +134,7 @@ end
 -- Moves your character to the closest place behind the station's camera where there's room. It's done while
 -- you're seated, so that's where you stand up.
 local function BringCharacter(context, seat, name)
-    local character = Find(CHARACTER_CLASS)
+    local character = Found.First(CHARACTER_CLASS)
     if not IsReal(character) then return end
     local before = character:K2_GetActorLocation()
     local eye, facing = seat.Camera:K2_GetComponentLocation(), seat.Camera:K2_GetComponentRotation()
