@@ -4,6 +4,7 @@
     - Space: starts work on an ore in the ore box, takes out, repairs and crafts tools, opens the list of what
       you can deliver at the hatch, opens a book in Items, confirms a wait, and presses Continue in dialogue. It
       never picks an answer.
+      At a display cabinet, it chooses or replaces what's in a slot, and displays an item from the list.
       At an ore seller, it inspects an ore, then puts it back.
       Hold it to unlock an ability, a shop upgrade, a tool upgrade or a display cabinet.
     - Shift + Space: delivers, sells, buys, places a gem in a stele, and enjoys an indulgence at the tea table. These
@@ -11,6 +12,9 @@
     In a list, those and crafting only work on what you've selected, not what you're pointing at. Ores go by what
     you're pointing at, like the game's own Shift + click.
     Crafting, buying and selling do just one. Click the button instead to choose how many.
+
+    In a list of items that isn't one of these, Shift + Space presses the button for what's selected. If there's more
+    than one, it writes their names in the log instead.
 
     It only does what's listed here. It presses the game's own button, so anything greyed out stays that way.
     How each one works is in its own file, in the SpaceInMenus folder.
@@ -53,10 +57,11 @@ function SpaceInMenus.Start(context)
             ItemMenus.Use(context, action)
         end)
     end
+    Add(true, "Any New List", ItemMenus.New.What, function() ItemMenus.Use(context, ItemMenus.New) end)
     for menu, kind in pairs(HoldToUnlock.Units) do
         Add(false, menu, "Holding to unlock", function() HoldToUnlock.Use(context, kind) end)
     end
-    Add(false, "Display Cabinet", "Holding to unlock the cabinet", function() Cabinet.Hold(context) end)
+    Add(false, "Display Cabinet", "Using the cabinet", function() Cabinet.Use(context) end)
     Add(false, "Delivery Hatch", "Opening what you can deliver", function() DeliveryHatch(context) end)
     Add(false, "Dialogue", "Pressing Continue", function() Continue(context) end)
     Add(false, "Items", "Opening the book", function() ReadBook(context) end)

@@ -27,6 +27,7 @@ local function CraftAmount() return State.Player().Pawn.BatchSelector end
 ItemMenus.Menus = {
     Toolbox = { What = "Taking out the tool" },
     Repair = { What = "Repairing the tool" },
+    ["Choose Exhibit"] = { What = "Displaying the item", OnlySelected = true },
     ["Craft Item"] = {
         What = "Crafting the item", UseFirst = true, JustOne = true, OnlySelected = true, AmountWindow = CraftAmount,
     },
@@ -36,6 +37,10 @@ ItemMenus.Menus = {
     Deliver = { What = "Delivering the item", Careful = true, OnlySelected = true },
     ["Place in Slot"] = { What = "Placing the gem", Careful = true, OnlySelected = true }, -- at a stele
 }
+
+-- For any other list. There's no telling what its button does, so it needs Shift, like the ones that use something up.
+-- It also never waits for a button, or picking something else in the meantime would use that instead.
+ItemMenus.New = { What = "Using the item", OnlySelected = true, OnlyNow = true }
 
 local function RowPointedAt()
     for _, row in ipairs(FindAllOf(ROW_CLASS) or {}) do
@@ -93,8 +98,8 @@ function ItemMenus.Use(context, action)
         local buttons = ItemButtons(page)
         if #buttons == 1 or (#buttons > 1 and action.UseFirst) then
             local isGamePressing = buttons[1].Button:HasKeyboardFocus()
-            if not PressOnce(buttons[1]) then return false end
-            context.Log(what .. ".")
+            if not PressOnce(buttons[1]) then return action.OnlyNow == true end
+            context.Log(what .. ", with the button " .. buttons[1].Text:ToString() .. ".")
             if not action.JustOne then return true end
             framesToAsk = isGamePressing and FRAMES_TO_LET_GO or FRAMES_TO_ASK
             return AnswerHowMany() -- right away, so the window is hidden before it's drawn
@@ -104,7 +109,7 @@ function ItemMenus.Use(context, action)
             hasLogged = true
             for _, button in ipairs(buttons) do context.Log("A button here: " .. button.Text:ToString()) end
         end
-        return false
+        return action.OnlyNow == true
     end, function()
         if framesToAsk then JustOne.Show(AmountWindow()) end -- one you can't see must not be left open
     end)

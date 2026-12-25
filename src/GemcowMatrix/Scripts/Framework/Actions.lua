@@ -40,13 +40,22 @@ end
 
 local function IsSame(stack, other) return table.concat(stack, " > ") == table.concat(other, " > ") end
 
+-- The action for that exact place or menu, or else the one for its kind.
+local function ActionFor(actions, name)
+    if actions[name] then return actions[name] end
+    for _, kind in ipairs(State.KindsOf(name)) do
+        if actions[kind] then return actions[kind] end
+    end
+    return nil
+end
+
 local function Fitting(actions)
     if Actions.AreBlocked() then return nil end
     local before = State.StackBefore()
-    local action, top = actions[before[#before]], before[#before]
+    local action, top = ActionFor(actions, before[#before]), before[#before]
     if not (action and action.GameUsesIt) then
         top = State.Top()
-        action = actions[top]
+        action = ActionFor(actions, top)
         if action and action.GameUsesIt then return nil end -- it only just got there, so the press wasn't for it
     end
     if not action or not action.Context.Active() then return nil end

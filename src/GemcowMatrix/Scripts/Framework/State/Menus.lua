@@ -9,6 +9,7 @@
 
     TurnsOn is the states it turns on while it's open. One without a Name isn't a menu and only does that.
     Typing is for any window you can type in, whether or not you are.
+    KindOf is for a window with more than one use. It gives back which kind it is, if it's a special one.
 ]]
 
 local Pieces = require("Framework.Pieces")
@@ -38,8 +39,10 @@ local function SharedWindowName(controller)
     return SHARED_WINDOW[number] or "?Shared Window " .. tostring(number)
 end
 
+local function SharedWindowKind(name) return name:find("^%?Shared Window %d") and "Any New List" or nil end
+
 Menus.BY_MOUSE = {
-    CharacterWindow = { Name = SharedWindowName, TurnsOn = MENU },
+    CharacterWindow = { Name = SharedWindowName, KindOf = SharedWindowKind, TurnsOn = MENU },
     Dialogue = { Name = "Dialogue", TurnsOn = { "Dialogue" } },
     PauseMenu = { Name = "Pause Menu", TurnsOn = { "System", "Paused" } },
     HouseUpgrade = { Name = "Shop Upgrades", TurnsOn = MENU },

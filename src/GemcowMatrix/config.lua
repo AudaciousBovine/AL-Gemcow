@@ -8,12 +8,12 @@ return {
 
     Features = {
 
-        -- Get Up closes the screens listed below, the same way Escape does.
+        -- Get Up closes any menu, the same way Escape does.
         GetUpExitsMore = {
             Enabled = true,
 
-            -- The Get Up list. Only the ones marked true are closed. Change true or false, but not the names.
-            -- Anything not listed here works the way the game made it.
+            -- The Get Up list. Mark one false and Get Up leaves it alone. Change true or false, but not the names.
+            -- Menus that aren't listed here are closed too.
             Screens = {
                 { Name = "Calendar", Allow = true },
                 { Name = "Wait", Allow = true },
@@ -40,6 +40,7 @@ return {
                 { Name = "Jewellery", Allow = true },
                 { Name = "Deeds", Allow = true },
                 { Name = "Codex", Allow = true },
+                { Name = "Tutorial", Allow = false }, -- it has its own key
             },
         },
 

@@ -7,6 +7,7 @@
     State.Top()             the name of what's on top.
     State.Place()           the name of the place you're at, whatever's open over it.
     State.StackBefore()     the stack from just before anything that changed this moment.
+    State.KindsOf(name)     what kind of window a name on the stack is: "Any New List", "Any Menu", or neither.
     State.Player()          the player's controller, or nil.
     State.Follow(callback)  runs it a frame after something changes, once for everything that changed together.
     State.OnArrive(callback) runs it when a save has loaded, and each time you've sat down at or left a station.
@@ -40,11 +41,22 @@ local function Contains(list, value)
     return false
 end
 
+local kinds = {} -- by name, for every menu that's been on the stack
+
 -- A name that's read from the game can fail while a menu is on its way in or out.
 local function NameOf(entry)
-    if type(entry.Name) ~= "function" then return entry.Name end
-    local worked, name = pcall(entry.Name, controller)
-    return worked and name or "?"
+    local name = entry.Name
+    if type(name) == "function" then
+        local worked, answer = pcall(name, controller)
+        name = worked and answer or "?"
+    end
+    if name and not kinds[name] then
+        local special, list = entry.KindOf and entry.KindOf(name), {}
+        if special then list[1] = special end
+        if Contains(entry.TurnsOn, "Menu") then list[#list + 1] = "Any Menu" end
+        kinds[name] = list
+    end
+    return name
 end
 
 function State.Is(name)
@@ -81,6 +93,8 @@ end
 function State.StackBefore()
     return os.clock() - changedAt <= SAME_PRESS and stackBefore or State.Stack()
 end
+
+function State.KindsOf(name) return kinds[name] or {} end
 
 function State.IsIn(name) return Contains(State.Stack(), name) end
 

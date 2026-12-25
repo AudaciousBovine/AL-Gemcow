@@ -1,11 +1,15 @@
 --[[
     Cabinet
     At a locked display cabinet, hold the key to unlock it. It has just the one button, so you don't have to point.
+    Once it's unlocked, the key chooses what goes in the slot you're pointing at, or else the one you've picked. If
+    there's something in it already, it replaces that.
 ]]
 
 local Hold = require("Framework.Hold")
 local Pieces = require("Framework.Pieces")
+local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
 local State = require("Framework.State.State")
+local Wait = require("QualityOfLife.SpaceInMenus.Wait")
 
 local Cabinet = {}
 
@@ -55,9 +59,7 @@ end
 
 -- The cabinet's button is asked in a way Lua can't answer, so this fills its bar and then runs the same step the
 -- game does when it's full. That step takes the payment.
-function Cabinet.Hold(context)
-    local owner = State.Player().Pawn
-    if owner.Unlocked then return end
+local function HoldToUnlock(context, owner)
     local cabinet = owner.CabinetRuntime
     if not IsReal(cabinet) then
         context.Log("This cabinet has no unlock step.")
@@ -88,6 +90,38 @@ function Cabinet.Hold(context)
         context.Log(("Held for %.1f seconds at the cabinet.%s"):format(seconds, problem and " " .. problem or ""))
     end)
     context.Log(isHolding and "Holding to unlock the cabinet." or Hold.CANT_SEE_KEY)
+end
+
+-- An empty slot shows Choose Exhibit. A full one shows Replace Exhibit instead, along with others this never presses.
+-- Gives back whether it could press one.
+local function PressSlotButton(context, info)
+    local isEmpty = info.SelectButton_0:IsVisible()
+    local button = isEmpty and info.SelectButton_0 or info.ReplaceButton_0
+    if not button:IsVisible() or not PressOnce(button) then return false end
+    context.Log(isEmpty and "Choosing an exhibit." or "Replacing the exhibit.")
+    return true
+end
+
+local function IsSame(slot, other) return IsReal(slot) and IsReal(other) and slot:GetAddress() == other:GetAddress() end
+
+local function FillSlot(context, owner)
+    local cabinet = owner.CabinetRuntime
+    if not IsReal(cabinet) then return end
+    local slot = cabinet.HoveredUnit
+    if not IsReal(slot) then slot = cabinet.SelectedUnit end
+    if not IsReal(slot) then return end
+    if not IsSame(slot, cabinet.SelectedUnit) then cabinet:Click(false) end -- picks the one you're pointing at
+    -- Its buttons take a moment to show up.
+    Wait.For(context, "Filling the slot", function()
+        if not IsReal(cabinet) or not IsSame(slot, cabinet.SelectedUnit) then return false end
+        local info = cabinet.InfoWidget
+        return Pieces.IsShowing(info) and IsSame(slot, info.Unit) and PressSlotButton(context, info)
+    end)
+end
+
+function Cabinet.Use(context)
+    local owner = State.Player().Pawn
+    if owner.Unlocked then FillSlot(context, owner) else HoldToUnlock(context, owner) end
 end
 
 function Cabinet.Start(context)

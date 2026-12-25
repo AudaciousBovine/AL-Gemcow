@@ -1,8 +1,8 @@
 --[[
     Get Up Exits More
-    Get Up closes whatever's open on top, if it's on the Get Up list, by running the game's own Escape action. In a
-    conversation it leaves, if you're allowed to. While faceting it goes back a step. One press only ever does one
-    thing, so if the game already did something with it, this does nothing.
+    Get Up closes whatever's open on top, by running the game's own Escape action, unless the Get Up list says not to.
+    In a conversation it leaves, if you're allowed to. While faceting it goes back a step. One press only ever does
+    one thing, so if the game already did something with it, this does nothing.
 
     At a bench, the game stands you up even while the radio, calendar or waiting time is open. It already avoids that
     for the Toolbox, so this keeps you seated the same way until they're closed.
@@ -27,15 +27,9 @@ local GetUpExitsMore = {}
 
 local ESC_LIBRARY = "/Script/GCMC.Default__EscInteractionLibrary"
 
--- Everything Get Up can do something with, by its name in Menus or Places. The Get Up list in the config is which of
--- them it's allowed to.
+-- Everything Get Up can do something with, by its name in Menus or Places. A menu that isn't here is closed.
 local FACETING = { ["Ore Box"] = true, ["Faceting Table"] = true, ["Faceting Options"] = true }
-local HANDLED = {
-    "Ore Box", "Faceting Table", "Faceting Options", "Compare Commissions", "Dialogue",
-    "Calendar", "Wait", "Radio", "Shop Upgrades", "Reserve Fund",
-    "Toolbox", "Repair", "Upgrade Tools", "Craft Item", "Choose Facet Cut", "Gem Case", "Buy", "Sell", "Tea Table",
-    "Deliver", "Place in Slot", "Abilities", "Items", "Jewellery", "Deeds", "Codex",
-}
+local HANDLED = { "Ore Box", "Faceting Table", "Faceting Options", "Dialogue", "Any Menu" }
 
 local FORGOTTEN = { "Calendar", "Wait", "Radio" } -- the ones the game stands you up from
 
@@ -57,10 +51,11 @@ function GetUpExitsMore.Start(context)
 
     local function IsAllowed(name)
         local settings = context.Active()
-        for _, screen in ipairs(settings and settings.Screens or {}) do
+        if not settings then return false end
+        for _, screen in ipairs(settings.Screens or {}) do
             if screen.Name == name then return screen.Allow == true end
         end
-        return false
+        return true
     end
 
     -- Staying seated -------------------------------------------------------------

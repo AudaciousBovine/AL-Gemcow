@@ -9,8 +9,15 @@ Read this before changing anything. Where things stand is in the LIFE AND WORK p
 - End every plan with three lines: what it costs, any shortcuts, and anything you're unsure about.
 - Tell her which files are being edited and which are new, even when one wasn't in the plan.
 - If something already built turns out slow, risky or not what was described, tell her right away.
-- A key does one specific, named action. Don't add actions she hasn't named.
+- A key does one specific, named action. Don't add actions she hasn't named. The rules by kind of window, below, are the only exception.
 - **One key press does one thing:** whatever's on top of the stack. Read the stack once, when the key goes down.
+
+## Rules by kind of window
+State says what kind of window is open, so a new one works without being added to a list.
+- **Get Up closes any menu on top,** the same way Escape does. The Get Up list in `config.lua` is for the ones to leave alone.
+- **In a list of items nobody has looked at,** Shift + Space presses the button for what's selected. With more than one button it presses none, and writes their names in the log.
+- **In any other new window,** Space does nothing.
+- When she says what a key should do in a window, that goes by the window's name and comes first.
 
 ## Keeping it organized
 - **Where things go:** `QualityOfLife` is for things that should already be in the game, `Features` is for new things, and `Framework` is for code that more than one file uses.
