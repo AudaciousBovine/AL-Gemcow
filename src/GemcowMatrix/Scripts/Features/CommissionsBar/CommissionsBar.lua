@@ -46,13 +46,13 @@ local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
 local Commissions = require("Features.CommissionsBar.Commissions")
 local Reservations = require("Features.CommissionsBar.Reservations")
 local Scrolls = require("Features.CommissionsBar.Scrolls")
+local Stones = require("Features.CommissionsBar.Stones")
+local Ticks = require("Features.CommissionsBar.Ticks")
 
 local CommissionsBar = {}
 
 local CUTTING_OPTIONS_CLASS = "/Game/AGCMC/OreAndGem/FacetTable/WBP_Facet_SelectMethod.WBP_Facet_SelectMethod_C"
 local ITEM_PAGE_CLASS = "/Game/AGCMC/CharacterAndItem/Pages/WBP_CharacterPage_Inventory.WBP_CharacterPage_Inventory_C"
-local GAME_LIBRARY = "/Game/AGCMC/Misc/FunctionLibraryGCMC.Default__FunctionLibraryGCMC_C"
-local MINERAL_TABLE = "/Game/AGCMC/OreAndGem/DT_MineralMaterial"
 local ORE_BOX_CLASS = "/Game/AGCMC/OreAndGem/OreStorage/BP_OreStorage.BP_OreStorage_C"
 local CONTROLLER_CLASS = "/Game/AGCMC/BP_GCMCPlayerController.BP_GCMCPlayerController_C"
 local QUESTS_CLASS = "/Game/AGCMC/Quest/BP_QuestSubsystem.BP_QuestSubsystem_C"
@@ -66,8 +66,6 @@ local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 local ARROW_ICON = TEXTURES .. "T_TriArrow" -- points up; turned over while the list is closed
 local SORT_ICON = TEXTURES .. "T_Icon_Direction_" -- and Up or Down, like the ore box's own Auto-Sort
 local TIME_ICON = TEXTURES .. "T_Icon_SandTime"
-local TICK = TEXTURES .. "T_Mark_Tick"
-local CROSS = TEXTURES .. "T_Mark_Cross"
 local ROW_PICTURE = TEXTURES .. "T_GFWindow_CenterGradient"
 local LINE_PICTURE = TEXTURES .. "T_GFWindow_Line"
 
@@ -78,15 +76,9 @@ local SAVE_FILE = modFolder .. "/commissions_bar.lua"
 local Text = Localization.Text
 local IsReal = Pieces.IsReal
 
--- The game's own names in an item. The long endings belong to the game and could change with an update.
-local ITEM_ID = "GUID_44_CF0465C64EEA089B43C7A499DA43F817"
-local ITEM_LIST = "ItemDatas_3_28F8F1D544E3D5116DBFFAA42FE6A953"
-local ITEM_DETAILS = "Details_16_08FF735E42DE547762A391ADC75E158A"
-
 -- The places the bar shows.
-local ORE_BOX = "BP_OreStorage_C"
 local STATIONS = {
-    [ORE_BOX] = true,
+    [Stones.ORE_BOX] = true,
     BP_FacetingTable_C = true,
     BP_Workbench_C = true,
     BP_AdornmentWorkbench_C = true,
@@ -97,15 +89,12 @@ local GEM_CASE, CHOOSE_CUT = 7, 8
 local DELIVERING_ORE = 2 -- the game's number for the ore box while you pick an ore to deliver
 local DELIVER = 13 -- the menu for picking what to deliver, which has no bar
 
-local FACETED_GEMS = 3 -- the game's number for this kind of item
-
 local WIDTH = 460 -- so the title fits between the buttons, even at 10/10
 local HEADER_HEIGHT, ROW_HEIGHT = 56, 36
 local TITLE_LIFT = 6 -- the letters sit low in their line, so this evens out the space above and below
 local BUTTON_SIZE, TYPE_SIZE, TIME_SIZE, TICK_SIZE = 40, 24, 20, 22
 local SORT_SIZE = 30 -- the arrow beside the sort button
 local SUBTITLE_LINE = 90
-local MARK_SPACE, CONDITION_MARK_SIZE = 50, 32 -- the ticks and crosses on a commission, like the game's
 local TOGGLE_SIZES = { Small = 50, Medium = 60, Large = 70 } -- like the game's trash can, X and leave buttons
 local MINUS_WIDTH, MINUS_HEIGHT = 16, 3
 local EDGE_GAP = 20 -- from the side of the screen, until it's dragged
@@ -114,8 +103,6 @@ local MOST_CARD_HEIGHT = 700
 
 local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
 local CREAM = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 } -- the same as the text
-local TICK_GREEN = { R = 0.25, G = 0.9, B = 0.32, A = 1.0 } -- these two are the game's own
-local CROSS_RED = { R = 0.95, G = 0.32, B = 0.28, A = 1.0 }
 local DIM = { R = 1.0, G = 1.0, B = 1.0, A = 0.35 } -- nothing reserved for this one yet
 
 -- The game's windows are a little see-through. These keep ours the same, since things stack up.
@@ -150,7 +137,6 @@ local gemRows = {} -- the rows in the Gem Case's list
 local reserveButton -- ours, under the gem's info in the Gem Case
 local oreButton -- ours, under the picked ore's info at the ore box
 local gemCase -- the Gem Case's window while it's open, or nil
-local oreMarks = {} -- the ticks and crosses on the bar at the ore box, so they can change by themselves
 local pointedOre -- the ore under the mouse at the ore box, or nil
 local lastPreview -- the stone and cut, or the ore, that the ticks were last made for
 local hooked = {}
@@ -165,245 +151,19 @@ local function MakeButton(controller, icon, click)
     return button
 end
 
--- Ticks and crosses ------------------------------------------------------------
-
--- A cut's shape and a gem's weight are kept as text, in a list of names and values.
-local function ReadDetail(details, name)
-    local found
-    details:ForEach(function(key, value)
-        if key:get():ToString() == name then found = value:get():ToString() end
-    end)
-    return found
-end
-
-local function IdText(id)
-    return table.concat({ id.A, id.B, id.C, id.D }, ",")
-end
-
--- Each mineral has a number in the game's table. A gem keeps a copy of its row, and the row's name.
-local function MineralNumber(shape)
-    local number = shape.MineralMaterial.MaterialIndex
-    if number > 0 then return number end
-    local row = Pieces.Load(MINERAL_TABLE):FindRow(shape.MineralRowName:ToString())
-    return row and row.MaterialIndex or 0
-end
-
--- The gem picked in the Gem Case, or nil.
-local function PickedGem()
-    local page = IsReal(gemCase) and gemCase.Page_Inventory
-    if not (page and IsReal(page)) then return nil end
-    local item = page.CurrentItemData
-    local id = item[ITEM_ID]
-
-    -- What it's made of and how it's cut are saved with its shape.
-    local store = FindFirstOf("BP_FacetStoneSaveActor_C")
-    if not IsReal(store) then return nil end
-    local shape
-    store.GemMeshDatas:ForEach(function(key, value)
-        if IdText(key:get()) == IdText(id) then shape = value:get() end
-    end)
-    local weight = tonumber((ReadDetail(item[ITEM_DETAILS], "NetWeight") or ""):match("[%d.]+"))
-    if not (shape and weight and IsReal(shape.DA_Item)) then return nil end
-
-    local tier = {}
-    StaticFindObject(GAME_LIBRARY):GetTierFromItemData(item, page, tier, {})
-    return {
-        Name = IdText(id),
-        Item = item,
-        Mineral = MineralNumber(shape),
-        Weight = weight,
-        Quality = tier.Rarity,
-        Cut = shape.DA_Item,
-    }
-end
-
--- The stone on the wheel and the cut that's picked, or nil if there isn't one ready.
-local function StoneOnWheel()
-    local bench = FindFirstOf("BP_FacetingTable_C")
-    local options = IsReal(bench) and bench.WBP_Facet_SelectMethod
-    if not (options and IsReal(options)) then return nil end
-    local cut = options.ReferenceFacet
-    if not IsReal(cut) or options.ReferenceMineralIndex < 0 or options.ReferenceWeight <= 0 then return nil end
-
-    return {
-        Mineral = options.ReferenceMineralIndex,
-        Weight = options.ReferenceWeight,
-        Quality = options.ReferenceQuality,
-        Cut = cut,
-        Name = table.concat({
-            options.ReferenceMineralIndex, options.ReferenceWeight, options.ReferenceQuality, cut:GetFullName(),
-        }, " "),
-    }
-end
-
--- The ore you're pointing at, or the one you've picked, or nil.
-local function OreInBox()
-    local controller = FindFirstOf("BP_GCMCPlayerController_C")
-    local box = IsReal(controller) and controller.Pawn
-    if not (box and IsReal(box)) or box:GetClass():GetFName():ToString() ~= ORE_BOX then return nil end
-    local ore = pointedOre
-    if not IsReal(ore) then ore = box.VoxelWorldCtlCLicked end
-    if not IsReal(ore) then return nil end
-    local facts = CommissionChecks.Read(ore)
-    return { Name = ("ore %s %s"):format(ore:GetAddress(), facts.Identified), Ore = facts }
-end
-
--- What the ticks are for, wherever you are.
+-- The gem or ore the ticks are for, wherever you are.
 local function GetPreview()
-    if openScreen == "GemCase" then return PickedGem() end
-    if openScreen == "CuttingOptions" or openScreen == "ChooseFacetCut" then return StoneOnWheel() end
-    return OreInBox()
-end
-
--- Makes room for a tick or cross at the end of each condition, the same way the game does for gems.
--- The card lists the conditions in the same order. They start out invisible but still take up their
--- space, so nothing moves when they come and go.
-local function AddOreMarks(card, quest)
-    local list = card.VerticalBox_Conditions
-    local rows = {}
-    for i = 1, list:GetChildrenCount() do rows[i] = list:GetChildAt(i - 1) end
-    list:ClearChildren()
-    for i, row in ipairs(rows) do
-        local line = Pieces.Plain("HorizontalBox", bar)
-        list:AddChildToVerticalBox(line)
-        Pieces.NextInLine(line, row, 0):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the line
-        local mark = Pieces.Picture(bar, TICK, TICK_GREEN)
-        mark:SetDesiredSizeOverride({ X = CONDITION_MARK_SIZE, Y = CONDITION_MARK_SIZE })
-        mark:SetRenderOpacity(0)
-        local space = Pieces.InBox(bar, mark, MARK_SPACE)
-        mark.Slot:SetHorizontalAlignment(Pieces.MIDDLE)
-        mark.Slot:SetVerticalAlignment(Pieces.MIDDLE)
-        Pieces.NextInLine(line, space, 0)
-        table.insert(oreMarks, { Id = Commissions.IdOf(quest), Condition = i, Mark = mark })
-    end
-end
-
--- The game's commission card adds the ticks itself while Compare Commissions is open, using what's
--- in its preview. So say it's open just while the card is being filled in.
-local function FillCard(card, quest, preview)
-    local quests = FindFirstOf("BP_QuestSubsystem_C")
-    local kind = quest.CustomerRequest.RequestType
-    if not preview or preview.Ore or kind ~= Commissions.GEM or quests.bProductionReference then
-        card:Update(quest, Commissions.CARD_VIEW)
-        if kind == Commissions.ORE and barPlace == ORE_BOX then AddOreMarks(card, quest) end
-        return
-    end
-    local wanted = quests.ProductionPreview
-    wanted.Type = Commissions.GEM
-    wanted.MineralIndex = preview.Mineral
-    wanted.NetWeight = preview.Weight
-    wanted.Quality = preview.Quality
-    wanted.Facet = preview.Cut
-    wanted.FacetTier = preview.Cut.Tier
-    wanted.FacetShape = ReadDetail(preview.Cut.DefaultDetails, "FacetShape") or ""
-
-    quests.bProductionReference = true
-    local ok, problem = pcall(function() card:Update(quest, Commissions.CARD_VIEW) end)
-    quests.bProductionReference = false
-    if not ok then error(problem) end
-end
-
-local PANELS = { HorizontalBox = true, VerticalBox = true, Overlay = true, SizeBox = true }
-
--- Counts the ticks inside a piece of the card.
-local function CountTicks(piece, tick)
-    local kind = piece:GetClass():GetFName():ToString()
-    if kind == "Image" then
-        local picture = piece.Brush.ResourceObject
-        return IsReal(picture) and picture:GetAddress() == tick:GetAddress() and 1 or 0
-    end
-    local count = 0
-    if PANELS[kind] then
-        for i = 0, piece:GetChildrenCount() - 1 do count = count + CountTicks(piece:GetChildAt(i), tick) end
-    end
-    return count
-end
-
--- The game's own answer for the whole ore. Not given until everything about it is identified.
-local function OreFits(quest, facts)
-    local unknown, unmarked, crossed = false, false, false
-    quest.CustomerRequest.Conditions:ForEach(function(_, condition)
-        local mark = CommissionChecks.Check(facts, condition:get())
-        unknown = unknown or mark == CommissionChecks.Unknown
-        unmarked = unmarked or mark == nil
-        crossed = crossed or mark == CommissionChecks.No
-    end)
-    if unknown then return false end
-    local answer = {}
-    FindFirstOf("BP_QuestSubsystem_C"):MatchOreAgainstRequest(facts.Ore, quest.CustomerRequest, answer)
-    local fits = answer.Matched == true
-    if fits == crossed and not (unmarked and not fits) then
-        note(("The game says this %s %s a commission, but the ticks say otherwise.")
-            :format(facts.Mineral, fits and "fits" or "doesn't fit"))
-    end
-    return fits
-end
-
--- Shows how the ore does, or hides every mark if there isn't one. This only changes the marks, so the
--- bar doesn't have to be made again each time you point at something.
-local function ShowOreMarks(facts)
-    local quests = {}
-    for _, commission in ipairs((Commissions.All())) do quests[commission.Id] = commission.Quest end
-    for _, line in ipairs(oreMarks) do
-        local quest = facts and quests[line.Id]
-        if line.RowTick then
-            line.RowTick:SetVisibility(quest and OreFits(quest, facts) and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
-        else
-            local answer
-            if quest then
-                quest.CustomerRequest.Conditions:ForEach(function(i, condition)
-                    if i == line.Condition then answer = CommissionChecks.Check(facts, condition:get()) end
-                end)
-            end
-            if answer then
-                local fits = answer == CommissionChecks.Yes
-                line.Mark:SetBrushFromTexture(Pieces.Load(fits and TICK or CROSS), false)
-                line.Mark:SetColorAndOpacity(fits and TICK_GREEN or CROSS_RED)
-            end
-            line.Mark:SetRenderOpacity(answer and 1 or 0)
-        end
-    end
-end
-
--- True if the stone or gem meets every condition.
-local function EverythingFits(controller, quest, preview)
-    if not preview or preview.Ore or quest.CustomerRequest.RequestType ~= Commissions.GEM then return false end
-    if preview.Item then -- it's finished, so the game can say
-        local answer = {}
-        FindFirstOf("BP_QuestSubsystem_C"):MatchItemAgainstRequest(preview.Item, quest.CustomerRequest, answer)
-        return answer.Matched == true
-    end
-    local conditions = 0
-    quest.CustomerRequest.Conditions:ForEach(function() conditions = conditions + 1 end)
-    local card = Pieces.Make(Commissions.CARD_CLASS, controller) -- only for reading, never shown
-    FillCard(card, quest, preview)
-    return conditions > 0 and CountTicks(card.VerticalBox_Conditions, Pieces.Load(TICK)) >= conditions
+    if openScreen == "GemCase" then return Stones.PickedGem(gemCase) end
+    if openScreen == "CuttingOptions" or openScreen == "ChooseFacetCut" then return Stones.OnWheel() end
+    return Stones.InOreBox(pointedOre)
 end
 
 -- Reserving --------------------------------------------------------------------
 
-local function OwnsGem(gemId)
-    local found = false
-    FindFirstOf("BP_CharacterSubsystem_C").Items:ForEach(function(kind, list)
-        if kind:get() ~= FACETED_GEMS then return end
-        list:get()[ITEM_LIST]:ForEach(function(_, item)
-            if IdText(item:get()[ITEM_ID]) == gemId then found = true end
-        end)
-    end)
-    return found
-end
-
-local function OwnsOre(oreId)
-    for _, ore in ipairs(FindAllOf("BP_VoxelWorldCtl_C") or {}) do
-        if IsReal(ore) and not ore.AsGood and IdText(ore.Guid) == oreId then return true end -- AsGood is for sale
-    end
-    return false
-end
-
 -- A reservation only counts while you still have the gem or ore.
 local function IsReserved(commissionId)
     local id = Reservations.Of(commissionId)
-    return id ~= nil and (OwnsGem(id) or OwnsOre(id))
+    return id ~= nil and Stones.Owns(id)
 end
 
 -- The bar ----------------------------------------------------------------------
@@ -502,13 +262,13 @@ local function AddRow(list, controller, commission, preview)
     local time = Pieces.Picture(bar, TIME_ICON, Commissions.TimeColour(commission.Quest))
     Pieces.NextInLine(line, Pieces.InBox(bar, time, TIME_SIZE, TIME_SIZE), 8)
     Pieces.NextInLine(line, text, 10):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the row
-    local forOre = barPlace == ORE_BOX and commission.Quest.CustomerRequest.RequestType == Commissions.ORE
-    if forOre or EverythingFits(controller, commission.Quest, preview) then
-        local tick = Pieces.InBox(bar, Pieces.Picture(bar, TICK, WHITE), TICK_SIZE, TICK_SIZE)
+    local forOre = barPlace == Stones.ORE_BOX and commission.Quest.CustomerRequest.RequestType == Commissions.ORE
+    if forOre or Ticks.GemFits(controller, commission.Quest, preview) then
+        local tick = Pieces.InBox(bar, Pieces.Picture(bar, Ticks.PICTURE, WHITE), TICK_SIZE, TICK_SIZE)
         Pieces.NextInLine(line, tick, 8)
         if forOre then
             tick:SetVisibility(Pieces.HIDDEN)
-            table.insert(oreMarks, { Id = commission.Id, RowTick = tick })
+            Ticks.AddOnRow(commission.Id, tick)
         end
     end
 
@@ -542,7 +302,10 @@ end
 local function AddCard(list, controller, commission, preview)
     local card = Pieces.Make(Commissions.CARD_CLASS, controller)
     list:AddChild(card)
-    FillCard(card, commission.Quest, preview)
+    Ticks.FillCard(card, commission.Quest, preview)
+    if barPlace == Stones.ORE_BOX and commission.Quest.CustomerRequest.RequestType == Commissions.ORE then
+        Ticks.AddForOre(bar, card, commission.Quest)
+    end
     card:HideButtons(true) -- so Deliver and Abandon can't be clicked from here
 
     -- As tall as what's written on it.
@@ -610,7 +373,8 @@ end
 
 local function RemoveBar(fadeOut)
     local old = bar
-    bar, barPlace, dragButton, sortButton, grab, clicks, oreMarks = nil, nil, nil, nil, nil, {}, {}
+    bar, barPlace, dragButton, sortButton, grab, clicks = nil, nil, nil, nil, nil, {}
+    Ticks.Clear()
     if not IsReal(old) then return end
     if not fadeOut then
         old:RemoveFromParent()
@@ -631,7 +395,7 @@ end
 -- so the bar stays away.
 local function IsDeliveringOre(controller)
     local seat = controller.Pawn
-    return seat:GetClass():GetFName():ToString() == ORE_BOX and seat.StorageState == DELIVERING_ORE
+    return seat:GetClass():GetFName():ToString() == Stones.ORE_BOX and seat.StorageState == DELIVERING_ORE
 end
 
 local function CurrentPlace(controller)
@@ -695,7 +459,7 @@ local function FillBar(context, controller, place)
         column:AddChildToVerticalBox(box)
     end
 
-    if place == ORE_BOX then ShowOreMarks(preview and preview.Ore) end
+    if place == Stones.ORE_BOX then Ticks.ShowForOre(preview and preview.Ore) end
 
     bar.NamedSlot:SetContent(Pieces.InBox(bar, column, WIDTH))
 end
@@ -728,13 +492,13 @@ end
 local function UpdateReserveButton()
     if reserveButton and IsReal(reserveButton.Row) then reserveButton.Row:RemoveFromParent() end
     reserveButton = nil
-    local gem = openScreen == "GemCase" and ListShown() and openId and PickedGem()
+    local gem = openScreen == "GemCase" and ListShown() and openId and Stones.PickedGem(gemCase)
     if not gem then return end
 
     local page = gemCase.Page_Inventory
     local controller = page:GetOwningPlayer()
     for _, commission in ipairs((Commissions.All())) do
-        if commission.Id == openId and EverythingFits(controller, commission.Quest, gem) then
+        if commission.Id == openId and Ticks.GemFits(controller, commission.Quest, gem) then
             local isKept = Reservations.Of(openId) == gem.Name
             local made = {}
             page:AddItemFunctionButton_Public(FText(Text(isKept and "Commissions.Unreserve" or "Commissions.Reserve")), false, false, made)
@@ -753,7 +517,7 @@ end
 -- Puts Reserve above Discard for the ore you've picked, if it fits the open commission.
 local function UpdateOreButton()
     local info, ore, quest, isKept
-    if IsReal(bar) and barPlace == ORE_BOX and ListShown() and openId then
+    if IsReal(bar) and barPlace == Stones.ORE_BOX and ListShown() and openId then
         local box = bar:GetOwningPlayer().Pawn
         ore, info = box.VoxelWorldCtlCLicked, box["WBP Storage Click Ore"]
         if not (IsReal(ore) and IsReal(info)) then ore = nil end
@@ -761,21 +525,21 @@ local function UpdateOreButton()
             if ore and commission.Id == openId then quest = commission.Quest end
         end
     end
-    if quest and quest.CustomerRequest.RequestType == Commissions.ORE and IdText(ore.Guid) ~= "0,0,0,0" then
-        isKept = Reservations.Of(openId) == IdText(ore.Guid)
-        if not isKept and not OreFits(quest, CommissionChecks.Read(ore)) then quest = nil end
+    if quest and quest.CustomerRequest.RequestType == Commissions.ORE and Stones.IdText(ore.Guid) ~= "0,0,0,0" then
+        isKept = Reservations.Of(openId) == Stones.IdText(ore.Guid)
+        if not isKept and not Ticks.OreFits(quest, CommissionChecks.Read(ore)) then quest = nil end
     else
         quest = nil
     end
 
     -- The game makes the info again for each ore, so only leave ours if it's still the right one.
-    local wanted = quest and table.concat({ openId, IdText(ore.Guid), tostring(isKept), info:GetAddress() }, " ")
+    local wanted = quest and table.concat({ openId, Stones.IdText(ore.Guid), tostring(isKept), info:GetAddress() }, " ")
     if oreButton and wanted == oreButton.For and IsReal(oreButton.Box) then return end
     if oreButton and IsReal(oreButton.Box) then oreButton.Box:RemoveFromParent() end
     oreButton = nil
     if not wanted then return end
 
-    local commissionId, oreId = openId, IdText(ore.Guid)
+    local commissionId, oreId = openId, Stones.IdText(ore.Guid)
     local discard = info.Button_Discard:GetParent() -- so ours is the same size
     local button = Pieces.Make(Pieces.BUTTON_CLASS, bar:GetOwningPlayer())
     button.Text = FText(Text(isKept and "Commissions.Unreserve" or "Commissions.Reserve"))
@@ -818,7 +582,7 @@ end
 local function UpdateOreScrolls()
     Scrolls.ClearOres()
     local controller = isActive() and PlayerAtStation()
-    if not controller or CurrentPlace(controller) ~= ORE_BOX then return end
+    if not controller or CurrentPlace(controller) ~= Stones.ORE_BOX then return end
     local currentId = ListShown() and openId
     if IsDeliveringOre(controller) then
         currentId = Commissions.IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
@@ -832,7 +596,7 @@ local function UpdateOreScrolls()
 
     local list = {}
     for _, ore in ipairs(FindAllOf("BP_VoxelWorldCtl_C") or {}) do
-        local colour = IsReal(ore) and not ore.AsGood and colours[IdText(ore.Guid)] -- AsGood is for sale
+        local colour = IsReal(ore) and not ore.AsGood and colours[Stones.IdText(ore.Guid)] -- AsGood is for sale
         if colour then table.insert(list, { Ore = ore, Colour = colour }) end
     end
     Scrolls.OnOres(controller, list, note)
@@ -840,7 +604,7 @@ end
 
 local function UpdateMark(row)
     local colour
-    if IsReal(bar) then colour = MarkColour(IdText(row.ItemData[ITEM_ID]), ListShown() and openId) end
+    if IsReal(bar) then colour = MarkColour(Stones.IdOf(row.ItemData), ListShown() and openId) end
     Scrolls.OnGem(row, colour)
 end
 
@@ -848,7 +612,7 @@ local function UpdateDeliveryMark(row)
     local colour
     if isActive() then
         local current = Commissions.IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
-        colour = MarkColour(IdText(row.ItemData[ITEM_ID]), current)
+        colour = MarkColour(Stones.IdOf(row.ItemData), current)
     end
     Scrolls.OnGem(row, colour)
 end
@@ -921,7 +685,7 @@ function CommissionsBar.Start(context)
         ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, Build)
     end
 
-    note, isActive = context.Log, context.Active
+    note, isActive, Ticks.Log = context.Log, context.Active, context.Log
 
     rebuild = function()
         Attempt("Saving the commissions bar", Save)
@@ -1061,16 +825,16 @@ function CommissionsBar.Start(context)
         checkingOre = true
         ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
             checkingOre = false
-            if not IsReal(bar) or barPlace ~= ORE_BOX then return end
+            if not IsReal(bar) or barPlace ~= Stones.ORE_BOX then return end
             local worked = Attempt("Checking the ore", function()
                 local preview = GetPreview()
                 if (preview and preview.Name) == lastPreview then return end
                 lastPreview = preview and preview.Name
-                ShowOreMarks(preview and preview.Ore)
+                Ticks.ShowForOre(preview and preview.Ore)
             end)
             if not worked then
                 lastPreview = nil
-                Attempt("Hiding the ore's marks", function() ShowOreMarks(nil) end)
+                Attempt("Hiding the ore's marks", function() Ticks.ShowForOre(nil) end)
             end
             Attempt("Updating the ore's Reserve button", UpdateOreButton)
         end)
