@@ -16,6 +16,7 @@ local FEATURES = {
     "QualityOfLife.VendorsShowOwned",
     "QualityOfLife.DontAutoTrackQuests",
     "QualityOfLife.SkipTutorials",
+    "QualityOfLife.SwitchStations",
     "Features.CommissionsBar.CommissionsBar",
 }
 

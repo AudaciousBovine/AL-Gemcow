@@ -65,6 +65,14 @@ return {
             Show = "Enabled",
         },
 
+        -- While you're sitting at a station, moves you to the one on the left or right.
+        -- Changing a key needs a game restart.
+        SwitchStations = {
+            Enabled = true,
+            LeftKey = "A",
+            RightKey = "D",
+        },
+
         -- A bar at your stations that lists the commissions you've accepted.
         CommissionsBar = {
             Enabled = true,
