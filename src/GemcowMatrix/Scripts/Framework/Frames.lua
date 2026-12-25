@@ -63,7 +63,7 @@ function Frames.New(set)
     local canDrag = false
     local lining = LiningUp.New(set, on)
 
-    -- How far the picked piece is from the middle of whatever it's in, and moving it by hand.
+    -- Where the picked piece is in whatever it's in, and moving it by hand.
     board.Offset, board.SetOffset = lining.Offset, lining.SetOffset
 
     function board.AreShown()
@@ -165,6 +165,7 @@ function Frames.New(set)
                 if math.abs(x - look.X) < SMALLEST_MOVE and math.abs(y - look.Y) < SMALLEST_MOVE then return end
                 look.Across, look.Down = "None", "None"
                 lining.MoveTo(look, x, y)
+                lining.WorkOutPercent(look)
                 onMove()
             end, set.Save, attempt)
     end

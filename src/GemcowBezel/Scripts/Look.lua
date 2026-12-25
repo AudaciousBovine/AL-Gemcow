@@ -65,8 +65,11 @@ local function PutIn(group, position)
     for i, piece in ipairs(group) do table.insert(Look.Pieces, position + i - 1, piece) end
 end
 
--- So a piece doesn't jump to the side of something new.
-local function StayPut(piece) piece.Across, piece.Down = "None", "None" end
+-- So a piece doesn't jump to the side of something new, or to the same percent of it.
+local function StayPut(piece)
+    piece.Across, piece.Down = "None", "None"
+    Looks.ForgetPercent(piece)
+end
 
 -- Moves a piece, with everything inside it. Place is Above, Inside or Below, for where it goes in the list
 -- next to the other one. With no other, it goes to the very bottom, outside of everything.

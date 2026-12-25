@@ -1,6 +1,7 @@
 --[[
     LiningUp
-    Where the pieces go: moving one with everything inside it, and keeping it at the sides it stays at. Part of Frames.
+    Where the pieces go: moving one with everything inside it, and keeping it at the sides it stays at, or at its place
+    in percent. Part of Frames.
 
     LiningUp.New(set, on) is for one list. On.Shown is what's on the screen for each piece, and on.Player whose screen.
 ]]
@@ -21,6 +22,16 @@ local SPACE_ABOVE = 10
 function LiningUp.IsUp(piece) return piece ~= nil and Pieces.IsReal(piece.Frame) and piece.Frame:IsInViewport() end
 
 local IsUp = LiningUp.IsUp
+
+-- Between how far something is from the middle, and where it is in percent of the size. 50 is the middle.
+local function ToPercent(offset, size) return 50 + offset / size * 100 end
+local function FromPercent(percent, size) return (percent - 50) / 100 * size end
+
+-- Rounded, and without a .0 at the end.
+local function Rounded(number, step)
+    local rounded = math.floor(number / step + 0.5) * step
+    return math.tointeger(rounded) or tonumber(("%.1f"):format(rounded))
+end
 
 function LiningUp.New(set, on)
     local lining = {}
@@ -83,7 +94,15 @@ function LiningUp.New(set, on)
             y and (outer.Y + y - body.Lower) / height * 100 or look.Y)
     end
 
-    -- Puts a piece back at the sides it stays at, or leaves it where it is if there aren't any.
+    -- Where a piece is right now, in percent of whatever it's in, for the directions that use that.
+    function lining.WorkOutPercent(look)
+        if not (look.PercentAcross or look.PercentDown) or not CanMeasure(look) then return end
+        local body, outer = Body(look), OuterBody(look)
+        if look.PercentAcross then look.AtAcross = ToPercent(body.X - outer.X, outer.Width) end
+        if look.PercentDown then look.AtDown = ToPercent(body.Y - outer.Y, outer.Height) end
+    end
+
+    -- Puts a piece back at the sides it stays at, or at its place in percent. Leaves it where it is if there's neither.
     function lining.LineUp(look)
         if not CanMeasure(look) then
             Settle(look, look.X, look.Y)
@@ -95,23 +114,36 @@ function LiningUp.New(set, on)
             Right = spareAcross - outer.Edges.Right - look.Gap })[look.Across]
         local y = ({ Top = outer.Edges.Top + look.Gap - spareDown, Middle = 0,
             Bottom = spareDown - outer.Edges.Bottom - look.Gap })[look.Down]
+        if not x and look.PercentAcross and look.AtAcross then x = FromPercent(look.AtAcross, outer.Width) end
+        if not y and look.PercentDown and look.AtDown then y = FromPercent(look.AtDown, outer.Height) end
         SetOffset(look, body, outer, x, y)
+        local isAtSide = look.Across ~= "None" or look.Down ~= "None"
+        local isMissing = look.PercentAcross and not look.AtAcross or look.PercentDown and not look.AtDown
+        if isAtSide or isMissing then lining.WorkOutPercent(look) end
     end
 
-    -- How far the picked piece is from the middle of whatever it's in, to the nearest whole number.
+    -- Where the picked piece is in whatever it's in: how far from the middle, or in percent if that's on.
     function lining.Offset()
-        if not CanMeasure(set.Now) then return 0, 0 end
-        local body, outer = Body(set.Now), OuterBody(set.Now)
-        return math.floor(body.X - outer.X + 0.5), math.floor(body.Y - outer.Y + 0.5)
+        local look = set.Now
+        if not CanMeasure(look) then return 0, 0 end
+        local body, outer = Body(look), OuterBody(look)
+        local x, y = body.X - outer.X, body.Y - outer.Y
+        return look.PercentAcross and Rounded(ToPercent(x, outer.Width), 0.1) or Rounded(x, 1),
+            look.PercentDown and Rounded(ToPercent(y, outer.Height), 0.1) or Rounded(y, 1)
     end
 
-    -- Moves the picked piece by hand, so it doesn't stay at a side anymore. Either one can be nil.
+    -- Moves the picked piece by hand, so it doesn't stay at a side anymore. They're the same kind of numbers as Offset
+    -- gives back. Either one can be nil.
     function lining.SetOffset(x, y)
         local look = set.Now
         if not CanMeasure(look) then return end
         if x then look.Across = "None" end
         if y then look.Down = "None" end
-        SetOffset(look, Body(look), OuterBody(look), x, y)
+        local outer = OuterBody(look)
+        if x and look.PercentAcross then x = FromPercent(x, outer.Width) end
+        if y and look.PercentDown then y = FromPercent(y, outer.Height) end
+        SetOffset(look, Body(look), outer, x, y)
+        lining.WorkOutPercent(look)
     end
 
     return lining

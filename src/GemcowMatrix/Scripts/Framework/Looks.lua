@@ -47,13 +47,16 @@ Looks.LIMITS = {
     Gap = { 0, 200 },
     X = { -100, 200 }, -- a piece inside another can go past the edge along with it
     Y = { -100, 200 },
+    AtAcross = { -1000, 1000 },
+    AtDown = { -1000, 1000 },
 }
 
 -- Everything a piece has, apart from what it's inside.
 Looks.SETTINGS = { "Text", "FontSize", "TextColour", "TextAlign", "WrapWidth",
     "Style", "Ornament", "TitleLines", "FlipAcross", "FlipDown",
     "AutoSize", "Padding", "Width", "Height", "BackColour", "Glow", "Backing", "Opacity",
-    "IconLeft", "IconRight", "IconSize", "IconColour", "IconGap", "Across", "Down", "Gap", "X", "Y" }
+    "IconLeft", "IconRight", "IconSize", "IconColour", "IconGap", "Across", "Down", "Gap", "X", "Y",
+    "PercentAcross", "PercentDown", "AtAcross", "AtDown" }
 
 -- How a new piece looks. Words is what it says.
 function Looks.New(words)
@@ -85,8 +88,15 @@ function Looks.New(words)
         Down = "None",
         Gap = 10, -- how far from that side
         X = 50, Y = 50, -- where the middle of the frame is, in percent of the screen
+        PercentAcross = false, -- whether it keeps its place in percent of whatever it's in, instead of staying put
+        PercentDown = false,
+        -- With those on, AtAcross and AtDown are where its middle is in there: 0 is the left or top, and 100 the right
+        -- or bottom. They're nil until LiningUp has worked them out from X and Y.
     }
 end
+
+-- For when a piece is moved some other way, so they're worked out again.
+function Looks.ForgetPercent(piece) piece.AtAcross, piece.AtDown = nil, nil end
 
 local function Has(list, value)
     for _, item in ipairs(list) do if item == value then return true end end
@@ -143,6 +153,9 @@ local function ReadPiece(saved, words)
     for name, default in pairs(piece) do
         if IsFine(name, saved[name], default) then piece[name] = saved[name] end
     end
+    for _, name in ipairs({ "AtAcross", "AtDown" }) do
+        if IsFine(name, saved[name], 0) then piece[name] = saved[name] end
+    end
     -- There used to be one icon, with a side.
     local old = saved.IconSide == "Right" and "IconRight" or "IconLeft"
     if IsFine(old, saved.Icon, "") then piece[old] = saved.Icon end
@@ -178,7 +191,9 @@ function Looks.Write(file, pieces)
         numbers[piece] = i
         file:write("        {\n")
         for _, name in ipairs(Looks.SETTINGS) do
-            file:write(("            %s = %s,\n"):format(name, Looks.Written(piece[name])))
+            if piece[name] ~= nil then
+                file:write(("            %s = %s,\n"):format(name, Looks.Written(piece[name])))
+            end
         end
         if numbers[piece.Inside] then file:write(("            Inside = %d,\n"):format(numbers[piece.Inside])) end
         file:write("        },\n")

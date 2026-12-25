@@ -131,9 +131,11 @@ local function PutInRow(line, content, width, height)
     slot:SetVerticalAlignment(Pieces.MIDDLE)
 end
 
+-- Name is the tag for its words, or something to put there instead.
 local function NewRow(column, name, nameWidth, height)
     local line = Pieces.Plain("HorizontalBox", window)
-    PutInRow(line, Pieces.Text(player, Text(name), "S"), nameWidth or NAME_WIDTH)
+    local shown = type(name) == "string" and Pieces.Text(player, Text(name), "S") or name
+    PutInRow(line, shown, nameWidth or NAME_WIDTH)
     local slot = column:AddChildToVerticalBox(Pieces.InBox(window, line, nil, height or ROW_HEIGHT))
     slot:SetPadding({ Left = SIDE_GAP, Top = 0, Right = SIDE_GAP, Bottom = 0 })
     return line
@@ -238,11 +240,32 @@ local function AddNumber(column, name, setting, value, step, needsNewFrame)
         function(number) Look.Set(setting, number) end, needsNewFrame)
 end
 
--- A number that isn't one of the piece's own settings.
-local function AddOtherNumber(column, name, get, set)
-    local middle, text = AddRow(column, name, function() return tostring(get()) end,
+-- Where the piece is. The name is a button that switches between pixels and percent, without moving the piece.
+-- Setting is PercentAcross or PercentDown.
+local function AddPosition(column, name, setting, get, set)
+    local button = Pieces.Button(player, Text(name))
+    local label = Pieces.Plain("Overlay", window)
+    Pieces.Layer(label, Pieces.InBox(window, button, NAME_WIDTH - BUTTON_GAP, ARROW_SIZE), Pieces.LEFT, Pieces.MIDDLE)
+    clicks[button:GetAddress()] = function()
+        StopTyping()
+        Look.Now[setting] = not Look.Now[setting]
+        Look.ForgetPercent(Look.Now)
+        Changed()
+    end
+    local middle, text = AddRow(column, label, function() return tostring(get()) end,
         function(direction) set(get() + direction * steps.Position) end)
     LetType(middle, text, get, set)
+    local wasPercent
+    refreshes[#refreshes + 1] = function()
+        local isPercent = Look.Now[setting]
+        if isPercent == wasPercent then return end
+        wasPercent = isPercent
+        local words = Text(isPercent and name .. "Percent" or name)
+        button.Text = FText(words) -- so the game keeps it if it draws the button again
+        Pieces.ChangeText(button.WBP_GCMCText_1, words)
+        Pieces.AddTooltip(button, Text(isPercent and "Tip.UsePixels" or "Tip.UsePercent"))
+        button:ResetCachedTooltip() -- or it keeps showing the first one
+    end
 end
 
 local function AddColour(column, name, setting, list, afterwards, needsNewFrame)
@@ -698,11 +721,11 @@ local function AddSides(column, setting, list)
     AddButtons(column, buttons)
 end
 
--- X and Y are from the middle of whatever the piece is in, so 0 and 0 is right in the middle.
+-- X and Y are from the middle of whatever the piece is in, so 0 and 0 is right in the middle. In percent, that's 50.
 local function FillPosition(column)
-    AddOtherNumber(column, "Settings.PositionX", function() return (Frames.Offset()) end,
+    AddPosition(column, "Settings.PositionX", "PercentAcross", function() return (Frames.Offset()) end,
         function(x) Frames.SetOffset(x, nil) end)
-    AddOtherNumber(column, "Settings.PositionY", function() return (select(2, Frames.Offset())) end,
+    AddPosition(column, "Settings.PositionY", "PercentDown", function() return (select(2, Frames.Offset())) end,
         function(y) Frames.SetOffset(nil, y) end)
     AddSides(column, "Across", Look.ACROSS)
     AddSides(column, "Down", Look.DOWN)
