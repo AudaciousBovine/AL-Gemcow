@@ -35,13 +35,14 @@
     The bar stays in the same spot everywhere. With SharedLocation off in the config, each station
     remembers its own spot instead, and so do the cutting options, Choose Facet Cut and the Gem Case.
 
-    What's open, what's reserved and where the bar goes are saved in commissions_bar.lua, one folder
-    up. Delete that file to start fresh.
+    What's open, what's reserved and where the bar goes are saved in commissions_bar.lua, in the mod's
+    folder. Delete that file to start fresh. What's reserved is only saved when the game saves.
 ]]
 
 local CommissionOrder = require("Features.CommissionsBar.CommissionOrder")
 local Localization = require("Framework.Localization")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
+local Reservations = require("Features.CommissionsBar.Reservations")
 
 local CommissionsBar = {}
 
@@ -56,6 +57,7 @@ local GAME_LIBRARY = "/Game/AGCMC/Misc/FunctionLibraryGCMC.Default__FunctionLibr
 local MINERAL_TABLE = "/Game/AGCMC/OreAndGem/DT_MineralMaterial"
 local ORE_BOX_CLASS = "/Game/AGCMC/OreAndGem/OreStorage/BP_OreStorage.BP_OreStorage_C"
 local CONTROLLER_CLASS = "/Game/AGCMC/BP_GCMCPlayerController.BP_GCMCPlayerController_C"
+local QUESTS_CLASS = "/Game/AGCMC/Quest/BP_QuestSubsystem.BP_QuestSubsystem_C"
 local MENU_CLASS = "/Game/AGCMC/CharacterAndItem/WBP_CharacterWindow.WBP_CharacterWindow_C"
 
 -- The full names have a number in them that updates can change.
@@ -173,7 +175,6 @@ local minimized = false -- shrunk to a small button
 local smallSize = TOGGLE_SIZES.Large -- how big that button is, from the settings
 local sortButton -- the one that changes the order, while it's on the bar
 local openId -- the commission that's open, or nil
-local reserved = {} -- which gem or ore is kept for each commission
 local spots = {} -- where the bar was left, for each place
 
 local bar -- our window on screen, or nil
@@ -591,16 +592,8 @@ end
 
 -- A reservation only counts while you still have the gem or ore.
 local function IsReserved(commissionId)
-    local id = reserved[commissionId]
+    local id = Reservations.Of(commissionId)
     return id ~= nil and (OwnsGem(id) or OwnsOre(id))
-end
-
--- Each one is only ever kept for one commission, so this moves it if it was kept for another.
-local function Reserve(commissionId, gemId)
-    for other, gem in pairs(reserved) do
-        if gem == gemId then reserved[other] = nil end
-    end
-    reserved[commissionId] = gemId
 end
 
 -- Names and pictures -----------------------------------------------------------
@@ -946,7 +939,7 @@ local function UpdateReserveButton()
     local controller = page:GetOwningPlayer()
     for _, commission in ipairs((GetCommissions())) do
         if commission.Id == openId and EverythingFits(controller, commission.Quest, gem) then
-            local isKept = reserved[openId] == gem.Name
+            local isKept = Reservations.Of(openId) == gem.Name
             local made = {}
             page:AddItemFunctionButton_Public(FText(Text(isKept and "Commissions.Unreserve" or "Commissions.Reserve")), false, false, made)
             local buttons = page.VerticalBox_ItemButtons
@@ -954,7 +947,7 @@ local function UpdateReserveButton()
                 Row = buttons:GetChildAt(buttons:GetChildrenCount() - 1),
                 Address = made.WBP_Button:GetAddress(),
                 Click = Changed(function()
-                    if isKept then reserved[commission.Id] = nil else Reserve(commission.Id, gem.Name) end
+                    if isKept then Reservations.LetGo(commission.Id) else Reservations.Keep(commission.Id, gem.Name) end
                 end),
             }
         end
@@ -973,7 +966,7 @@ local function UpdateOreButton()
         end
     end
     if quest and quest.CustomerRequest.RequestType == ORE and IdText(ore.Guid) ~= "0,0,0,0" then
-        isKept = reserved[openId] == IdText(ore.Guid)
+        isKept = Reservations.Of(openId) == IdText(ore.Guid)
         if not isKept and not OreFits(quest, CommissionChecks.Read(ore)) then quest = nil end
     else
         quest = nil
@@ -1011,7 +1004,7 @@ local function UpdateOreButton()
         Box = box,
         Address = button:GetAddress(),
         Click = Changed(function()
-            if isKept then reserved[commissionId] = nil else Reserve(commissionId, oreId) end
+            if isKept then Reservations.LetGo(commissionId) else Reservations.Keep(commissionId, oreId) end
         end),
     }
 end
@@ -1019,7 +1012,7 @@ end
 -- Which colour of scroll this gem gets, if any: gold for the commission you're looking at.
 local function MarkColour(gemId, currentId)
     for _, commission in ipairs((GetCommissions())) do
-        if reserved[commission.Id] == gemId then return commission.Id == currentId and GOLD or SILVER end
+        if Reservations.Of(commission.Id) == gemId then return commission.Id == currentId and GOLD or SILVER end
     end
 end
 
@@ -1079,7 +1072,7 @@ local function UpdateOreScrolls()
     end
     local colours, any = {}, false
     for _, commission in ipairs((GetCommissions())) do
-        local id = reserved[commission.Id]
+        local id = Reservations.Of(commission.Id)
         if id then
             colours[id], any = commission.Id == currentId and GOLD or SILVER, true
         end
@@ -1188,7 +1181,7 @@ local function LoadSaved()
     minimized = saved.Minimized == true
     openId = saved.OpenCommission
     CommissionOrder.Load(saved)
-    reserved = saved.Reserved or {}
+    Reservations.Load(saved)
     spots = saved.Spots or {}
 end
 
@@ -1198,11 +1191,6 @@ local function Save()
         table.insert(lines, ("        %s = { X = %d, Y = %d },\n"):format(place, spot.X // 1, spot.Y // 1))
     end
     table.sort(lines)
-    local kept = {}
-    for commission, gem in pairs(reserved) do
-        table.insert(kept, ("        [%q] = %q,\n"):format(commission, gem))
-    end
-    table.sort(kept)
     local file, problem = io.open(SAVE_FILE, "w")
     if not file then error(problem) end
     file:write("-- What's open on the commissions bar, what's reserved, and where it was left in each place.\n",
@@ -1212,7 +1200,7 @@ local function Save()
         ("    Minimized = %s,\n"):format(minimized),
         CommissionOrder.Saved(),
         openId and ("    OpenCommission = %q,\n"):format(openId) or "",
-        "    Reserved = { -- commission, then gem or ore\n", table.concat(kept), "    },\n",
+        Reservations.Saved(),
         "    Spots = {\n", table.concat(lines), "    },\n}\n")
     file:close()
 end
@@ -1440,8 +1428,23 @@ function CommissionsBar.Start(context)
         end)
     end
 
+    -- The quests are saved and loaded along with everything else in the game.
+    local function OnGameSaved()
+        Reservations.OnGameSaved()
+        Attempt("Saving the commissions bar", Save)
+        context.Log("The game saved, so what's reserved is kept.")
+    end
+
+    local function OnGameLoaded()
+        Reservations.OnGameLoaded()
+        BuildSoon()
+        context.Log("A save was loaded, so what's reserved is back to the last save.")
+    end
+
     local function Connect()
         Attempt("Following the game's menus", function()
+            Follow(QUESTS_CLASS, "SaveGame", OnGameSaved)
+            Follow(QUESTS_CLASS, "LoadGame", OnGameLoaded)
             Follow(BUTTON_CLASS, CLICK_FUNCTION, OnClick)
             Follow(BUTTON_CLASS, PRESS_FUNCTION, OnPress)
             Follow(CUTTING_OPTIONS_CLASS, "Construct", OnCuttingOptionsOpened)
