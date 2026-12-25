@@ -3,15 +3,24 @@
     Quality of life for Abyssal Lapidary. Settings are in config.lua, one folder up.
 
     main.lua loads the settings and starts each feature.
-    Each feature is its own file and is listed in FEATURES below.
+    Each feature is its own file and is listed in FEATURES below, with a dot after each folder's name.
+
+    Framework: shared code the features use.
+    QualityOfLife: things that should already be in the game.
+    Features: new things.
 ]]
 
 local TAG = "[GemcowMatrix] "
-local FEATURES = { "GetUpExitsMore", "VendorsShowOwned", "KeepTrackedQuest", "StayUntracked",
-    "TutorialPopups", "CommissionsBar" }
+local FEATURES = {
+    "QualityOfLife.GetUpExitsMore",
+    "QualityOfLife.VendorsShowOwned",
+    "QualityOfLife.DontAutoTrackQuests",
+    "QualityOfLife.SkipTutorials",
+    "Features.CommissionsBar.CommissionsBar",
+}
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowMatrix"
+local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
 local configPath = modFolder .. "/config.lua"
 
 local function Log(text) print(TAG .. text .. "\n") end
@@ -54,16 +63,17 @@ end
 
 LoadConfig()
 
-for _, name in ipairs(FEATURES) do
+for _, path in ipairs(FEATURES) do
+    local name = path:match("[^.]+$") -- what it's called in config.lua
     local ok, err = pcall(function()
-        local feature = require(name)
+        local feature = require(path)
         feature.Start({
             Log = Log,
             Active = function() return ActiveSettings(name) end,
         })
         running[#running + 1] = feature
     end)
-    Log(ok and (name .. " ready.") or (name .. " could not start: " .. tostring(err)))
+    Log(ok and (path .. " ready.") or (path .. " could not start: " .. tostring(err)))
 end
 
 -- Read the config again when a save loads and when the pause menu closes. The game is paused while

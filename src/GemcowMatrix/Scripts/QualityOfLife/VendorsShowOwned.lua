@@ -6,7 +6,7 @@
     It runs when the game fills in a row of the list, and only changes text.
 ]]
 
-local Localization = require("Localization")
+local Localization = require("Framework.Localization")
 
 local VendorsShowOwned = {}
 

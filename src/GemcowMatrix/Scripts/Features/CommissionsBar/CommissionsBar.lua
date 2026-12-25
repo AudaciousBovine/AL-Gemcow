@@ -39,9 +39,9 @@
     up. Delete that file to start fresh.
 ]]
 
-local CommissionOrder = require("CommissionOrder")
-local Localization = require("Localization")
-local OreChecks = require("OreChecks")
+local CommissionOrder = require("Features.CommissionsBar.CommissionOrder")
+local Localization = require("Framework.Localization")
+local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
 
 local CommissionsBar = {}
 
@@ -74,7 +74,7 @@ local LINE_PICTURE = TEXTURES .. "T_GFWindow_Line"
 local TITLE_STYLE = "/Game/AGCMC/UIMisc/TextStyles/TS_Text_L"
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowMatrix"
+local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
 local SAVE_FILE = modFolder .. "/commissions_bar.lua"
 
 local Text = Localization.Text
@@ -433,7 +433,7 @@ local function OreInBox()
     local ore = pointedOre
     if not IsReal(ore) then ore = box.VoxelWorldCtlCLicked end
     if not IsReal(ore) then return nil end
-    local facts = OreChecks.Read(ore)
+    local facts = CommissionChecks.Read(ore)
     return { Name = ("ore %s %s"):format(ore:GetAddress(), facts.Identified), Ore = facts }
 end
 
@@ -512,10 +512,10 @@ end
 local function OreFits(quest, facts)
     local unknown, unmarked, crossed = false, false, false
     quest.CustomerRequest.Conditions:ForEach(function(_, condition)
-        local mark = OreChecks.Check(facts, condition:get())
-        unknown = unknown or mark == OreChecks.Unknown
+        local mark = CommissionChecks.Check(facts, condition:get())
+        unknown = unknown or mark == CommissionChecks.Unknown
         unmarked = unmarked or mark == nil
-        crossed = crossed or mark == OreChecks.No
+        crossed = crossed or mark == CommissionChecks.No
     end)
     if unknown then return false end
     local answer = {}
@@ -541,11 +541,11 @@ local function ShowOreMarks(facts)
             local answer
             if quest then
                 quest.CustomerRequest.Conditions:ForEach(function(i, condition)
-                    if i == line.Condition then answer = OreChecks.Check(facts, condition:get()) end
+                    if i == line.Condition then answer = CommissionChecks.Check(facts, condition:get()) end
                 end)
             end
             if answer then
-                local fits = answer == OreChecks.Yes
+                local fits = answer == CommissionChecks.Yes
                 line.Mark:SetBrushFromTexture(Load(fits and TICK or CROSS), false)
                 line.Mark:SetColorAndOpacity(fits and TICK_GREEN or CROSS_RED)
             end
@@ -974,7 +974,7 @@ local function UpdateOreButton()
     end
     if quest and quest.CustomerRequest.RequestType == ORE and IdText(ore.Guid) ~= "0,0,0,0" then
         isKept = reserved[openId] == IdText(ore.Guid)
-        if not isKept and not OreFits(quest, OreChecks.Read(ore)) then quest = nil end
+        if not isKept and not OreFits(quest, CommissionChecks.Read(ore)) then quest = nil end
     else
         quest = nil
     end

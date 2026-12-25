@@ -1,20 +1,24 @@
 --[[
-    Keep Tracked Quest
-    The game starts tracking each new quest as soon as you get it. This puts it back to the quest you
-    were tracking before, or to none if you weren't tracking any. New quests are still added, and the
-    game still tells you about them.
+    Don't Auto-Track Quests
+    Only you choose which quest is tracked. The game normally picks one for you in two places:
 
-    Only getting a new quest is undone. Tracking one yourself, or the game moving on after you finish
-    the one you're tracking, works like normal.
+      New quests: it starts tracking each one as soon as you get it. This goes back to the quest you were
+      tracking before, or to none. New quests are still added, and the game still tells you about them.
+
+      Loading a save: if nothing was tracked, it tracks your licence quest. This goes back to none.
+
+    Tracking a quest yourself, or the game moving on after you finish the one you're tracking, works
+    like normal.
 ]]
 
-local KeepTrackedQuest = {}
+local DontAutoTrackQuests = {}
 
 local QUESTS_CLASS = "/Game/AGCMC/Quest/BP_QuestSubsystem.BP_QuestSubsystem_C"
 
 local hooked = {}
 local tracked -- the quest that's tracked now, or nil
 local change -- what was tracked before and after the last change, until the next frame
+local checkAgain = false -- a save with nothing tracked was just loaded, so look once more in a moment
 
 local function IsReal(object) return object ~= nil and object:IsValid() end
 
@@ -30,7 +34,16 @@ local function TrackedNow(quests)
     return IsReal(quest) and quest or nil
 end
 
-function KeepTrackedQuest.Start(context)
+-- The save that's being played, or nil.
+local function CurrentSave()
+    local keeper = FindFirstOf("GCMCSaveSafetySubsystem")
+    local save = IsReal(keeper) and keeper.LiveCustomSave
+    return save and IsReal(save) and save or nil
+end
+
+function DontAutoTrackQuests.Start(context)
+    -- New quests -------------------------------------------------------------
+
     -- Remembers each change for a moment, in case it turns out to be because of a new quest.
     local function OnTrackedChanged(quests)
         local before, after = tracked, TrackedNow(quests)
@@ -46,7 +59,7 @@ function KeepTrackedQuest.Start(context)
     -- The game has just added a quest. If it also started tracking it, put back the one before.
     local function OnQuestAdded(quests, questParam)
         local quest, last = questParam:get(), change
-        change = nil
+        change, checkAgain = nil, false
         if not (context.Active() and last and IsReal(quest)) then return end
         if not (IsSame(last.After, quest) and IsSame(TrackedNow(quests), quest)) then return end
         local before = last.Before
@@ -60,17 +73,55 @@ function KeepTrackedQuest.Start(context)
         end
     end
 
-    -- Anything that changes the quest without it being new, such as loading a save.
+    -- Anything that changes the quest without it being new, such as finishing one.
     local function OnOtherChange(quests)
         tracked, change = TrackedNow(quests), nil
     end
+
+    -- Loading and saving -----------------------------------------------------
+
+    local function Untrack(quests, why)
+        local quest = TrackedNow(quests)
+        if not (context.Active() and quest) then return end
+        quests:SetFocusedQuest(nil, false)
+        context.Log(("The game started tracking %s %s. Now tracking %s.")
+            :format(NameOf(quest), why, NameOf(quests.CurrentFocusedQuest)))
+    end
+
+    local function OnLoaded(quests)
+        OnOtherChange(quests)
+        local save = CurrentSave()
+        if not save then
+            context.Log("The save wasn't found, so it's not known if a quest was tracked.")
+            return
+        end
+        checkAgain = not IsReal(save.CurrentFocusedQuest)
+        if checkAgain then Untrack(quests, "while loading") end
+    end
+
+    -- Make sure the save says so too, in case it still has the last one you tracked.
+    local function OnSaved(quests)
+        local save = context.Active() and CurrentSave()
+        if not save or TrackedNow(quests) or not IsReal(save.CurrentFocusedQuest) then return end
+        context.Log("The save still had " .. NameOf(save.CurrentFocusedQuest) .. " as tracked, so cleared it.")
+        save.CurrentFocusedQuest = nil
+    end
+
+    -- After loading, the game checks your licence quest, and tracks it if nothing else was.
+    local function OnLicenceChecked(quests, before)
+        if not IsReal(before:get()) then Untrack(quests, "because nothing was tracked") end
+    end
+
+    local function OnTrackButton() checkAgain = false end
+
+    -- Connecting -------------------------------------------------------------
 
     -- Runs the callback after the game's function. Safe to call again; it only connects once.
     local function Follow(name, callback)
         local path = QUESTS_CLASS .. ":" .. name
         local fn = StaticFindObject(path)
         if not IsReal(fn) then
-            context.Log(name .. " wasn't found, so new quests may still be tracked.")
+            context.Log(name .. " wasn't found, so the game may still pick quests to track.")
             return
         end
         if hooked[name] == fn:GetAddress() then return end
@@ -87,9 +138,17 @@ function KeepTrackedQuest.Start(context)
             Follow("SetFocusedQuest", OnTrackedChanged)
             Follow("AddNewQuest", OnQuestAdded)
             Follow("FinishQuest", OnOtherChange)
-            Follow("LoadGame", OnOtherChange)
+            Follow("LoadGame", OnLoaded)
+            Follow("SaveGame", OnSaved)
+            Follow("RestoreLicenseQuestFocus", OnLicenceChecked)
+            Follow("OnQuestDetailClick_Focus", OnTrackButton)
+
             local quests = FindFirstOf("BP_QuestSubsystem_C")
-            if IsReal(quests) then OnOtherChange(quests) end
+            if not IsReal(quests) then return end
+            OnOtherChange(quests)
+            -- Anything else that started tracking one between loading and now.
+            if checkAgain then Untrack(quests, "after loading") end
+            checkAgain = false
         end)
         if not ok then context.Log("Following quests didn't work: " .. tostring(problem)) end
     end
@@ -99,4 +158,4 @@ function KeepTrackedQuest.Start(context)
     ExecuteInGameThread(Connect)
 end
 
-return KeepTrackedQuest
+return DontAutoTrackQuests

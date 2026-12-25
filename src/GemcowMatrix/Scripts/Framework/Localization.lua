@@ -13,7 +13,7 @@
     too shows the tag itself, so it's easy to spot.
 ]]
 
-local Json = require("Json")
+local Json = require("Framework.Json")
 
 local Localization = {}
 
@@ -22,7 +22,7 @@ local LANGUAGES = "/Script/Engine.Default__KismetInternationalizationLibrary"
 local ASK_AGAIN = 1 -- in seconds, so a screen full of words only asks for the language once
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local ownFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$")
+local ownFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]")
 
 local files = {} -- what's been read so far, by path; false if there's no file
 local language, askedAt

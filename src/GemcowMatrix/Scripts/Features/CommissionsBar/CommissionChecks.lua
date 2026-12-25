@@ -1,5 +1,5 @@
 --[[
-    Ore Checks
+    Commission Checks
     Works out which of a commission's conditions an ore meets, for the Commissions Bar.
 
     The game only does this for gems, or gives one yes or no for a whole ore. So this reads the
@@ -7,7 +7,7 @@
     so the bar never gives it away.
 ]]
 
-local OreChecks = { Yes = "Yes", No = "No", Unknown = "Unknown" }
+local CommissionChecks = { Yes = "Yes", No = "No", Unknown = "Unknown" }
 
 local MINERAL_TABLE = "/Game/AGCMC/OreAndGem/DT_MineralMaterial.DT_MineralMaterial"
 local IDENTIFYING = "/Script/Voxel.Default__VoxelGCMC"
@@ -56,7 +56,7 @@ local function IsIdentified(ore, name)
 end
 
 -- Everything a commission can ask about, read once.
-function OreChecks.Read(ore)
+function CommissionChecks.Read(ore)
     local name = {}
     ore:GetMajorMineral(name, {}, {})
     local mineral = name.MineralName:ToString()
@@ -117,11 +117,11 @@ local CHECKS = {
 }
 
 -- Yes, No or Unknown for one condition. Nothing for the rare ones it can't check, like a relic inside.
-function OreChecks.Check(facts, wanted)
+function CommissionChecks.Check(facts, wanted)
     local check = CHECKS[wanted.ConditionType]
     if not check then return nil end
-    if check.Hidden and not facts.Identified then return OreChecks.Unknown end
-    return check.Check(facts, wanted) and OreChecks.Yes or OreChecks.No
+    if check.Hidden and not facts.Identified then return CommissionChecks.Unknown end
+    return check.Check(facts, wanted) and CommissionChecks.Yes or CommissionChecks.No
 end
 
-return OreChecks
+return CommissionChecks

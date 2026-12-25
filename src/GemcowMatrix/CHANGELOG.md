@@ -21,7 +21,7 @@
 - Drag it by its header, or minimize it to a small button that can be dragged too. Settings for the button's size, and for one shared location or a separate one for each station and menu.
 
 #### Quests
-- Don't Track New Quests: getting a new quest doesn't change which one you're tracking. Off by default.
+- Don't Auto-Track Quests: getting a new quest doesn't change which one you're tracking.
 
 #### Tutorial Popups
 - Choose Enabled, New Only (just the ones you haven't seen on any save) or Disabled. New Only and Disabled also skip the guided lesson on your first rock sample.
@@ -32,4 +32,4 @@
 ### FIXES 
 #### (vanilla bug v1.0.7)
 - "Get Up" no longer stands you up and leaves the menu open when the Radio, Calendar or Skip Time is open at the Workbench.
-- Stay Untracked: if you untrack your quest, the game no longer starts tracking one again when you reload.
+- Don't Auto-Track Quests: if you untrack your quest, the game no longer starts tracking one again when you reload.

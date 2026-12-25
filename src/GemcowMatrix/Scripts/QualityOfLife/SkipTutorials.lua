@@ -1,5 +1,5 @@
 --[[
-    Tutorial Popups
+    Skip Tutorials
     Show in config.lua says which tutorial popups you get:
       "Enabled"   all of them, like the game normally does
       "NewOnly"   only ones you haven't seen on any save
@@ -22,7 +22,7 @@
       Reading old tutorials from the pause menu.
 ]]
 
-local TutorialPopups = {}
+local SkipTutorials = {}
 
 local FOLDER = "/Game/AGCMC/Tutorial/"
 local SMALL_CLASS = FOLDER .. "WBP_Tutorial_AtCornerSmallWindow.WBP_Tutorial_AtCornerSmallWindow_C"
@@ -41,7 +41,7 @@ local FRAMES_TO_WAIT = 2 -- the game finishes setting a popup up just after it o
 local MOST_WAIT = 1.5 -- in seconds, how long closing one can take before it's shown again
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowMatrix"
+local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
 local SAVE_FILE = modFolder .. "/tutorials_seen.lua"
 
 local hooked = {}
@@ -103,7 +103,7 @@ end
 
 -- Starting ---------------------------------------------------------------------
 
-function TutorialPopups.Start(context)
+function SkipTutorials.Start(context)
     local function Attempt(what, fn)
         local ok, problem = pcall(fn)
         if not ok then context.Log(what .. " didn't work: " .. tostring(problem)) end
@@ -286,4 +286,4 @@ function TutorialPopups.Start(context)
     ExecuteInGameThread(Connect)
 end
 
-return TutorialPopups
+return SkipTutorials

@@ -50,18 +50,13 @@ return {
             },
         },
 
-        -- Getting a new quest doesn't change which one you're tracking.
-        KeepTrackedQuest = {
-            Enabled = false,
-        },
-
-        -- If you weren't tracking a quest when you saved, you still aren't after loading.
-        StayUntracked = {
+        -- Only you choose which quest is tracked. Getting a new quest or loading a save doesn't change it.
+        DontAutoTrackQuests = {
             Enabled = true,
         },
 
         -- Which tutorial popups you get, and whether to skip the guided lesson on your first rock sample.
-        TutorialPopups = {
+        SkipTutorials = {
             -- Turning this off also stops it remembering which ones you've seen.
             Enabled = true,
 

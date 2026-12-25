@@ -3,7 +3,7 @@
     Which order the Commissions Bar lists things in, and which way around.
 ]]
 
-local Text = require("Localization").Text
+local Text = require("Framework.Localization").Text
 
 local CommissionOrder = {}
 

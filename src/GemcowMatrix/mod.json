@@ -23,20 +23,14 @@
         },
         {
             "type": "toggle",
-            "name": "Mod.KeepQuest",
-            "setting": "Features.KeepTrackedQuest.Enabled",
-            "description": "Mod.KeepQuest.Info"
-        },
-        {
-            "type": "toggle",
-            "name": "Mod.StayUntracked",
-            "setting": "Features.StayUntracked.Enabled",
-            "description": "Mod.StayUntracked.Info"
+            "name": "Mod.AutoTrack",
+            "setting": "Features.DontAutoTrackQuests.Enabled",
+            "description": "Mod.AutoTrack.Info"
         },
         {
             "type": "choice",
             "name": "Mod.Tutorials",
-            "setting": "Features.TutorialPopups.Show",
+            "setting": "Features.SkipTutorials.Show",
             "description": "Mod.Tutorials.Info",
             "choices": [
                 { "value": "Enabled", "name": "Mod.Tutorials.Enabled" },
