@@ -42,6 +42,7 @@
 local CommissionOrder = require("Features.CommissionsBar.CommissionOrder")
 local Localization = require("Framework.Localization")
 local Pieces = require("Framework.Pieces")
+local Card = require("Features.CommissionsBar.Card")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
 local Commissions = require("Features.CommissionsBar.Commissions")
 local Reservations = require("Features.CommissionsBar.Reservations")
@@ -67,7 +68,6 @@ local ARROW_ICON = TEXTURES .. "T_TriArrow" -- points up; turned over while the 
 local SORT_ICON = TEXTURES .. "T_Icon_Direction_" -- and Up or Down, like the ore box's own Auto-Sort
 local TIME_ICON = TEXTURES .. "T_Icon_SandTime"
 local ROW_PICTURE = TEXTURES .. "T_GFWindow_CenterGradient"
-local LINE_PICTURE = TEXTURES .. "T_GFWindow_Line"
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
@@ -94,22 +94,16 @@ local HEADER_HEIGHT, ROW_HEIGHT = 56, 36
 local TITLE_LIFT = 6 -- the letters sit low in their line, so this evens out the space above and below
 local BUTTON_SIZE, TYPE_SIZE, TIME_SIZE, TICK_SIZE = 40, 24, 20, 22
 local SORT_SIZE = 30 -- the arrow beside the sort button
-local SUBTITLE_LINE = 90
 local TOGGLE_SIZES = { Small = 50, Medium = 60, Large = 70 } -- like the game's trash can, X and leave buttons
 local MINUS_WIDTH, MINUS_HEIGHT = 16, 3
 local EDGE_GAP = 20 -- from the side of the screen, until it's dragged
 local DRAG_START = 5 -- how far the mouse has to move before it's a drag and not a click
-local MOST_CARD_HEIGHT = 700
 
 local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
 local CREAM = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 } -- the same as the text
 local DIM = { R = 1.0, G = 1.0, B = 1.0, A = 0.35 } -- nothing reserved for this one yet
 
--- The game's windows are a little see-through. These keep ours the same, since things stack up.
 local ROW_OPACITY = 0.7 -- what the game uses for its own rows
-local CLIENT_GREEN = { R = Commissions.GREEN.R, G = Commissions.GREEN.G, B = Commissions.GREEN.B, A = ROW_OPACITY }
-local HALF = { R = 1.0, G = 1.0, B = 1.0, A = 0.5 } -- what the game uses for its divider lines
-local CLEAR = { R = 0.0, G = 0.0, B = 0.0, A = 0.0 }
 local DARK = { R = 0.0, G = 0.0, B = 0.0, A = 0.75 }
 
 -- Sitting down and clicking are both still happening when we hear about them, so let them finish.
@@ -284,76 +278,6 @@ local function AddRow(list, controller, commission, preview)
     list:AddChild(Pieces.InBox(bar, row, nil, ROW_HEIGHT))
 end
 
--- "Conditions" and "Rewards" have a black box behind them, to hide the line running through the
--- word. It shows up on a see-through panel, so use a short line on each side instead.
-local function ClearSubtitle(subtitle)
-    local box = subtitle.WBP_GCMCText:GetParent()
-    box:SetBrushColor(CLEAR)
-    subtitle.WBP_GCMCLine:GetParent():SetVisibility(Pieces.HIDDEN)
-
-    local word = box:GetParent()
-    local line = word:GetParent()
-    Pieces.NextInLine(line, Pieces.InBox(bar, Pieces.Picture(bar, LINE_PICTURE, HALF), SUBTITLE_LINE, 2), 0)
-    Pieces.NextInLine(line, word, 4) -- adding it again moves it after the first line
-    Pieces.NextInLine(line, Pieces.InBox(bar, Pieces.Picture(bar, LINE_PICTURE, HALF), SUBTITLE_LINE, 2), 4)
-end
-
--- The game's own card, without the parts the bar already has.
-local function AddCard(list, controller, commission, preview)
-    local card = Pieces.Make(Commissions.CARD_CLASS, controller)
-    list:AddChild(card)
-    Ticks.FillCard(card, commission.Quest, preview)
-    if barPlace == Stones.ORE_BOX and commission.Quest.CustomerRequest.RequestType == Commissions.ORE then
-        Ticks.AddForOre(bar, card, commission.Quest)
-    end
-    card:HideButtons(true) -- so Deliver and Abandon can't be clicked from here
-
-    -- As tall as what's written on it.
-    card.SizeBox_52:SetWidthOverride(WIDTH)
-    card.SizeBox_52:ClearHeightOverride()
-    card.SizeBox_52:ClearMinDesiredHeight()
-    card.SizeBox_52:SetMaxDesiredHeight(MOST_CARD_HEIGHT)
-
-    -- It's inside our window, so its own backgrounds would make it too dark. The lines at the top
-    -- and bottom are part of one of them, so put those back, with the diamond in front.
-    local window = card.WBP_GCMCWindow
-    window["Border Brush Color"] = CLEAR
-    local inside = window.Border_44:GetContent()
-    for _, edge in ipairs({ Pieces.UP, Pieces.DOWN }) do
-        local slot = inside:AddChildToOverlay(Pieces.InBox(bar, Pieces.Picture(bar, LINE_PICTURE, WHITE), nil, 2))
-        slot:SetHorizontalAlignment(Pieces.FILL)
-        slot:SetVerticalAlignment(edge)
-        slot:SetPadding({ Left = 0, Top = 8, Right = 0, Bottom = 1 })
-    end
-    local diamond = inside:AddChildToOverlay(window.Image_Rec)
-    diamond:SetHorizontalAlignment(Pieces.MIDDLE)
-    diamond:SetVerticalAlignment(Pieces.UP)
-    card.Border_Request:SetBrushColor(CLEAR)
-    card.Border_170:SetBrushColor(CLIENT_GREEN)
-    window.BackgroundBlur_37:SetVisibility(Pieces.HIDDEN)
-
-    -- The row above already has the name, so only keep the client.
-    local client = card.Text_IntEnt:GetParent()
-    local title = client:GetParent()
-    for i = 0, title:GetChildrenCount() - 1 do
-        local child = title:GetChildAt(i)
-        if child:GetAddress() ~= client:GetAddress() then child:SetVisibility(Pieces.HIDDEN) end
-    end
-
-    ClearSubtitle(card.WBP_RequestSubtitle_1) -- Rewards
-    ClearSubtitle(card.SizeBox_Conditions:GetParent():GetChildAt(0)) -- Conditions
-
-    -- The line above the buttons, and two labels only client offers use. They're blank here, but
-    -- still take up space.
-    card.WBP_GCMCLine_197:SetVisibility(Pieces.HIDDEN)
-    card.Text_OfferState_0:SetVisibility(Pieces.HIDDEN)
-    card.Deco_HasDeliverable_0:GetParent():SetVisibility(Pieces.HIDDEN)
-
-    -- The frame around the text, with the same gap under it as at its sides.
-    local frame = card.WBP_GCMCScrollBox_126:GetParent():GetParent()
-    frame.Slot:SetPadding({ Left = 12, Top = 15, Right = 12, Bottom = 16 })
-end
-
 -- Runs once a frame, and only until the fade is finished.
 local function Fade(window, goal, whenDone)
     local start, began = window:GetRenderOpacity(), os.clock()
@@ -452,7 +376,9 @@ local function FillBar(context, controller, place)
         CommissionOrder.Sort(commissions, function(quest) return Commissions.MineralWanted(controller, quest) end)
         for _, commission in ipairs(commissions) do
             AddRow(list, controller, commission, preview)
-            if commission.Id == openId then AddCard(list, controller, commission, preview) end
+            if commission.Id == openId then
+                Card.Add(bar, list, controller, commission, preview, WIDTH, place == Stones.ORE_BOX)
+            end
         end
         local box = Pieces.InBox(bar, list)
         box:SetMaxDesiredHeight(screenHeight - HEADER_HEIGHT - 40)
