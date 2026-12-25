@@ -5,9 +5,28 @@
 ### FEATURES
 #### Get Up Exits More
 - "Get Up" key now closes more screens, including the Calendar, Radio, Tea Table, Toolbox, Faceting, Shop Upgrades and all of your own Menus.
+- In dialogue, "Get Up" leaves the conversation if you're allowed to.
 - While Faceting, "Get Up", Escape and the Leave button now go back one step at a time (Faceting Options, Ore Box, Table) instead of standing you up.
 - Follows whatever key "Get Up" is set to in the game's settings.
 - On/off settings for the whole mod, and for each feature. Changes take effect when you close the pause menu.
+
+#### Switch Stations
+- While sitting at a station, "A" and "D" move you to the one on the left or right without standing up: Jewelry Station, Faceting Table, Workbench, Toolbench, Ore Crusher and Reception.
+- Skips the ones you haven't unlocked yet. When you get up, you're standing behind the station you moved to.
+- Does nothing while you're holding a tool or a menu is open. Both keys can be changed in `config.lua`.
+
+#### Put Tool Down
+- "W" puts the tool you're holding at the Workbench or Reception back where it was, on the table or in the toolbox. The key can be changed in `config.lua`.
+
+#### Store Ore Keys
+- At the Workbench, "Space" stores the ore and "Shift + Space" stores only the small ones, without clicking the ore first. Works while you're holding a tool. Both keys can be changed in `config.lua`.
+
+#### Space in Menus
+- "Space" starts work on an ore in the Ore Box, takes out, repairs or crafts a tool, opens the delivery list at the hatch, and presses Continue in dialogue. It never picks an answer for you.
+- Hold "Space" to unlock a Display Cabinet, or the Ability, Shop Upgrade or Tool Upgrade you're pointing at.
+- At an Ore Seller, "Space" inspects an Ore, then puts it back.
+- "Shift + Space" delivers, sells, buys, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
+- They use what you're pointing at, or else what you've selected. Both keys can be changed in `config.lua`.
 
 #### Vendors Show Owned
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).

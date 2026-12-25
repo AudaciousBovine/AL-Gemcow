@@ -17,6 +17,30 @@
         },
         {
             "type": "toggle",
+            "name": "Mod.Stations",
+            "setting": "Features.SwitchStations.Enabled",
+            "description": "Mod.Stations.Info"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.PutDown",
+            "setting": "Features.PutToolDown.Enabled",
+            "description": "Mod.PutDown.Info"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.StoreOre",
+            "setting": "Features.StoreOre.Enabled",
+            "description": "Mod.StoreOre.Info"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.SpaceMenus",
+            "setting": "Features.SpaceInMenus.Enabled",
+            "description": "Mod.SpaceMenus.Info"
+        },
+        {
+            "type": "toggle",
             "name": "Mod.Vendors",
             "setting": "Features.VendorsShowOwned.Enabled",
             "description": "Mod.Vendors.Info"

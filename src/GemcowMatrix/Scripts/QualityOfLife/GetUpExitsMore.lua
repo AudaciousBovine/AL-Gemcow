@@ -14,11 +14,17 @@
     The game never told Escape what to do on those two, so it opened the pause menu. This
     fills that in, by signing both up with the game. See "What Escape does" below.
 
+    In dialogue, it leaves the conversation if you're allowed to.
+
     There are two ways in, and no timers:
       1. The game's Get Up action.
       2. The key Get Up is set to in the game's settings, because the game
          doesn't send the action from screens you open while standing.
 ]]
+
+local Conversation = require("Framework.Conversation")
+local Press = require("Framework.Press")
+local Seats = require("Framework.Seats")
 
 local GetUpExitsMore = {}
 
@@ -385,9 +391,36 @@ end
 
 -- Closing screens --------------------------------------------------------------
 
+-- A menu that's closing doesn't count.
+local function IsMenuOpen()
+    for _, menu in ipairs(FindAllOf("WBP_CharacterWindow_C") or {}) do
+        if Try(function() return menu:IsValid() and menu:IsInViewport() and not menu.InDestroy end) then return true end
+    end
+    return false
+end
+
+-- Returns true if you're in a conversation, whether or not it could be left.
+local function LeaveConversation(context)
+    local window = StepAllowed(context, "Dialogue") and Conversation.Window()
+    if not window then return false end
+    -- Something else is open on top of it, so that goes first.
+    if window.bResumeAfterRequestPanel or IsMenuOpen() then
+        context.Log("Not leaving the conversation, because something is open over it.")
+        return false
+    end
+    local button = Conversation.EndButton()
+    if button and Press(button) then
+        lastClose = os.clock()
+        context.Log("Left the conversation.")
+    else
+        context.Log("This conversation can't be left right now.")
+    end
+    return true
+end
+
 OnGetUp = function(context)
     if os.clock() - lastClose < SAME_PRESS_SECONDS then return end
-    if GoBack(context) then return end
+    if LeaveConversation(context) or GoBack(context) then return end
     if seatList and not SeatScreenOpen() and not OrePick() and not OptionsTable() then
         ClearSeat()
         context.Log("Cleared a leftover seat entry.")
@@ -481,7 +514,7 @@ function GetUpExitsMore.Start(context)
 
     -- The player's controls only exist once a save is loaded, so connect each time the player takes control.
     -- That also happens when you sit down at or leave a bench, which clears the seat.
-    RegisterHook("/Script/Engine.PlayerController:ClientRestart", Connect)
+    Seats.Follow(Connect)
     ExecuteInGameThread(Connect)
 end
 

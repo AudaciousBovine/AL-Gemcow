@@ -7,6 +7,7 @@
 ]]
 
 local Localization = require("Framework.Localization")
+local Seats = require("Framework.Seats")
 
 local VendorsShowOwned = {}
 
@@ -110,9 +111,7 @@ function VendorsShowOwned.Start(context)
     end
 
     -- The list only exists once a save is loaded, so connect each time the player takes control.
-    RegisterHook("/Script/Engine.PlayerController:ClientRestart", function()
-        Attempt("Following the item list", Connect)
-    end)
+    Seats.Follow(function() Attempt("Following the item list", Connect) end)
     ExecuteInGameThread(function() Attempt("Following the item list", Connect) end)
 end
 

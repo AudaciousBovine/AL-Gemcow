@@ -23,6 +23,7 @@ return {
                 { Name = "Faceting options",        Allow = true, Station = "FacetOptions" }, -- goes back to the ore box
                 { Name = "Compare commissions",     Allow = true, Station = "CompareCommissions" },
                 { Name = "Reserve fund",  Allow = true, Window = "WBP_ReservePocket_C" },
+                { Name = "Dialogue",      Allow = true, Station = "Dialogue" },
 
                 -- These all share one window. State and Page tell them apart.
                 { Name = "Toolbox",       Allow = true, Window = "WBP_CharacterWindow_C", State = 1 },
@@ -73,10 +74,26 @@ return {
             RightKey = "D",
         },
 
-        -- Puts the tool you're holding back on the Workbench. Changing the key needs a game restart.
+        -- Puts the tool you're holding back, at the Workbench or Reception. Changing the key needs a game restart.
         PutToolDown = {
             Enabled = true,
             Key = "W",
+        },
+
+        -- At the Workbench, stores the ore, or only the small ones. Changing a key needs a game restart.
+        StoreOre = {
+            Enabled = true,
+            OreKey = "SPACE",
+            SmallOresKey = "SHIFT+SPACE",
+        },
+
+        -- Presses the main button of a menu, for what you're pointing at or have selected. Key works on ores,
+        -- and takes out, repairs and crafts tools. CarefulKey delivers, sells, buys and enjoys. Changing a key
+        -- needs a game restart.
+        SpaceInMenus = {
+            Enabled = true,
+            Key = "SPACE",
+            CarefulKey = "SHIFT+SPACE",
         },
 
         -- A bar at your stations that lists the commissions you've accepted.

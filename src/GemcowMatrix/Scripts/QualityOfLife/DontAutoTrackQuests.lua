@@ -11,6 +11,8 @@
     like normal.
 ]]
 
+local Seats = require("Framework.Seats")
+
 local DontAutoTrackQuests = {}
 
 local QUESTS_CLASS = "/Game/AGCMC/Quest/BP_QuestSubsystem.BP_QuestSubsystem_C"
@@ -154,7 +156,7 @@ function DontAutoTrackQuests.Start(context)
     end
 
     -- The game does this when a save loads, and when you sit down at or leave a station.
-    RegisterHook("/Script/Engine.PlayerController:ClientRestart", Connect)
+    Seats.Follow(Connect)
     ExecuteInGameThread(Connect)
 end
 

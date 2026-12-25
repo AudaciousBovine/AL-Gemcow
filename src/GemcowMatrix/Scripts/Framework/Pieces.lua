@@ -39,6 +39,12 @@ Pieces.ONLY_INSIDE = 4 -- clicks go through it, but not through what's inside it
 
 function Pieces.IsReal(object) return object ~= nil and object:IsValid() end
 
+-- Whether it's on the screen, by itself or inside something else.
+function Pieces.IsShowing(widget)
+    return Pieces.IsReal(widget) and widget:IsVisible()
+        and (widget:IsInViewport() or Pieces.IsReal(widget:GetParent()))
+end
+
 -- The game may not have loaded this yet, so load it if it's missing.
 function Pieces.Class(path)
     local class = StaticFindObject(path)

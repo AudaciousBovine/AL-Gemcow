@@ -18,6 +18,8 @@ local FEATURES = {
     "QualityOfLife.SkipTutorials",
     "QualityOfLife.SwitchStations",
     "QualityOfLife.PutToolDown",
+    "QualityOfLife.StoreOre",
+    "QualityOfLife.SpaceInMenus",
     "Features.CommissionsBar.CommissionsBar",
 }
 
@@ -90,5 +92,5 @@ local function FollowPauseMenu()
     RegisterHook(PAUSE_MENU .. ":CustomDestroy", function() pcall(LoadConfig) end)
 end
 
-RegisterHook("/Script/Engine.PlayerController:ClientRestart", function() pcall(FollowPauseMenu) end)
+require("Framework.Seats").Follow(FollowPauseMenu)
 ExecuteInGameThread(function() pcall(FollowPauseMenu) end)

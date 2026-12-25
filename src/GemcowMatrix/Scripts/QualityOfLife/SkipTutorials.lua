@@ -22,6 +22,8 @@
       Reading old tutorials from the pause menu.
 ]]
 
+local Seats = require("Framework.Seats")
+
 local SkipTutorials = {}
 
 local FOLDER = "/Game/AGCMC/Tutorial/"
@@ -282,7 +284,7 @@ function SkipTutorials.Start(context)
     LoadSaved()
 
     -- The game does this when a save loads, and when you sit down at or leave a station.
-    RegisterHook("/Script/Engine.PlayerController:ClientRestart", Connect)
+    Seats.Follow(Connect)
     ExecuteInGameThread(Connect)
 end
 

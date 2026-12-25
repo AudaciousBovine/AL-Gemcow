@@ -42,6 +42,7 @@
 local CommissionOrder = require("Features.CommissionsBar.CommissionOrder")
 local Localization = require("Framework.Localization")
 local Pieces = require("Framework.Pieces")
+local Seats = require("Framework.Seats")
 local Card = require("Features.CommissionsBar.Card")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
 local Commissions = require("Features.CommissionsBar.Commissions")
@@ -871,7 +872,7 @@ function CommissionsBar.Start(context)
     end)
 
     -- The game does this when a save loads, and when you sit down at or leave a station.
-    RegisterHook("/Script/Engine.PlayerController:ClientRestart", Connect)
+    Seats.Follow(Connect)
     ExecuteInGameThread(Connect)
 
     CommissionsBar.OnSettingsChanged = BuildSoon

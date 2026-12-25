@@ -1,7 +1,7 @@
 --[[
     Put Tool Down
-    While you're holding a tool at the Workbench, one key puts it back where it last was: its place on the bench,
-    or the toolbox if that's where you got it.
+    While you're holding a tool at the Workbench or Reception, one key puts it back where it last was: its place
+    on the table, or the toolbox if that's where you got it.
 
     The game doesn't remember where a tool was, so this does. It looks when you sit down, and each time a tool
     is put down. It's only kept until the game closes, since the tools are still in their places next time.
@@ -10,11 +10,13 @@
 local Busy = require("Framework.Busy")
 local Follow = require("Framework.Follow")
 local Pieces = require("Framework.Pieces")
+local Seats = require("Framework.Seats")
 
 local PutToolDown = {}
 
 local IsReal = Pieces.IsReal
-local CONTROLLER_CLASS, BENCH_CLASS = "BP_GCMCPlayerController_C", "BP_Workbench_C"
+local CONTROLLER_CLASS = "BP_GCMCPlayerController_C"
+local BENCHES = { BP_Workbench_C = true, BP_ReceptionTable_C = true } -- where you can hold a tool
 
 -- The game's own numbers: for holding a tool still, and for why one was let go of.
 local HOLDING = 3
@@ -52,7 +54,7 @@ end
 local function Bench()
     local controller = FindFirstOf(CONTROLLER_CLASS)
     local bench = IsReal(controller) and controller.Pawn
-    if not (bench and IsReal(bench)) or ClassName(bench) ~= BENCH_CLASS then return nil end
+    if not (bench and IsReal(bench)) or not BENCHES[ClassName(bench)] then return nil end
     if not IsReal(bench.ToolHandling) then return nil end
     return bench, bench.ToolHandling, controller
 end
@@ -115,8 +117,10 @@ local function PutDown(context)
 
     local address, class = tool:GetAddress(), ClassName(tool)
     local wanted = places[address] and places[address].Place
+    -- One left on the other bench came here through the toolbox.
+    if wanted and Distance(wanted, bench:K2_GetActorLocation()) > ON_THE_BENCH then wanted = nil end
     if not wanted then
-        -- It hasn't been seen on the bench, so it's from the toolbox. The place isn't used for that.
+        -- It hasn't been seen on this bench, so it's from the toolbox. The place isn't used for that.
         context.Log("Putting the " .. class .. " back in the toolbox.")
         hands:RequestRelease(PUT_IN_TOOLBOX, PlaceOf(tool))
         return
@@ -165,7 +169,7 @@ function PutToolDown.Start(context)
     end
 
     -- Sitting down is when you take control of the bench.
-    RegisterHook("/Script/Engine.PlayerController:ClientRestart", function()
+    Seats.Follow(function()
         ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function() Attempt("Looking at the bench", OnSatDown) end)
     end)
 

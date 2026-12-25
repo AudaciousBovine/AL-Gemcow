@@ -58,5 +58,7 @@ RegisterKeyBind(Key[keyName], function()
     end)
 end)
 
-RegisterHook("/Script/Engine.PlayerController:ClientRestart", LoadConfig)
+-- When a save loads. Don't hook the engine's functions for this: they don't wait their turn, so a key pressed at
+-- the same moment could crash the game.
+NotifyOnNewObject("/Script/Engine.PlayerController", LoadConfig)
 Log("Ready. Press " .. keyName .. " to mark something in the log.")
