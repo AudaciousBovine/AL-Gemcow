@@ -34,6 +34,7 @@ return {
                 { Name = "Sell", Allow = true },
                 { Name = "Tea Table", Allow = true },
                 { Name = "Deliver", Allow = true },
+                { Name = "Place in Slot", Allow = true }, -- a stele's gem slot
                 { Name = "Abilities", Allow = true },
                 { Name = "Items", Allow = true },
                 { Name = "Jewellery", Allow = true },

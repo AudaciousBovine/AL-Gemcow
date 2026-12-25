@@ -24,6 +24,7 @@ local QUEST_PANEL = "/Game/AGCMC/Narrative/Request/WBP_QuestPanel.WBP_QuestPanel
 local SHARED_WINDOW = {
     [1] = "Toolbox", [2] = "Buy", [3] = "Repair", [4] = "Upgrade Tools", [5] = "Craft Item", [6] = "Choose Exhibit",
     [7] = "Gem Case", [8] = "Choose Facet Cut", [9] = "Sell", [10] = "Tea Table", [13] = "Deliver",
+    [15] = "Place in Slot",
 }
 local CHARACTER_MENU = 0
 local PAGES = { [0] = "Abilities", [1] = "Items", [2] = "Jewellery", [4] = "Deeds", [5] = "Codex" }

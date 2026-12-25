@@ -10,16 +10,16 @@
     The parts are in the GetUpExitsMore folder:
     - GetUpKey: which key it is in the game's settings.
     - StaySeated: the bench's list of reasons you can't get up.
+    - InConversation: staying seated in a conversation, and leaving it.
     - Faceting: going back a step.
     - EscapeAndLeave: what Escape and the leave button do while faceting.
 ]]
 
 local FOLDER = "QualityOfLife.GetUpExitsMore."
 local Actions = require("Framework.Actions")
-local Conversation = require("Framework.Conversation")
 local Faceting = require(FOLDER .. "Faceting")
 local GetUpKey = require(FOLDER .. "GetUpKey")
-local Press = require("Framework.Press")
+local InConversation = require(FOLDER .. "InConversation")
 local State = require("Framework.State.State")
 local StaySeated = require(FOLDER .. "StaySeated")
 
@@ -34,7 +34,7 @@ local HANDLED = {
     "Ore Box", "Faceting Table", "Faceting Options", "Compare Commissions", "Dialogue",
     "Calendar", "Wait", "Radio", "Shop Upgrades", "Reserve Fund",
     "Toolbox", "Repair", "Upgrade Tools", "Craft Item", "Choose Facet Cut", "Gem Case", "Buy", "Sell", "Tea Table",
-    "Deliver", "Abilities", "Items", "Jewellery", "Deeds", "Codex",
+    "Deliver", "Place in Slot", "Abilities", "Items", "Jewellery", "Deeds", "Codex",
 }
 
 local FORGOTTEN = { "Calendar", "Wait", "Radio" } -- the ones the game stands you up from
@@ -86,23 +86,10 @@ function GetUpExitsMore.Start(context)
                 end)
             end
         end)
+        Attempt("Staying seated in a conversation", InConversation.OnChange)
     end
 
     -- Getting up -----------------------------------------------------------------
-
-    -- Gives back whether it left.
-    local function LeaveConversation()
-        local window = Conversation.Window()
-        if not window then return false end
-        if window.bResumeAfterRequestPanel then
-            context.Log("Not leaving the conversation, because something is open over it.")
-            return false
-        end
-        local button = Conversation.EndButton()
-        local hasLeft = button and Press(button)
-        context.Log(hasLeft and "Left the conversation." or "This conversation can't be left right now.")
-        return hasLeft
-    end
 
     local function Close(name)
         context.Log("Closing " .. name .. ".")
@@ -118,7 +105,7 @@ function GetUpExitsMore.Start(context)
         elseif not IsAllowed(top) then
             return
         elseif top == "Dialogue" then
-            didSomething = LeaveConversation()
+            didSomething = InConversation.Leave()
         else
             didSomething = Close(top)
         end
@@ -141,8 +128,10 @@ function GetUpExitsMore.Start(context)
     local function Connect()
         Attempt("Following Get Up", function() GetUpKey.Follow(OnKey, Try, Attempt) end)
         Attempt("Staying seated while faceting", Faceting.Arrive)
+        Attempt("Following the game's buttons", InConversation.Connect)
     end
 
+    InConversation.Start({ IsAllowed = IsAllowed, Log = context.Log, Attempt = Attempt })
     Faceting.Start({ IsAllowed = IsAllowed, GetUp = Try, Log = context.Log, Attempt = Attempt })
     State.Follow(OnChange)
     State.OnArrive(Connect)

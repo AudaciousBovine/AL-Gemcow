@@ -34,6 +34,7 @@ ItemMenus.Menus = {
     Sell = { What = "Selling the item", Careful = true, JustOne = true, OnlySelected = true },
     ["Tea Table"] = { What = "Enjoying the indulgence", Careful = true, OnlySelected = true },
     Deliver = { What = "Delivering the item", Careful = true, OnlySelected = true },
+    ["Place in Slot"] = { What = "Placing the gem", Careful = true, OnlySelected = true }, -- at a stele
 }
 
 local function RowPointedAt()
