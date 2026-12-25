@@ -37,6 +37,10 @@ local MINERAL_CONDITIONS = {
     [27] = true, -- this type of mineral, like Crystal
 }
 
+-- What's been read about each commission so far. None of it changes, and the only way to read it is to make
+-- the game's own row and card, which is slow.
+local minerals, looks = {}, {}
+
 -- Every commission has its own ID. Story quests don't, so they're left out.
 function Commissions.IdOf(quest)
     local id = quest.CustomerRequest.RequestGUID
@@ -69,7 +73,7 @@ function Commissions.TimeColour(quest)
 end
 
 -- Reads which minerals it wants from the game's own card, which lists the conditions in order.
-function Commissions.MineralWanted(controller, quest)
+local function ReadMineral(controller, quest)
     local place
     quest.CustomerRequest.Conditions:ForEach(function(i, condition)
         if MINERAL_CONDITIONS[condition:get().ConditionType] then
@@ -82,6 +86,13 @@ function Commissions.MineralWanted(controller, quest)
     card:Update(quest, Commissions.CARD_VIEW)
     local line = card.VerticalBox_Conditions:GetChildAt(place)
     return Pieces.IsReal(line) and line.Num:ToString():gsub("、", Text("Commissions.Between")) or ""
+end
+
+function Commissions.MineralWanted(controller, quest)
+    local id = Commissions.IdOf(quest)
+    if not id then return ReadMineral(controller, quest) end
+    minerals[id] = minerals[id] or ReadMineral(controller, quest)
+    return minerals[id]
 end
 
 -- The game's names are long, like "Malachite Ore Commission", so this makes "Ore: Malachite" instead.
@@ -98,13 +109,24 @@ end
 
 -- The game's own row already works out the name, the picture for the type and the colour. So fill
 -- one in, read those from it, and never show it.
-function Commissions.Describe(controller, quest)
+local function ReadLook(controller, quest)
     local row = Pieces.Make(Commissions.GAME_ROW_CLASS, controller)
     row:Init(quest)
     local name = ShortName(controller, quest, row.Text_Name.Text:ToString())
     local colour = row.RequestTypeGlow.ColorAndOpacity
     if colour.R > 0.9 and colour.G > 0.9 and colour.B > 0.9 then colour = Commissions.GREEN end
-    return name, row.Image_Icon.Brush.ResourceObject, colour
+    return {
+        Name = name,
+        Icon = row.Image_Icon.Brush.ResourceObject:GetFullName():match("^%S+%s+(.+)%.[^.]+$"),
+        Colour = { R = colour.R, G = colour.G, B = colour.B, A = colour.A }, -- a copy, since the row goes away
+    }
+end
+
+function Commissions.Describe(controller, quest)
+    local id = Commissions.IdOf(quest)
+    local look = looks[id] or ReadLook(controller, quest)
+    looks[id] = look
+    return look.Name, look.Icon, look.Colour
 end
 
 return Commissions

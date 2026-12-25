@@ -19,6 +19,8 @@ local MARK_SPACE, CONDITION_MARK_SIZE = 50, 32 -- at the end of each condition, 
 
 Ticks.Log = function() end -- writes to the log, set when the bar starts
 
+local lastFits = {} -- by commission: the last gem on the wheel it was checked for, and the answer
+
 local onOres = {} -- the ones for ores that are on the bar, so they can change by themselves
 
 -- Gems -------------------------------------------------------------------------
@@ -71,11 +73,18 @@ function Ticks.GemFits(controller, quest, preview)
         FindFirstOf("BP_QuestSubsystem_C"):MatchItemAgainstRequest(preview.Item, quest.CustomerRequest, answer)
         return answer.Matched == true
     end
+    local id = Commissions.IdOf(quest)
+    local last = lastFits[id]
+    if last and last.For == preview.Name then return last.Fits end -- checking makes a whole card, which is slow
+
     local conditions = 0
     quest.CustomerRequest.Conditions:ForEach(function() conditions = conditions + 1 end)
     local card = Pieces.Make(Commissions.CARD_CLASS, controller) -- only for reading, never shown
     Ticks.FillCard(card, quest, preview)
-    return conditions > 0 and CountTicks(card.VerticalBox_Conditions, Pieces.Load(Ticks.PICTURE)) >= conditions
+    local fits = conditions > 0
+        and CountTicks(card.VerticalBox_Conditions, Pieces.Load(Ticks.PICTURE)) >= conditions
+    lastFits[id] = { For = preview.Name, Fits = fits }
+    return fits
 end
 
 -- Ores -------------------------------------------------------------------------

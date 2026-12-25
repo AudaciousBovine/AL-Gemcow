@@ -116,7 +116,7 @@ local MOST_WAIT = 1 -- in seconds, how long to wait for a closed menu to finish 
 local listOpen = false
 local minimized = false -- shrunk to a small button
 local smallSize = TOGGLE_SIZES.Large -- how big that button is, from the settings
-local sortButton -- the one that changes the order, while it's on the bar
+local kept = {} -- the parts that stay on the bar while they're hidden, so opening it again is quick
 local openId -- the commission that's open, or nil
 local spots = {} -- where the bar was left, for each place
 
@@ -163,7 +163,8 @@ end
 
 -- The bar ----------------------------------------------------------------------
 
-local rebuild -- set when the feature starts
+local rebuild -- makes the bar again; set when the feature starts
+local refresh -- only shows or hides its parts, if nothing else has changed; also set then
 
 local function Changed(change)
     return function()
@@ -177,10 +178,12 @@ local function ListShown() return listOpen and not minimized end
 
 local function AddHeader(column, controller, held)
     local header = Pieces.Plain("Overlay", bar)
-    local arrow = MakeButton(controller, ARROW_ICON, Changed(function()
+    local arrow = MakeButton(controller, ARROW_ICON, function()
         if openId and listOpen then openId = nil else listOpen = not listOpen end
         CommissionOrder.HideChoices()
-    end))
+        refresh()
+    end)
+    kept.Arrow = arrow
     arrow.Icon:SetRenderTransformAngle(listOpen and 0 or 180)
     dragButton = MakeButton(controller, nil) -- see-through, behind everything else on the header
 
@@ -200,14 +203,15 @@ local function AddHeader(column, controller, held)
     Pieces.Layer(header, title, Pieces.MIDDLE, Pieces.MIDDLE, { Bottom = TITLE_LIFT })
     Pieces.Layer(header, buttons, Pieces.RIGHT, Pieces.MIDDLE, { Right = 10 })
     if listOpen then
-        sortButton = MakeButton(controller, TEXTURES .. CommissionOrder.Icon(),
+        kept.SortButton = MakeButton(controller, TEXTURES .. CommissionOrder.Icon(),
             Changed(CommissionOrder.ToggleChoices))
-        sortButton.TooltipTextGCMC = FText(CommissionOrder.Tooltip())
+        kept.SortButton.TooltipTextGCMC = FText(CommissionOrder.Tooltip())
         local way = Pieces.Picture(bar, SORT_ICON .. (CommissionOrder.IsDescending() and "Down" or "Up"), CREAM)
         local pair = Pieces.Plain("HorizontalBox", bar)
-        Pieces.NextInLine(pair, Pieces.InBox(bar, sortButton, BUTTON_SIZE, BUTTON_SIZE), 0)
+        Pieces.NextInLine(pair, Pieces.InBox(bar, kept.SortButton, BUTTON_SIZE, BUTTON_SIZE), 0)
         Pieces.NextInLine(pair, Pieces.InBox(bar, way, SORT_SIZE, SORT_SIZE), 6)
         Pieces.Layer(header, pair, Pieces.LEFT, Pieces.MIDDLE, { Left = 10 })
+        kept.Sorting = pair
     end
     column:AddChildToVerticalBox(Pieces.InBox(bar, header, nil, HEADER_HEIGHT))
     if not (listOpen and CommissionOrder.IsChoosing()) then return end
@@ -220,6 +224,7 @@ local function AddHeader(column, controller, held)
         if not choice.Picked then button:SetRenderOpacity(0.5) end
         Pieces.NextInLine(row, Pieces.InBox(bar, button, BUTTON_SIZE, BUTTON_SIZE), i > 1 and 6 or 0)
     end
+    kept.Choices = row
     local slot = column:AddChildToVerticalBox(row)
     slot:SetHorizontalAlignment(Pieces.LEFT)
     slot:SetPadding({ Left = 10, Top = 0, Right = 0, Bottom = 8 })
@@ -271,12 +276,16 @@ local function AddRow(list, controller, commission, preview)
     local background = Pieces.Picture(bar, ROW_PICTURE, colour)
     background:SetRenderOpacity(ROW_OPACITY)
     Pieces.Layer(row, background, Pieces.FILL, Pieces.FILL)
-    Pieces.Layer(row, MakeButton(controller, nil, Changed(function()
+    Pieces.Layer(row, MakeButton(controller, nil, function()
         openId = openId ~= commission.Id and commission.Id or nil
-    end)), Pieces.FILL, Pieces.FILL)
+        refresh()
+    end), Pieces.FILL, Pieces.FILL)
     Pieces.Layer(row, line, Pieces.FILL, Pieces.FILL, { Left = 14, Right = 14 })
 
     list:AddChild(Pieces.InBox(bar, row, nil, ROW_HEIGHT))
+    local space = Pieces.Plain("VerticalBox", bar) -- for its card, the first time it's opened
+    list:AddChild(space)
+    kept.Spaces[commission.Id] = { Space = space, Commission = commission }
 end
 
 -- Runs once a frame, and only until the fade is finished.
@@ -298,7 +307,7 @@ end
 
 local function RemoveBar(fadeOut)
     local old = bar
-    bar, barPlace, dragButton, sortButton, grab, clicks = nil, nil, nil, nil, nil, {}
+    bar, barPlace, dragButton, grab, clicks, kept = nil, nil, nil, nil, {}, {}
     Ticks.Clear()
     if not IsReal(old) then return end
     if not fadeOut then
@@ -358,6 +367,29 @@ local function MoveBar(controller, spot)
     return { X = x - across, Y = y }
 end
 
+-- Everything the list was made from. If any of it changes, the list has to be made again.
+local function ListKey(commissions)
+    local parts = { FindFirstOf("BP_TimeSubsystem_C"):GetCurrentTotalDays() }
+    for _, commission in ipairs(commissions) do
+        table.insert(parts, commission.Id)
+        table.insert(parts, tostring(IsReserved(commission.Id)))
+    end
+    return table.concat(parts, " ")
+end
+
+-- Shows the open commission's card and hides the others. Each one is only made the first time.
+local function ShowCard(controller, preview)
+    for id, row in pairs(kept.Spaces) do
+        if id == openId and not row.IsMade then
+            local inside = Pieces.Plain("VerticalBox", bar)
+            Card.Add(bar, inside, controller, row.Commission, preview, WIDTH, barPlace == Stones.ORE_BOX)
+            row.Space:AddChild(inside)
+            row.IsMade = true
+        end
+        row.Space:SetVisibility(id == openId and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
+    end
+end
+
 -- The bar itself, with everything on it.
 local function FillBar(context, controller, place)
     bar = Pieces.Make(Pieces.WINDOW_CLASS, controller)
@@ -374,16 +406,14 @@ local function FillBar(context, controller, place)
 
     if listOpen then
         local list = Pieces.Plain("ScrollBox", bar) -- only scrolls if it doesn't fit on the screen
+        kept.Key, kept.Spaces = ListKey(commissions), {}
         CommissionOrder.Sort(commissions, function(quest) return Commissions.MineralWanted(controller, quest) end)
-        for _, commission in ipairs(commissions) do
-            AddRow(list, controller, commission, preview)
-            if commission.Id == openId then
-                Card.Add(bar, list, controller, commission, preview, WIDTH, place == Stones.ORE_BOX)
-            end
-        end
+        for _, commission in ipairs(commissions) do AddRow(list, controller, commission, preview) end
+        ShowCard(controller, preview)
         local box = Pieces.InBox(bar, list)
         box:SetMaxDesiredHeight(screenHeight - HEADER_HEIGHT - 40)
         column:AddChildToVerticalBox(box)
+        kept.List = box
     end
 
     if place == Stones.ORE_BOX then Ticks.ShowForOre(preview and preview.Ore) end
@@ -412,6 +442,31 @@ local function BuildBar(context)
     bar:SetDesiredSizeInViewport({ X = 0, Y = 0 }) -- zero means as big as it needs to be
     MoveBar(controller, spots[SpotName(place)])
     if opacity < 1 then Fade(bar, 1) end
+end
+
+-- Opens or closes the list and the cards on the bar that's already there. Gives back false if the bar has to
+-- be made again instead, because it was never open or something on it has changed.
+local function ShowParts()
+    if minimized or not (IsReal(bar) and IsReal(kept.List)) then return false end
+    local controller = PlayerAtStation()
+    if not controller or CurrentPlace(controller) ~= barPlace or IsDeliveringOre(controller) then return false end
+    if ListKey((Commissions.All())) ~= kept.Key then return false end
+    local preview = GetPreview()
+    local isOreBox = barPlace == Stones.ORE_BOX
+    if not isOreBox and (preview and preview.Name) ~= lastPreview then return false end
+
+    local visibility = listOpen and Pieces.ONLY_INSIDE or Pieces.HIDDEN
+    kept.List:SetVisibility(visibility)
+    kept.Sorting:SetVisibility(visibility)
+    if IsReal(kept.Choices) then kept.Choices:SetVisibility(Pieces.HIDDEN) end
+    kept.Arrow.Icon:SetRenderTransformAngle(listOpen and 0 or 180)
+    ShowCard(controller, preview)
+    if isOreBox then -- its marks don't change while the list is closed
+        lastPreview = preview and preview.Name
+        Ticks.ShowForOre(preview and preview.Ore)
+    end
+    MoveBar(controller, spots[SpotName(barPlace)])
+    return true
 end
 
 -- Puts Reserve under the gem's info, where tools have Take Out. The game clears that spot whenever
@@ -598,14 +653,18 @@ function CommissionsBar.Start(context)
         return ok
     end
 
-    local function Build()
-        if not Attempt("Making the commissions bar", function() BuildBar(context) end) then
-            Attempt("Removing the commissions bar", function() RemoveBar() end)
-        end
+    local function UpdateTheRest()
         Attempt("Updating the Reserve button", UpdateReserveButton)
         Attempt("Updating the ore's Reserve button", UpdateOreButton)
         Attempt("Marking reserved gems", UpdateMarks)
         Attempt("Marking reserved ores", UpdateOreScrolls)
+    end
+
+    local function Build()
+        if not Attempt("Making the commissions bar", function() BuildBar(context) end) then
+            Attempt("Removing the commissions bar", function() RemoveBar() end)
+        end
+        UpdateTheRest()
     end
 
     local function BuildSoon()
@@ -617,6 +676,15 @@ function CommissionsBar.Start(context)
     rebuild = function()
         Attempt("Saving the commissions bar", Save)
         BuildSoon()
+    end
+
+    refresh = function()
+        Attempt("Saving the commissions bar", Save)
+        ExecuteInGameThreadAfterFrames(1, function()
+            local isDone = false
+            Attempt("Opening the commissions bar", function() isDone = ShowParts() end)
+            if isDone then UpdateTheRest() else Build() end
+        end)
     end
 
     -- Runs once a frame, and only while the mouse is held down on the header or the small button.
@@ -860,7 +928,7 @@ function CommissionsBar.Start(context)
     -- The game's buttons only hear left clicks, so this checks if the mouse is on the sort button.
     local function OnRightClick()
         Attempt("Flipping the order", function()
-            if not (IsReal(sortButton) and sortButton.Button:IsHovered()) then return end
+            if not (IsReal(kept.SortButton) and kept.SortButton.Button:IsHovered()) then return end
             CommissionOrder.Flip()
             rebuild()
         end)
@@ -868,7 +936,7 @@ function CommissionsBar.Start(context)
 
     LoadSaved()
     RegisterKeyBind(Key.RIGHT_MOUSE_BUTTON, function()
-        if sortButton then ExecuteInGameThread(OnRightClick) end
+        if kept.SortButton then ExecuteInGameThread(OnRightClick) end
     end)
 
     -- The game does this when a save loads, and when you sit down at or leave a station.
