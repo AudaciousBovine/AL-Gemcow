@@ -41,14 +41,12 @@
 
 local CommissionOrder = require("Features.CommissionsBar.CommissionOrder")
 local Localization = require("Framework.Localization")
+local Pieces = require("Framework.Pieces")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
 local Reservations = require("Features.CommissionsBar.Reservations")
 
 local CommissionsBar = {}
 
-local WINDOW_CLASS = "/Game/AGCMC/UIMisc/WBPs/WBP_GCMCWindow.WBP_GCMCWindow_C"
-local BUTTON_CLASS = "/Game/AGCMC/UIMisc/WBPs/WBP_GCMCButton.WBP_GCMCButton_C"
-local TEXT_CLASS = "/Game/AGCMC/UIMisc/TextStyles/WBP_GCMCText.WBP_GCMCText_C"
 local CARD_CLASS = "/Game/AGCMC/Narrative/Request/WBP_QuestDetail.WBP_QuestDetail_C"
 local GAME_ROW_CLASS = "/Game/AGCMC/Quest/WBP_QuestUnit.WBP_QuestUnit_C" -- a row in the game's own list
 local CUTTING_OPTIONS_CLASS = "/Game/AGCMC/OreAndGem/FacetTable/WBP_Facet_SelectMethod.WBP_Facet_SelectMethod_C"
@@ -73,13 +71,13 @@ local TICK = TEXTURES .. "T_Mark_Tick"
 local CROSS = TEXTURES .. "T_Mark_Cross"
 local ROW_PICTURE = TEXTURES .. "T_GFWindow_CenterGradient"
 local LINE_PICTURE = TEXTURES .. "T_GFWindow_Line"
-local TITLE_STYLE = "/Game/AGCMC/UIMisc/TextStyles/TS_Text_L"
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
 local SAVE_FILE = modFolder .. "/commissions_bar.lua"
 
 local Text = Localization.Text
+local IsReal = Pieces.IsReal
 
 -- What each type of commission is called, by the game's number for it.
 local TYPE_NAMES = {
@@ -159,11 +157,6 @@ local HALF = { R = 1.0, G = 1.0, B = 1.0, A = 0.5 } -- what the game uses for it
 local CLEAR = { R = 0.0, G = 0.0, B = 0.0, A = 0.0 }
 local DARK = { R = 0.0, G = 0.0, B = 0.0, A = 0.75 }
 
--- The game's numbers for these.
-local FILL, LEFT, MIDDLE, RIGHT, TOP, BOTTOM = 0, 1, 2, 3, 1, 3
-local HIDDEN, CLICK_THROUGH = 1, 3 -- hidden things don't take up any space
-local ONLY_INSIDE = 4 -- clicks go through it, but not through what's inside it
-
 -- Sitting down and clicking are both still happening when we hear about them, so let them finish.
 local FRAMES_TO_WAIT = 2
 
@@ -197,102 +190,12 @@ local hooked = {}
 local isActive = function() return false end -- whether this is switched on, set when the feature starts
 local note = function() end -- writes to the log, set when the feature starts
 
-local function IsReal(object)
-    return object ~= nil and object:IsValid()
-end
-
--- The game may not have loaded this yet, so load it if it's missing.
-local function Load(path)
-    local fullPath = path .. "." .. path:match("[^/]+$")
-    local object = StaticFindObject(fullPath)
-    if not IsReal(object) then
-        LoadAsset(path)
-        object = StaticFindObject(fullPath)
-    end
-    if not IsReal(object) then error(path .. " wasn't found") end
-    return object
-end
-
--- Making pieces ----------------------------------------------------------------
-
--- Makes another of one of the game's own pieces.
-local function Make(classPath, controller)
-    local class = StaticFindObject(classPath)
-    if not IsReal(class) then
-        LoadAsset(classPath:match("^[^.]+"))
-        class = StaticFindObject(classPath)
-    end
-    if not IsReal(class) then error(classPath .. " wasn't found") end
-    local library = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary")
-    local piece = library:Create(controller, class, controller)
-    if not IsReal(piece) then error("the game didn't make a new " .. classPath) end
-    return piece
-end
-
--- Makes one of the engine's plain pieces, such as a box to put things in.
--- It belongs to the bar unless another owner is given.
-local function MakePlain(classPath, owner)
-    local piece = StaticConstructObject(StaticFindObject(classPath), (owner or bar).WidgetTree)
-    if not IsReal(piece) then error("the engine didn't make a " .. classPath) end
-    return piece
-end
-
-local function InBox(content, width, height)
-    local box = MakePlain("/Script/UMG.SizeBox")
-    if width then box:SetWidthOverride(width) end
-    if height then box:SetHeightOverride(height) end
-    box:SetContent(content)
-    return box
-end
-
-local function MakePicture(texture, colour, owner)
-    local picture = MakePlain("/Script/UMG.Image", owner)
-    picture:SetBrushFromTexture(texture, false)
-    picture:SetColorAndOpacity(colour)
-    picture:SetVisibility(CLICK_THROUGH)
-    return picture
-end
-
--- A plain box of one colour.
-local function MakeBlock(colour)
-    local block = MakePlain("/Script/UMG.Image")
-    block:SetColorAndOpacity(colour)
-    block:SetVisibility(CLICK_THROUGH)
-    return block
-end
-
-local function MakeText(controller, words, style)
-    local text = Make(TEXT_CLASS, controller)
-    if style then text.TextStyle = Load(style) end
-    text.Text = FText(words)
-    text:SetVisibility(CLICK_THROUGH)
-    return text
-end
-
 -- With no icon it's a see-through button, for making a whole row clickable.
 local function MakeButton(controller, icon, click)
-    local button = Make(BUTTON_CLASS, controller)
-    button.Text = FText("")
-    button.TextWithButton = false
-    button.EnableIcon = icon ~= nil
+    local button = Pieces.Button(controller, nil, icon)
     button.EnableFrame = icon ~= nil
-    if icon then button.Texture = Load(icon) end
     if click then clicks[button:GetAddress()] = click end
     return button
-end
-
-local function Layer(overlay, content, across, down, edge, below)
-    local slot = overlay:AddChildToOverlay(content)
-    slot:SetHorizontalAlignment(across)
-    slot:SetVerticalAlignment(down)
-    slot:SetPadding({ Left = edge or 0, Top = 0, Right = edge or 0, Bottom = below or 0 })
-end
-
-local function NextInLine(line, content, gap)
-    local slot = line:AddChildToHorizontalBox(content)
-    slot:SetVerticalAlignment(MIDDLE)
-    slot:SetPadding({ Left = gap, Top = 0, Right = 0, Bottom = 0 })
-    return slot
 end
 
 -- Commissions ------------------------------------------------------------------
@@ -337,7 +240,7 @@ local function MineralWanted(controller, quest)
         end
     end)
     if not place then return "" end
-    local card = Make(CARD_CLASS, controller) -- only for reading, never shown
+    local card = Pieces.Make(CARD_CLASS, controller) -- only for reading, never shown
     card:Update(quest, CARD_VIEW)
     local line = card.VerticalBox_Conditions:GetChildAt(place)
     return IsReal(line) and line.Num:ToString():gsub("、", Text("Commissions.Between")) or ""
@@ -374,7 +277,7 @@ end
 local function MineralNumber(shape)
     local number = shape.MineralMaterial.MaterialIndex
     if number > 0 then return number end
-    local row = Load(MINERAL_TABLE):FindRow(shape.MineralRowName:ToString())
+    local row = Pieces.Load(MINERAL_TABLE):FindRow(shape.MineralRowName:ToString())
     return row and row.MaterialIndex or 0
 end
 
@@ -454,16 +357,16 @@ local function AddOreMarks(card, quest)
     for i = 1, list:GetChildrenCount() do rows[i] = list:GetChildAt(i - 1) end
     list:ClearChildren()
     for i, row in ipairs(rows) do
-        local line = MakePlain("/Script/UMG.HorizontalBox")
+        local line = Pieces.Plain("HorizontalBox", bar)
         list:AddChildToVerticalBox(line)
-        NextInLine(line, row, 0):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the line
-        local mark = MakePicture(Load(TICK), TICK_GREEN)
+        Pieces.NextInLine(line, row, 0):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the line
+        local mark = Pieces.Picture(bar, TICK, TICK_GREEN)
         mark:SetDesiredSizeOverride({ X = CONDITION_MARK_SIZE, Y = CONDITION_MARK_SIZE })
         mark:SetRenderOpacity(0)
-        local space = InBox(mark, MARK_SPACE)
-        mark.Slot:SetHorizontalAlignment(MIDDLE)
-        mark.Slot:SetVerticalAlignment(MIDDLE)
-        NextInLine(line, space, 0)
+        local space = Pieces.InBox(bar, mark, MARK_SPACE)
+        mark.Slot:SetHorizontalAlignment(Pieces.MIDDLE)
+        mark.Slot:SetVerticalAlignment(Pieces.MIDDLE)
+        Pieces.NextInLine(line, space, 0)
         table.insert(oreMarks, { Id = IdOf(quest), Condition = i, Mark = mark })
     end
 end
@@ -537,7 +440,7 @@ local function ShowOreMarks(facts)
     for _, line in ipairs(oreMarks) do
         local quest = facts and quests[line.Id]
         if line.RowTick then
-            line.RowTick:SetVisibility(quest and OreFits(quest, facts) and CLICK_THROUGH or HIDDEN)
+            line.RowTick:SetVisibility(quest and OreFits(quest, facts) and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
         else
             local answer
             if quest then
@@ -547,7 +450,7 @@ local function ShowOreMarks(facts)
             end
             if answer then
                 local fits = answer == CommissionChecks.Yes
-                line.Mark:SetBrushFromTexture(Load(fits and TICK or CROSS), false)
+                line.Mark:SetBrushFromTexture(Pieces.Load(fits and TICK or CROSS), false)
                 line.Mark:SetColorAndOpacity(fits and TICK_GREEN or CROSS_RED)
             end
             line.Mark:SetRenderOpacity(answer and 1 or 0)
@@ -565,9 +468,9 @@ local function EverythingFits(controller, quest, preview)
     end
     local conditions = 0
     quest.CustomerRequest.Conditions:ForEach(function() conditions = conditions + 1 end)
-    local card = Make(CARD_CLASS, controller) -- only for reading, never shown
+    local card = Pieces.Make(CARD_CLASS, controller) -- only for reading, never shown
     FillCard(card, quest, preview)
-    return conditions > 0 and CountTicks(card.VerticalBox_Conditions, Load(TICK)) >= conditions
+    return conditions > 0 and CountTicks(card.VerticalBox_Conditions, Pieces.Load(TICK)) >= conditions
 end
 
 -- Reserving --------------------------------------------------------------------
@@ -601,7 +504,7 @@ end
 -- The game's own row already works out the name, the picture for the type and the colour. So fill
 -- one in, read those from it, and never show it.
 local function Describe(controller, quest)
-    local row = Make(GAME_ROW_CLASS, controller)
+    local row = Pieces.Make(GAME_ROW_CLASS, controller)
     row:Init(quest)
     local name = ShortName(controller, quest, row.Text_Name.Text:ToString())
     local colour = row.RequestTypeGlow.ColorAndOpacity
@@ -624,7 +527,7 @@ end
 local function ListShown() return listOpen and not minimized end
 
 local function AddHeader(column, controller, held)
-    local header = MakePlain("/Script/UMG.Overlay")
+    local header = Pieces.Plain("Overlay", bar)
     local arrow = MakeButton(controller, ARROW_ICON, Changed(function()
         if openId and listOpen then openId = nil else listOpen = not listOpen end
         CommissionOrder.HideChoices()
@@ -632,97 +535,99 @@ local function AddHeader(column, controller, held)
     arrow.Icon:SetRenderTransformAngle(listOpen and 0 or 180)
     dragButton = MakeButton(controller, nil) -- see-through, behind everything else on the header
 
-    local minus = MakePlain("/Script/UMG.Overlay")
+    local minus = Pieces.Plain("Overlay", bar)
     local minusButton = MakeButton(controller, nil, Changed(function() minimized = true end))
     minusButton.EnableFrame = true
-    Layer(minus, minusButton, FILL, FILL)
-    Layer(minus, InBox(MakeBlock(CREAM), MINUS_WIDTH, MINUS_HEIGHT), MIDDLE, MIDDLE)
+    Pieces.Layer(minus, minusButton, Pieces.FILL, Pieces.FILL)
+    local dash = Pieces.InBox(bar, Pieces.Block(bar, CREAM), MINUS_WIDTH, MINUS_HEIGHT)
+    Pieces.Layer(minus, dash, Pieces.MIDDLE, Pieces.MIDDLE)
 
-    local buttons = MakePlain("/Script/UMG.HorizontalBox")
-    NextInLine(buttons, InBox(arrow, BUTTON_SIZE, BUTTON_SIZE), 0)
-    NextInLine(buttons, InBox(minus, BUTTON_SIZE, BUTTON_SIZE), 6)
+    local buttons = Pieces.Plain("HorizontalBox", bar)
+    Pieces.NextInLine(buttons, Pieces.InBox(bar, arrow, BUTTON_SIZE, BUTTON_SIZE), 0)
+    Pieces.NextInLine(buttons, Pieces.InBox(bar, minus, BUTTON_SIZE, BUTTON_SIZE), 6)
 
-    local title = MakeText(controller, Text("Commissions.Title", { held = held, max = MostHeld() }), TITLE_STYLE)
-    Layer(header, dragButton, FILL, FILL)
-    Layer(header, title, MIDDLE, MIDDLE, 0, TITLE_LIFT)
-    Layer(header, buttons, RIGHT, MIDDLE, 10)
+    local title = Pieces.Text(controller, Text("Commissions.Title", { held = held, max = MostHeld() }), "L")
+    Pieces.Layer(header, dragButton, Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(header, title, Pieces.MIDDLE, Pieces.MIDDLE, { Bottom = TITLE_LIFT })
+    Pieces.Layer(header, buttons, Pieces.RIGHT, Pieces.MIDDLE, { Right = 10 })
     if listOpen then
         sortButton = MakeButton(controller, TEXTURES .. CommissionOrder.Icon(),
             Changed(CommissionOrder.ToggleChoices))
         sortButton.TooltipTextGCMC = FText(CommissionOrder.Tooltip())
-        local way = MakePicture(Load(SORT_ICON .. (CommissionOrder.IsDescending() and "Down" or "Up")), CREAM)
-        local pair = MakePlain("/Script/UMG.HorizontalBox")
-        NextInLine(pair, InBox(sortButton, BUTTON_SIZE, BUTTON_SIZE), 0)
-        NextInLine(pair, InBox(way, SORT_SIZE, SORT_SIZE), 6)
-        Layer(header, pair, LEFT, MIDDLE, 10)
+        local way = Pieces.Picture(bar, SORT_ICON .. (CommissionOrder.IsDescending() and "Down" or "Up"), CREAM)
+        local pair = Pieces.Plain("HorizontalBox", bar)
+        Pieces.NextInLine(pair, Pieces.InBox(bar, sortButton, BUTTON_SIZE, BUTTON_SIZE), 0)
+        Pieces.NextInLine(pair, Pieces.InBox(bar, way, SORT_SIZE, SORT_SIZE), 6)
+        Pieces.Layer(header, pair, Pieces.LEFT, Pieces.MIDDLE, { Left = 10 })
     end
-    column:AddChildToVerticalBox(InBox(header, nil, HEADER_HEIGHT))
+    column:AddChildToVerticalBox(Pieces.InBox(bar, header, nil, HEADER_HEIGHT))
     if not (listOpen and CommissionOrder.IsChoosing()) then return end
 
     -- The orders to pick from, in a row under the header. The rest are faded, like the game's Auto-Sort.
-    local row = MakePlain("/Script/UMG.HorizontalBox")
+    local row = Pieces.Plain("HorizontalBox", bar)
     for i, choice in ipairs(CommissionOrder.Choices()) do
         local button = MakeButton(controller, TEXTURES .. choice.Icon, Changed(choice.Pick))
         button.TooltipTextGCMC = FText(choice.Tooltip)
         if not choice.Picked then button:SetRenderOpacity(0.5) end
-        NextInLine(row, InBox(button, BUTTON_SIZE, BUTTON_SIZE), i > 1 and 6 or 0)
+        Pieces.NextInLine(row, Pieces.InBox(bar, button, BUTTON_SIZE, BUTTON_SIZE), i > 1 and 6 or 0)
     end
     local slot = column:AddChildToVerticalBox(row)
-    slot:SetHorizontalAlignment(LEFT)
+    slot:SetHorizontalAlignment(Pieces.LEFT)
     slot:SetPadding({ Left = 10, Top = 0, Right = 0, Bottom = 8 })
 end
 
 -- What the bar shrinks to. The game's text piece is only used as something to hold it.
 local function MakeSmallButton(controller)
     smallSize = TOGGLE_SIZES[isActive().ToggleSize] or TOGGLE_SIZES.Large
-    bar = Make(TEXT_CLASS, controller)
+    bar = Pieces.Make(Pieces.TEXT_CLASS, controller)
     dragButton = MakeButton(controller, RESERVED_ICON, function()
         if wasDragged then return end
         minimized = false
         rebuild()
     end)
-    local pieces = MakePlain("/Script/UMG.Overlay")
-    Layer(pieces, MakeBlock(DARK), FILL, FILL)
-    Layer(pieces, dragButton, FILL, FILL)
-    bar.WidgetTree.RootWidget = InBox(pieces, smallSize, smallSize)
-    bar:SetVisibility(ONLY_INSIDE)
+    local pieces = Pieces.Plain("Overlay", bar)
+    Pieces.Layer(pieces, Pieces.Block(bar, DARK), Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(pieces, dragButton, Pieces.FILL, Pieces.FILL)
+    bar.WidgetTree.RootWidget = Pieces.InBox(bar, pieces, smallSize, smallSize)
+    bar:SetVisibility(Pieces.ONLY_INSIDE)
 end
 
 local function AddRow(list, controller, commission, preview)
     local name, typeIcon, colour = Describe(controller, commission.Quest)
 
-    local text = MakePlain("/Script/GCMC.MarqueeScrollBox") -- long names scroll sideways, like the game's
+    local text = Pieces.Plain("/Script/GCMC.MarqueeScrollBox", bar) -- long names scroll sideways, like the game's
     text.ScrollSpeed, text.StartWaitTime, text.EndWaitTime = 25.0, 1.2, 1.2
     text.bEnableEdgeFade = false
-    text:SetVisibility(CLICK_THROUGH)
-    text:SetContent(MakeText(controller, name))
+    text:SetVisibility(Pieces.CLICK_THROUGH)
+    text:SetContent(Pieces.Text(controller, name))
 
-    local line = MakePlain("/Script/UMG.HorizontalBox")
-    line:SetVisibility(CLICK_THROUGH)
+    local line = Pieces.Plain("HorizontalBox", bar)
+    line:SetVisibility(Pieces.CLICK_THROUGH)
     local typeColour = IsReserved(commission.Id) and GOLD or DIM
-    NextInLine(line, InBox(MakePicture(typeIcon, typeColour), TYPE_SIZE, TYPE_SIZE), 0)
-    NextInLine(line, InBox(MakePicture(Load(TIME_ICON), TimeColour(commission.Quest)), TIME_SIZE, TIME_SIZE), 8)
-    NextInLine(line, text, 10):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the row
+    Pieces.NextInLine(line, Pieces.InBox(bar, Pieces.Picture(bar, typeIcon, typeColour), TYPE_SIZE, TYPE_SIZE), 0)
+    local time = Pieces.Picture(bar, TIME_ICON, TimeColour(commission.Quest))
+    Pieces.NextInLine(line, Pieces.InBox(bar, time, TIME_SIZE, TIME_SIZE), 8)
+    Pieces.NextInLine(line, text, 10):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the row
     local forOre = barPlace == ORE_BOX and commission.Quest.CustomerRequest.RequestType == ORE
     if forOre or EverythingFits(controller, commission.Quest, preview) then
-        local tick = InBox(MakePicture(Load(TICK), WHITE), TICK_SIZE, TICK_SIZE)
-        NextInLine(line, tick, 8)
+        local tick = Pieces.InBox(bar, Pieces.Picture(bar, TICK, WHITE), TICK_SIZE, TICK_SIZE)
+        Pieces.NextInLine(line, tick, 8)
         if forOre then
-            tick:SetVisibility(HIDDEN)
+            tick:SetVisibility(Pieces.HIDDEN)
             table.insert(oreMarks, { Id = commission.Id, RowTick = tick })
         end
     end
 
-    local row = MakePlain("/Script/UMG.Overlay")
-    local background = MakePicture(Load(ROW_PICTURE), colour)
+    local row = Pieces.Plain("Overlay", bar)
+    local background = Pieces.Picture(bar, ROW_PICTURE, colour)
     background:SetRenderOpacity(ROW_OPACITY)
-    Layer(row, background, FILL, FILL)
-    Layer(row, MakeButton(controller, nil, Changed(function()
+    Pieces.Layer(row, background, Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(row, MakeButton(controller, nil, Changed(function()
         openId = openId ~= commission.Id and commission.Id or nil
-    end)), FILL, FILL)
-    Layer(row, line, FILL, FILL, 14)
+    end)), Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(row, line, Pieces.FILL, Pieces.FILL, { Left = 14, Right = 14 })
 
-    list:AddChild(InBox(row, nil, ROW_HEIGHT))
+    list:AddChild(Pieces.InBox(bar, row, nil, ROW_HEIGHT))
 end
 
 -- "Conditions" and "Rewards" have a black box behind them, to hide the line running through the
@@ -730,18 +635,18 @@ end
 local function ClearSubtitle(subtitle)
     local box = subtitle.WBP_GCMCText:GetParent()
     box:SetBrushColor(CLEAR)
-    subtitle.WBP_GCMCLine:GetParent():SetVisibility(HIDDEN)
+    subtitle.WBP_GCMCLine:GetParent():SetVisibility(Pieces.HIDDEN)
 
     local word = box:GetParent()
     local line = word:GetParent()
-    NextInLine(line, InBox(MakePicture(Load(LINE_PICTURE), HALF), SUBTITLE_LINE, 2), 0)
-    NextInLine(line, word, 4) -- adding it again moves it after the first line
-    NextInLine(line, InBox(MakePicture(Load(LINE_PICTURE), HALF), SUBTITLE_LINE, 2), 4)
+    Pieces.NextInLine(line, Pieces.InBox(bar, Pieces.Picture(bar, LINE_PICTURE, HALF), SUBTITLE_LINE, 2), 0)
+    Pieces.NextInLine(line, word, 4) -- adding it again moves it after the first line
+    Pieces.NextInLine(line, Pieces.InBox(bar, Pieces.Picture(bar, LINE_PICTURE, HALF), SUBTITLE_LINE, 2), 4)
 end
 
 -- The game's own card, without the parts the bar already has.
 local function AddCard(list, controller, commission, preview)
-    local card = Make(CARD_CLASS, controller)
+    local card = Pieces.Make(CARD_CLASS, controller)
     list:AddChild(card)
     FillCard(card, commission.Quest, preview)
     card:HideButtons(true) -- so Deliver and Abandon can't be clicked from here
@@ -757,25 +662,25 @@ local function AddCard(list, controller, commission, preview)
     local window = card.WBP_GCMCWindow
     window["Border Brush Color"] = CLEAR
     local inside = window.Border_44:GetContent()
-    for _, edge in ipairs({ TOP, BOTTOM }) do
-        local slot = inside:AddChildToOverlay(InBox(MakePicture(Load(LINE_PICTURE), WHITE), nil, 2))
-        slot:SetHorizontalAlignment(FILL)
+    for _, edge in ipairs({ Pieces.UP, Pieces.DOWN }) do
+        local slot = inside:AddChildToOverlay(Pieces.InBox(bar, Pieces.Picture(bar, LINE_PICTURE, WHITE), nil, 2))
+        slot:SetHorizontalAlignment(Pieces.FILL)
         slot:SetVerticalAlignment(edge)
         slot:SetPadding({ Left = 0, Top = 8, Right = 0, Bottom = 1 })
     end
     local diamond = inside:AddChildToOverlay(window.Image_Rec)
-    diamond:SetHorizontalAlignment(MIDDLE)
-    diamond:SetVerticalAlignment(TOP)
+    diamond:SetHorizontalAlignment(Pieces.MIDDLE)
+    diamond:SetVerticalAlignment(Pieces.UP)
     card.Border_Request:SetBrushColor(CLEAR)
     card.Border_170:SetBrushColor(CLIENT_GREEN)
-    window.BackgroundBlur_37:SetVisibility(HIDDEN)
+    window.BackgroundBlur_37:SetVisibility(Pieces.HIDDEN)
 
     -- The row above already has the name, so only keep the client.
     local client = card.Text_IntEnt:GetParent()
     local title = client:GetParent()
     for i = 0, title:GetChildrenCount() - 1 do
         local child = title:GetChildAt(i)
-        if child:GetAddress() ~= client:GetAddress() then child:SetVisibility(HIDDEN) end
+        if child:GetAddress() ~= client:GetAddress() then child:SetVisibility(Pieces.HIDDEN) end
     end
 
     ClearSubtitle(card.WBP_RequestSubtitle_1) -- Rewards
@@ -783,9 +688,9 @@ local function AddCard(list, controller, commission, preview)
 
     -- The line above the buttons, and two labels only client offers use. They're blank here, but
     -- still take up space.
-    card.WBP_GCMCLine_197:SetVisibility(HIDDEN)
-    card.Text_OfferState_0:SetVisibility(HIDDEN)
-    card.Deco_HasDeliverable_0:GetParent():SetVisibility(HIDDEN)
+    card.WBP_GCMCLine_197:SetVisibility(Pieces.HIDDEN)
+    card.Text_OfferState_0:SetVisibility(Pieces.HIDDEN)
+    card.Deco_HasDeliverable_0:GetParent():SetVisibility(Pieces.HIDDEN)
 
     -- The frame around the text, with the same gap under it as at its sides.
     local frame = card.WBP_GCMCScrollBox_126:GetParent():GetParent()
@@ -817,7 +722,7 @@ local function RemoveBar(fadeOut)
         old:RemoveFromParent()
         return
     end
-    old:SetVisibility(CLICK_THROUGH) -- it's on its way out, so it shouldn't catch clicks
+    old:SetVisibility(Pieces.CLICK_THROUGH) -- it's on its way out, so it shouldn't catch clicks
     Fade(old, 0, function() old:RemoveFromParent() end)
 end
 
@@ -875,9 +780,9 @@ end
 
 -- The bar itself, with everything on it.
 local function FillBar(context, controller, place)
-    bar = Make(WINDOW_CLASS, controller)
+    bar = Pieces.Make(Pieces.WINDOW_CLASS, controller)
     local _, screenHeight = ScreenSize(controller)
-    local column = MakePlain("/Script/UMG.VerticalBox")
+    local column = Pieces.Plain("VerticalBox", bar)
     local commissions, held = GetCommissions()
     local worked, preview = pcall(GetPreview)
     if not worked then
@@ -888,20 +793,20 @@ local function FillBar(context, controller, place)
     AddHeader(column, controller, held)
 
     if listOpen then
-        local list = MakePlain("/Script/UMG.ScrollBox") -- only scrolls if it doesn't fit on the screen
+        local list = Pieces.Plain("ScrollBox", bar) -- only scrolls if it doesn't fit on the screen
         CommissionOrder.Sort(commissions, function(quest) return MineralWanted(controller, quest) end)
         for _, commission in ipairs(commissions) do
             AddRow(list, controller, commission, preview)
             if commission.Id == openId then AddCard(list, controller, commission, preview) end
         end
-        local box = InBox(list)
+        local box = Pieces.InBox(bar, list)
         box:SetMaxDesiredHeight(screenHeight - HEADER_HEIGHT - 40)
         column:AddChildToVerticalBox(box)
     end
 
     if place == ORE_BOX then ShowOreMarks(preview and preview.Ore) end
 
-    bar.NamedSlot:SetContent(InBox(column, WIDTH))
+    bar.NamedSlot:SetContent(Pieces.InBox(bar, column, WIDTH))
 end
 
 -- Makes the bar again from scratch, so it always matches what you have and what's open.
@@ -981,10 +886,10 @@ local function UpdateOreButton()
 
     local commissionId, oreId = openId, IdText(ore.Guid)
     local discard = info.Button_Discard:GetParent() -- so ours is the same size
-    local button = Make(BUTTON_CLASS, bar:GetOwningPlayer())
+    local button = Pieces.Make(Pieces.BUTTON_CLASS, bar:GetOwningPlayer())
     button.Text = FText(Text(isKept and "Commissions.Unreserve" or "Commissions.Reserve"))
     button.EnableIcon = false
-    local box = MakePlain("/Script/UMG.SizeBox", info)
+    local box = Pieces.Plain("SizeBox", info)
     box:SetWidthOverride(discard.WidthOverride)
     box:SetHeightOverride(discard.HeightOverride)
     box:SetContent(button)
@@ -998,7 +903,7 @@ local function UpdateOreButton()
         if #after > 0 or child:GetAddress() == discard:GetAddress() then table.insert(after, child) end
     end
     table.insert(after, 1, box)
-    for _, child in ipairs(after) do buttons:AddChildToVerticalBox(child):SetHorizontalAlignment(MIDDLE) end
+    for _, child in ipairs(after) do buttons:AddChildToVerticalBox(child):SetHorizontalAlignment(Pieces.MIDDLE) end
     oreButton = {
         For = wanted,
         Box = box,
@@ -1018,9 +923,9 @@ end
 
 -- A picture by itself on the screen. The game's text piece is only used as something to hold it.
 local function MakeFloatingPicture(controller, texture, colour, size)
-    local holder = Make(TEXT_CLASS, controller)
-    holder.WidgetTree.RootWidget = MakePicture(texture, colour, holder)
-    holder:SetVisibility(CLICK_THROUGH)
+    local holder = Pieces.Make(Pieces.TEXT_CLASS, controller)
+    holder.WidgetTree.RootWidget = Pieces.Picture(holder, texture, colour)
+    holder:SetVisibility(Pieces.CLICK_THROUGH)
     holder:SetRenderOpacity(0) -- until it's in the right place
     holder:AddToViewport(UNDER_MENUS)
     holder:SetDesiredSizeInViewport({ X = size, Y = size })
@@ -1083,7 +988,7 @@ local function UpdateOreScrolls()
     for _, ore in ipairs(FindAllOf("BP_VoxelWorldCtl_C") or {}) do
         local colour = IsReal(ore) and not ore.AsGood and colours[IdText(ore.Guid)]
         if colour then
-            local holder = MakeFloatingPicture(controller, Load(RESERVED_ICON), colour, ORE_MARK_SIZE)
+            local holder = MakeFloatingPicture(controller, RESERVED_ICON, colour, ORE_MARK_SIZE)
             table.insert(scrolls, { Holder = holder, Ore = ore })
             oreScrolls = scrolls -- so they're removed even if a later one goes wrong
         end
@@ -1123,19 +1028,19 @@ local function PutScroll(pieces, owner, gamePieces, colour, size, overhang)
     local count = pieces:GetChildrenCount()
     local mark = count > gamePieces and pieces:GetChildAt(count - 1) or nil
     if not colour then
-        if mark then mark:SetVisibility(HIDDEN) end
+        if mark then mark:SetVisibility(Pieces.HIDDEN) end
         return
     end
     if not mark then
-        mark = MakePicture(Load(RESERVED_ICON), colour, owner)
+        mark = Pieces.Picture(owner, RESERVED_ICON, colour)
         mark:SetDesiredSizeOverride({ X = size, Y = size })
         local slot = pieces:AddChildToOverlay(mark)
-        slot:SetHorizontalAlignment(LEFT)
-        slot:SetVerticalAlignment(TOP)
+        slot:SetHorizontalAlignment(Pieces.LEFT)
+        slot:SetVerticalAlignment(Pieces.UP)
         slot:SetPadding({ Left = -overhang, Top = -overhang, Right = 0, Bottom = 0 })
     end
     mark:SetColorAndOpacity(colour)
-    mark:SetVisibility(CLICK_THROUGH)
+    mark:SetVisibility(Pieces.CLICK_THROUGH)
 end
 
 -- On a gem in the Gem Case, or in the menu for picking what to deliver.
@@ -1445,8 +1350,8 @@ function CommissionsBar.Start(context)
         Attempt("Following the game's menus", function()
             Follow(QUESTS_CLASS, "SaveGame", OnGameSaved)
             Follow(QUESTS_CLASS, "LoadGame", OnGameLoaded)
-            Follow(BUTTON_CLASS, CLICK_FUNCTION, OnClick)
-            Follow(BUTTON_CLASS, PRESS_FUNCTION, OnPress)
+            Follow(Pieces.BUTTON_CLASS, CLICK_FUNCTION, OnClick)
+            Follow(Pieces.BUTTON_CLASS, PRESS_FUNCTION, OnPress)
             Follow(CUTTING_OPTIONS_CLASS, "Construct", OnCuttingOptionsOpened)
             Follow(CUTTING_OPTIONS_CLASS, "CustomDestroy", OnCuttingOptionsClosed)
             Follow(CUTTING_OPTIONS_CLASS, "Update", OnPreviewChanged)
