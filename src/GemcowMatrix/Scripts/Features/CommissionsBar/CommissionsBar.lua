@@ -43,13 +43,12 @@ local CommissionOrder = require("Features.CommissionsBar.CommissionOrder")
 local Localization = require("Framework.Localization")
 local Pieces = require("Framework.Pieces")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
+local Commissions = require("Features.CommissionsBar.Commissions")
 local Reservations = require("Features.CommissionsBar.Reservations")
 local Scrolls = require("Features.CommissionsBar.Scrolls")
 
 local CommissionsBar = {}
 
-local CARD_CLASS = "/Game/AGCMC/Narrative/Request/WBP_QuestDetail.WBP_QuestDetail_C"
-local GAME_ROW_CLASS = "/Game/AGCMC/Quest/WBP_QuestUnit.WBP_QuestUnit_C" -- a row in the game's own list
 local CUTTING_OPTIONS_CLASS = "/Game/AGCMC/OreAndGem/FacetTable/WBP_Facet_SelectMethod.WBP_Facet_SelectMethod_C"
 local ITEM_PAGE_CLASS = "/Game/AGCMC/CharacterAndItem/Pages/WBP_CharacterPage_Inventory.WBP_CharacterPage_Inventory_C"
 local GAME_LIBRARY = "/Game/AGCMC/Misc/FunctionLibraryGCMC.Default__FunctionLibraryGCMC_C"
@@ -79,23 +78,6 @@ local SAVE_FILE = modFolder .. "/commissions_bar.lua"
 local Text = Localization.Text
 local IsReal = Pieces.IsReal
 
--- What each type of commission is called, by the game's number for it.
-local TYPE_NAMES = {
-    [0] = "Commissions.Ore",
-    [1] = "Commissions.Gem",
-    [2] = "Commissions.Jewellery",
-    [3] = "Commissions.Relic",
-}
-
--- The game's numbers for the conditions that say which mineral a commission wants.
-local MINERAL_CONDITIONS = {
-    [1] = true,  -- this mineral, for ore
-    [10] = true, -- this mineral, for gems
-    [17] = true, -- this mineral, for the main stone in jewellery
-    [20] = true, -- any of these minerals
-    [27] = true, -- this type of mineral, like Crystal
-}
-
 -- The game's own names in an item. The long endings belong to the game and could change with an update.
 local ITEM_ID = "GUID_44_CF0465C64EEA089B43C7A499DA43F817"
 local ITEM_LIST = "ItemDatas_3_28F8F1D544E3D5116DBFFAA42FE6A953"
@@ -115,10 +97,7 @@ local GEM_CASE, CHOOSE_CUT = 7, 8
 local DELIVERING_ORE = 2 -- the game's number for the ore box while you pick an ore to deliver
 local DELIVER = 13 -- the menu for picking what to deliver, which has no bar
 
-local CARD_VIEW = 4 -- the game's number for how the card looks on the Deeds page
 local FACETED_GEMS = 3 -- the game's number for this kind of item
-local ORE, GEM = 0, 1 -- the game's numbers for commissions that want an ore or a cut gem
-local DAILY = 1 -- the game's number for a normal commission; story ones have another
 
 local WIDTH = 460 -- so the title fits between the buttons, even at 10/10
 local HEADER_HEIGHT, ROW_HEIGHT = 56, 36
@@ -135,16 +114,13 @@ local MOST_CARD_HEIGHT = 700
 
 local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
 local CREAM = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 } -- the same as the text
-local YELLOW = { R = 1.0, G = 0.6, B = 0.05, A = 1.0 }
-local RED = { R = 1.0, G = 0.05, B = 0.15, A = 1.0 }
-local GREEN = { R = 0.036, G = 0.26, B = 0.108, A = 1.0 } -- the game's green, if a row doesn't have a colour
 local TICK_GREEN = { R = 0.25, G = 0.9, B = 0.32, A = 1.0 } -- these two are the game's own
 local CROSS_RED = { R = 0.95, G = 0.32, B = 0.28, A = 1.0 }
 local DIM = { R = 1.0, G = 1.0, B = 1.0, A = 0.35 } -- nothing reserved for this one yet
 
 -- The game's windows are a little see-through. These keep ours the same, since things stack up.
 local ROW_OPACITY = 0.7 -- what the game uses for its own rows
-local CLIENT_GREEN = { R = GREEN.R, G = GREEN.G, B = GREEN.B, A = ROW_OPACITY }
+local CLIENT_GREEN = { R = Commissions.GREEN.R, G = Commissions.GREEN.G, B = Commissions.GREEN.B, A = ROW_OPACITY }
 local HALF = { R = 1.0, G = 1.0, B = 1.0, A = 0.5 } -- what the game uses for its divider lines
 local CLEAR = { R = 0.0, G = 0.0, B = 0.0, A = 0.0 }
 local DARK = { R = 0.0, G = 0.0, B = 0.0, A = 0.75 }
@@ -187,66 +163,6 @@ local function MakeButton(controller, icon, click)
     button.EnableFrame = icon ~= nil
     if click then clicks[button:GetAddress()] = click end
     return button
-end
-
--- Commissions ------------------------------------------------------------------
-
--- Every commission has its own ID. Story quests don't, so they're left out.
-local function IdOf(quest)
-    local id = quest.CustomerRequest.RequestGUID
-    if id.A == 0 and id.B == 0 and id.C == 0 and id.D == 0 then return nil end
-    return id.A .. "," .. id.B .. "," .. id.C .. "," .. id.D
-end
-
-local function GetCommissions()
-    local list, held = {}, 0
-    FindFirstOf("BP_QuestSubsystem_C").Quests:ForEach(function(_, entry)
-        local quest = entry:get()
-        local id = IdOf(quest)
-        if not id then return end
-        table.insert(list, { Id = id, Quest = quest })
-        if quest.CustomerRequest.Origin == DAILY then held = held + 1 end
-    end)
-    return list, held
-end
-
-local function MostHeld()
-    return math.floor(FindFirstOf("BP_CharacterSubsystem_C"):GetCurrentAttributeValue(FName("MaxRequest")) + 0.5)
-end
-
-local function TimeColour(quest)
-    local request = quest.CustomerRequest
-    if request.DeadlineDay < 0 then return WHITE end
-    local daysLeft = request.DeadlineDay - FindFirstOf("BP_TimeSubsystem_C"):GetCurrentTotalDays()
-    return daysLeft <= 0 and RED or daysLeft == 1 and YELLOW or WHITE
-end
-
--- Reads which minerals it wants from the game's own card, which lists the conditions in order.
-local function MineralWanted(controller, quest)
-    local place
-    quest.CustomerRequest.Conditions:ForEach(function(i, condition)
-        if MINERAL_CONDITIONS[condition:get().ConditionType] then
-            place = i - 1 -- the card counts from 0
-            return true
-        end
-    end)
-    if not place then return "" end
-    local card = Pieces.Make(CARD_CLASS, controller) -- only for reading, never shown
-    card:Update(quest, CARD_VIEW)
-    local line = card.VerticalBox_Conditions:GetChildAt(place)
-    return IsReal(line) and line.Num:ToString():gsub("、", Text("Commissions.Between")) or ""
-end
-
--- The game's names are long, like "Malachite Ore Commission", so this makes "Ore: Malachite" instead.
--- A story commission that doesn't ask for a mineral keeps the game's name, since that's what tells
--- it apart.
-local function ShortName(controller, quest, name)
-    local request = quest.CustomerRequest
-    local kind = TYPE_NAMES[request.RequestType]
-    local mineral = MineralWanted(controller, quest)
-    if not kind or mineral == "" and request.Origin ~= DAILY then return name end
-    if mineral == "" then return Text(kind) end
-    return Text("Commissions.Row", { type = Text(kind), mineral = mineral })
 end
 
 -- Ticks and crosses ------------------------------------------------------------
@@ -358,7 +274,7 @@ local function AddOreMarks(card, quest)
         mark.Slot:SetHorizontalAlignment(Pieces.MIDDLE)
         mark.Slot:SetVerticalAlignment(Pieces.MIDDLE)
         Pieces.NextInLine(line, space, 0)
-        table.insert(oreMarks, { Id = IdOf(quest), Condition = i, Mark = mark })
+        table.insert(oreMarks, { Id = Commissions.IdOf(quest), Condition = i, Mark = mark })
     end
 end
 
@@ -367,13 +283,13 @@ end
 local function FillCard(card, quest, preview)
     local quests = FindFirstOf("BP_QuestSubsystem_C")
     local kind = quest.CustomerRequest.RequestType
-    if not preview or preview.Ore or kind ~= GEM or quests.bProductionReference then
-        card:Update(quest, CARD_VIEW)
-        if kind == ORE and barPlace == ORE_BOX then AddOreMarks(card, quest) end
+    if not preview or preview.Ore or kind ~= Commissions.GEM or quests.bProductionReference then
+        card:Update(quest, Commissions.CARD_VIEW)
+        if kind == Commissions.ORE and barPlace == ORE_BOX then AddOreMarks(card, quest) end
         return
     end
     local wanted = quests.ProductionPreview
-    wanted.Type = GEM
+    wanted.Type = Commissions.GEM
     wanted.MineralIndex = preview.Mineral
     wanted.NetWeight = preview.Weight
     wanted.Quality = preview.Quality
@@ -382,7 +298,7 @@ local function FillCard(card, quest, preview)
     wanted.FacetShape = ReadDetail(preview.Cut.DefaultDetails, "FacetShape") or ""
 
     quests.bProductionReference = true
-    local ok, problem = pcall(function() card:Update(quest, CARD_VIEW) end)
+    local ok, problem = pcall(function() card:Update(quest, Commissions.CARD_VIEW) end)
     quests.bProductionReference = false
     if not ok then error(problem) end
 end
@@ -427,7 +343,7 @@ end
 -- bar doesn't have to be made again each time you point at something.
 local function ShowOreMarks(facts)
     local quests = {}
-    for _, commission in ipairs((GetCommissions())) do quests[commission.Id] = commission.Quest end
+    for _, commission in ipairs((Commissions.All())) do quests[commission.Id] = commission.Quest end
     for _, line in ipairs(oreMarks) do
         local quest = facts and quests[line.Id]
         if line.RowTick then
@@ -451,7 +367,7 @@ end
 
 -- True if the stone or gem meets every condition.
 local function EverythingFits(controller, quest, preview)
-    if not preview or preview.Ore or quest.CustomerRequest.RequestType ~= GEM then return false end
+    if not preview or preview.Ore or quest.CustomerRequest.RequestType ~= Commissions.GEM then return false end
     if preview.Item then -- it's finished, so the game can say
         local answer = {}
         FindFirstOf("BP_QuestSubsystem_C"):MatchItemAgainstRequest(preview.Item, quest.CustomerRequest, answer)
@@ -459,7 +375,7 @@ local function EverythingFits(controller, quest, preview)
     end
     local conditions = 0
     quest.CustomerRequest.Conditions:ForEach(function() conditions = conditions + 1 end)
-    local card = Pieces.Make(CARD_CLASS, controller) -- only for reading, never shown
+    local card = Pieces.Make(Commissions.CARD_CLASS, controller) -- only for reading, never shown
     FillCard(card, quest, preview)
     return conditions > 0 and CountTicks(card.VerticalBox_Conditions, Pieces.Load(TICK)) >= conditions
 end
@@ -488,19 +404,6 @@ end
 local function IsReserved(commissionId)
     local id = Reservations.Of(commissionId)
     return id ~= nil and (OwnsGem(id) or OwnsOre(id))
-end
-
--- Names and pictures -----------------------------------------------------------
-
--- The game's own row already works out the name, the picture for the type and the colour. So fill
--- one in, read those from it, and never show it.
-local function Describe(controller, quest)
-    local row = Pieces.Make(GAME_ROW_CLASS, controller)
-    row:Init(quest)
-    local name = ShortName(controller, quest, row.Text_Name.Text:ToString())
-    local colour = row.RequestTypeGlow.ColorAndOpacity
-    if colour.R > 0.9 and colour.G > 0.9 and colour.B > 0.9 then colour = GREEN end
-    return name, row.Image_Icon.Brush.ResourceObject, colour
 end
 
 -- The bar ----------------------------------------------------------------------
@@ -537,7 +440,7 @@ local function AddHeader(column, controller, held)
     Pieces.NextInLine(buttons, Pieces.InBox(bar, arrow, BUTTON_SIZE, BUTTON_SIZE), 0)
     Pieces.NextInLine(buttons, Pieces.InBox(bar, minus, BUTTON_SIZE, BUTTON_SIZE), 6)
 
-    local title = Pieces.Text(controller, Text("Commissions.Title", { held = held, max = MostHeld() }), "L")
+    local title = Pieces.Text(controller, Text("Commissions.Title", { held = held, max = Commissions.MostHeld() }), "L")
     Pieces.Layer(header, dragButton, Pieces.FILL, Pieces.FILL)
     Pieces.Layer(header, title, Pieces.MIDDLE, Pieces.MIDDLE, { Bottom = TITLE_LIFT })
     Pieces.Layer(header, buttons, Pieces.RIGHT, Pieces.MIDDLE, { Right = 10 })
@@ -584,7 +487,7 @@ local function MakeSmallButton(controller)
 end
 
 local function AddRow(list, controller, commission, preview)
-    local name, typeIcon, colour = Describe(controller, commission.Quest)
+    local name, typeIcon, colour = Commissions.Describe(controller, commission.Quest)
 
     local text = Pieces.Plain("/Script/GCMC.MarqueeScrollBox", bar) -- long names scroll sideways, like the game's
     text.ScrollSpeed, text.StartWaitTime, text.EndWaitTime = 25.0, 1.2, 1.2
@@ -596,10 +499,10 @@ local function AddRow(list, controller, commission, preview)
     line:SetVisibility(Pieces.CLICK_THROUGH)
     local typeColour = IsReserved(commission.Id) and Scrolls.GOLD or DIM
     Pieces.NextInLine(line, Pieces.InBox(bar, Pieces.Picture(bar, typeIcon, typeColour), TYPE_SIZE, TYPE_SIZE), 0)
-    local time = Pieces.Picture(bar, TIME_ICON, TimeColour(commission.Quest))
+    local time = Pieces.Picture(bar, TIME_ICON, Commissions.TimeColour(commission.Quest))
     Pieces.NextInLine(line, Pieces.InBox(bar, time, TIME_SIZE, TIME_SIZE), 8)
     Pieces.NextInLine(line, text, 10):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the row
-    local forOre = barPlace == ORE_BOX and commission.Quest.CustomerRequest.RequestType == ORE
+    local forOre = barPlace == ORE_BOX and commission.Quest.CustomerRequest.RequestType == Commissions.ORE
     if forOre or EverythingFits(controller, commission.Quest, preview) then
         local tick = Pieces.InBox(bar, Pieces.Picture(bar, TICK, WHITE), TICK_SIZE, TICK_SIZE)
         Pieces.NextInLine(line, tick, 8)
@@ -637,7 +540,7 @@ end
 
 -- The game's own card, without the parts the bar already has.
 local function AddCard(list, controller, commission, preview)
-    local card = Pieces.Make(CARD_CLASS, controller)
+    local card = Pieces.Make(Commissions.CARD_CLASS, controller)
     list:AddChild(card)
     FillCard(card, commission.Quest, preview)
     card:HideButtons(true) -- so Deliver and Abandon can't be clicked from here
@@ -771,7 +674,7 @@ local function FillBar(context, controller, place)
     bar = Pieces.Make(Pieces.WINDOW_CLASS, controller)
     local _, screenHeight = ScreenSize(controller)
     local column = Pieces.Plain("VerticalBox", bar)
-    local commissions, held = GetCommissions()
+    local commissions, held = Commissions.All()
     local worked, preview = pcall(GetPreview)
     if not worked then
         context.Log("Reading the gem or ore didn't work, so there are no ticks: " .. tostring(preview))
@@ -782,7 +685,7 @@ local function FillBar(context, controller, place)
 
     if listOpen then
         local list = Pieces.Plain("ScrollBox", bar) -- only scrolls if it doesn't fit on the screen
-        CommissionOrder.Sort(commissions, function(quest) return MineralWanted(controller, quest) end)
+        CommissionOrder.Sort(commissions, function(quest) return Commissions.MineralWanted(controller, quest) end)
         for _, commission in ipairs(commissions) do
             AddRow(list, controller, commission, preview)
             if commission.Id == openId then AddCard(list, controller, commission, preview) end
@@ -830,7 +733,7 @@ local function UpdateReserveButton()
 
     local page = gemCase.Page_Inventory
     local controller = page:GetOwningPlayer()
-    for _, commission in ipairs((GetCommissions())) do
+    for _, commission in ipairs((Commissions.All())) do
         if commission.Id == openId and EverythingFits(controller, commission.Quest, gem) then
             local isKept = Reservations.Of(openId) == gem.Name
             local made = {}
@@ -854,11 +757,11 @@ local function UpdateOreButton()
         local box = bar:GetOwningPlayer().Pawn
         ore, info = box.VoxelWorldCtlCLicked, box["WBP Storage Click Ore"]
         if not (IsReal(ore) and IsReal(info)) then ore = nil end
-        for _, commission in ipairs((GetCommissions())) do
+        for _, commission in ipairs((Commissions.All())) do
             if ore and commission.Id == openId then quest = commission.Quest end
         end
     end
-    if quest and quest.CustomerRequest.RequestType == ORE and IdText(ore.Guid) ~= "0,0,0,0" then
+    if quest and quest.CustomerRequest.RequestType == Commissions.ORE and IdText(ore.Guid) ~= "0,0,0,0" then
         isKept = Reservations.Of(openId) == IdText(ore.Guid)
         if not isKept and not OreFits(quest, CommissionChecks.Read(ore)) then quest = nil end
     else
@@ -904,7 +807,7 @@ end
 
 -- Which colour of scroll this gem gets, if any: gold for the commission you're looking at.
 local function MarkColour(gemId, currentId)
-    for _, commission in ipairs((GetCommissions())) do
+    for _, commission in ipairs((Commissions.All())) do
         if Reservations.Of(commission.Id) == gemId then
             return commission.Id == currentId and Scrolls.GOLD or Scrolls.SILVER
         end
@@ -918,10 +821,10 @@ local function UpdateOreScrolls()
     if not controller or CurrentPlace(controller) ~= ORE_BOX then return end
     local currentId = ListShown() and openId
     if IsDeliveringOre(controller) then
-        currentId = IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
+        currentId = Commissions.IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
     end
     local colours = {} -- by ore
-    for _, commission in ipairs((GetCommissions())) do
+    for _, commission in ipairs((Commissions.All())) do
         local id = Reservations.Of(commission.Id)
         if id then colours[id] = commission.Id == currentId and Scrolls.GOLD or Scrolls.SILVER end
     end
@@ -944,7 +847,7 @@ end
 local function UpdateDeliveryMark(row)
     local colour
     if isActive() then
-        local current = IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
+        local current = Commissions.IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
         colour = MarkColour(IdText(row.ItemData[ITEM_ID]), current)
     end
     Scrolls.OnGem(row, colour)
@@ -952,7 +855,7 @@ end
 
 -- On a commission in the game's own list, if something is kept for it.
 local function MarkInGameList(row, quest)
-    local id = isActive() and IdOf(quest)
+    local id = isActive() and Commissions.IdOf(quest)
     Scrolls.OnCommission(row, id and IsReserved(id) and Scrolls.GOLD or nil)
 end
 
@@ -1244,8 +1147,9 @@ function CommissionsBar.Start(context)
             Follow(ITEM_PAGE_CLASS, "ItemLine_Click", OnPreviewChanged)
             Follow(ITEM_PAGE_CLASS, "ShowItem3D", OnPreviewChanged)
             Follow(ITEM_PAGE_CLASS, "BindVirtualRow", OnRowFilled)
-            if not IsReal(StaticFindObject(GAME_ROW_CLASS)) then LoadAsset(GAME_ROW_CLASS:match("^[^.]+")) end
-            Follow(GAME_ROW_CLASS, "Init", OnListRowFilled)
+            local gameRow = Commissions.GAME_ROW_CLASS
+            if not IsReal(StaticFindObject(gameRow)) then LoadAsset(gameRow:match("^[^.]+")) end
+            Follow(gameRow, "Init", OnListRowFilled)
             Follow(ORE_BOX_CLASS, "ShowHoverInfo", OnOrePointedAt)
             Follow(ORE_BOX_CLASS, "HideHoverInfo", OnOreLeft)
             Follow(ORE_BOX_CLASS, "LMBReleased", OnOreChanged) -- this is when it's picked
