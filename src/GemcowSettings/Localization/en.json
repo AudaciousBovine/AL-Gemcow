@@ -1,9 +1,9 @@
 {
     "Mod.Subtitle": "Mod Configuration Menu",
     "Mod.ShortName": "Short Name",
-    "Mod.ShortName.Info": "Shortens Mod Configuration Menu to MCM on the button in the main menu and pause menu.",
+    "Mod.ShortName.Info": "Shortens Mod Configuration to MCM on the button in the main menu and pause menu.",
 
-    "Menu.Button": "Mod Configuration Menu",
+    "Menu.Button": "Mod Configuration",
     "Menu.Button.Short": "MCM",
     "Menu.Tab": "Mod Configuration Menu",
     "Menu.RequiresRestart": "Requires Restart",
