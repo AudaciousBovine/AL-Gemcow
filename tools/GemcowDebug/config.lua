@@ -15,5 +15,17 @@ return {
 
         -- Watches for the delivery hatch only letting you select the top commission.
         HatchLogger = { Enabled = true },
+
+        -- Writes each key you press and how long you held it. Lines start with KEY.
+        KeyLogger = { Enabled = true },
+
+        -- Writes where you are and what you're doing when it changes. Lines start with STATE.
+        StateLogger = { Enabled = true },
+
+        -- Writes what the game announces about itself. Lines start with GAME.
+        GameLogger = { Enabled = true },
+
+        -- Writes each window that opens or closes, and if it didn't announce it. Lines start with MENU.
+        MenuLogger = { Enabled = true },
     },
 }

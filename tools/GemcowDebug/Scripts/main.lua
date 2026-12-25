@@ -6,7 +6,9 @@
 
 local TAG = "[GemcowDebug] "
 local DEFAULT_KEY = "F9"
-local FEATURES = { "Mark", "HatchLogger" }
+local FEATURES = { "Mark", "HatchLogger", "KeyLogger", "StateLogger", "GameLogger", "MenuLogger" }
+
+local Shared = require("Shared")
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowDebug"
@@ -34,31 +36,43 @@ end
 
 LoadConfig()
 
-local running = {}
-for _, name in ipairs(FEATURES) do
-    local ok, problem = pcall(function()
-        local feature = require(name)
-        feature.Start({ Log = Log, IsOn = function() return IsOn(name) end })
-        running[name] = feature
-    end)
-    Log(name .. (ok and " ready." or " could not start: " .. tostring(problem)))
-end
-
 local keyName = config.MarkKey or DEFAULT_KEY
 if not Key[keyName] then
     Log(tostring(keyName) .. " isn't a key, using " .. DEFAULT_KEY .. " instead.")
     keyName = DEFAULT_KEY
 end
+
+local running = {}
+
+-- The other loggers use this when something changed, so the screen gets checked for new windows.
+local function LookSoon()
+    if IsOn("MenuLogger") and running.MenuLogger then running.MenuLogger.LookSoon() end
+end
+
+for _, name in ipairs(FEATURES) do
+    local ok, problem = pcall(function()
+        local feature = require(name)
+        feature.Start({
+            Log = Log,
+            IsOn = function() return IsOn(name) end,
+            LookSoon = LookSoon,
+            MarkKey = keyName,
+        })
+        running[name] = feature
+    end)
+    Log(name .. (ok and " ready." or " could not start: " .. tostring(problem)))
+end
+
 RegisterKeyBind(Key[keyName], function()
     ExecuteInGameThread(function()
         LoadConfig()
         if not (IsOn("Mark") and running.Mark) then return end
         local ok, problem = pcall(running.Mark.Write)
         if not ok then Log("The mark didn't work: " .. tostring(problem)) end
+        if IsOn("MenuLogger") and running.MenuLogger then pcall(running.MenuLogger.Summary) end
     end)
 end)
 
--- When a save loads. Don't hook the engine's functions for this: they don't wait their turn, so a key pressed at
--- the same moment could crash the game.
-NotifyOnNewObject("/Script/Engine.PlayerController", LoadConfig)
+-- When a save loads. This also finds the player for the loggers.
+Shared.OnController(LoadConfig)
 Log("Ready. Press " .. keyName .. " to mark something in the log.")

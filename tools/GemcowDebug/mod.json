@@ -16,6 +16,30 @@
             "name": "Hatch Logger",
             "setting": "Features.HatchLogger.Enabled",
             "description": "Watches for the delivery hatch only letting you select the top commission."
+        },
+        {
+            "type": "toggle",
+            "name": "Key Logger",
+            "setting": "Features.KeyLogger.Enabled",
+            "description": "Writes each key you press and how long you held it."
+        },
+        {
+            "type": "toggle",
+            "name": "State Logger",
+            "setting": "Features.StateLogger.Enabled",
+            "description": "Writes where you are and what you're doing when it changes."
+        },
+        {
+            "type": "toggle",
+            "name": "Game Logger",
+            "setting": "Features.GameLogger.Enabled",
+            "description": "Writes what the game announces about itself."
+        },
+        {
+            "type": "toggle",
+            "name": "Menu Logger",
+            "setting": "Features.MenuLogger.Enabled",
+            "description": "Writes each window that opens or closes, and if it didn't announce it."
         }
     ]
 }
