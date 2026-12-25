@@ -22,19 +22,26 @@ local LINE_PICTURE = "/Game/AGCMC/UIMisc/Texture/T_GCMCTitleDeco"
 local LINE_COLOUR = { R = 1.0, G = 0.847, B = 0.533, A = 0.5 } -- the game's own
 local LINE_WIDTH, LINE_HEIGHT, LINE_GAP = 100, 20, 14 -- at the game's title size
 local TITLE_SIZE = 25
+local KEEP_SHAPE = 2 -- the engine's number for as big as fits, without stretching
 
 local log = function() end
 
 function Label.Start(writeLog) log = writeLog end
 
+-- The game squashes a box that doesn't fit, so the icon is in one that keeps its shape and makes all of it smaller.
 -- Nil if there isn't one, or it can't be loaded.
 function Label.Icon(window, controller, look, name, size)
     if name == "" then return nil end
     local ok, icon = pcall(Pieces.Picture, window, Icons.Path(name),
         Colours.Of(look.IconColour, controller) or Colours.WHITE)
-    if ok then return Pieces.InBox(window, icon, size, size) end
-    log("The icon " .. name .. " couldn't be shown: " .. tostring(icon))
-    return nil
+    if not ok then
+        log("The icon " .. name .. " couldn't be shown: " .. tostring(icon))
+        return nil
+    end
+    local shape = Pieces.Plain("ScaleBox", window)
+    shape:SetStretch(KEEP_SHAPE)
+    shape:AddChild(icon)
+    return Pieces.InBox(window, shape, size, size)
 end
 
 -- The words, with any icons that are in them. Texts gets each of the game's texts that were used.
