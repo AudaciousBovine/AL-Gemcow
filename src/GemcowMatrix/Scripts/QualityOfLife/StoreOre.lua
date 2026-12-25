@@ -8,16 +8,16 @@
     card, only one you opened yourself. If you're in the middle of using the tool, it waits for you to let go.
 ]]
 
-local Busy = require("Framework.Busy")
-local Keys = require("Framework.Keys")
+local Actions = require("Framework.Actions")
 local OreCard = require("Framework.OreCard")
 local Pieces = require("Framework.Pieces")
 local Press = require("Framework.Press")
+local State = require("Framework.State.State")
 
 local StoreOre = {}
 
 local IsReal = Pieces.IsReal
-local CONTROLLER_CLASS, BENCH_CLASS = "BP_GCMCPlayerController_C", "BP_Workbench_C"
+local BENCH_CLASS = "BP_Workbench_C"
 local AT_WORKBENCH = 4 -- the game's number for the kind of card
 local USING_TOOL = 4 -- and for what your hands are doing
 
@@ -30,14 +30,14 @@ local MOST_FRAMES = 90
 
 local isStoring = false
 
--- The bench you're sitting at, its part that holds tools, and the controller. Nil if you're not at it, or it's
+-- The bench you're sitting at, and its part that holds tools. Nil if you're not at it, or it's
 -- being used to look at an ore at Reception, which isn't yours.
 local function Bench()
-    local controller = FindFirstOf(CONTROLLER_CLASS)
-    local bench = IsReal(controller) and controller.Pawn
+    local controller = State.Player()
+    local bench = controller and controller.Pawn
     if not (bench and IsReal(bench)) or bench:GetClass():GetFName():ToString() ~= BENCH_CLASS then return nil end
     if bench.ReceptionTableState or not IsReal(bench.ToolHandling) then return nil end
-    return bench, bench.ToolHandling, controller
+    return bench, bench.ToolHandling
 end
 
 -- The ore's card, if it's open.
@@ -109,13 +109,11 @@ local function PressWhenReady(context, action, wasOpen, askedFor, framesLeft)
 end
 
 local function Store(context, action)
-    if isStoring or not context.Active() then return end
-    local bench, hands, controller = Bench()
+    if isStoring then return end
+    local bench, hands = Bench()
     if not bench then return end
-
-    local reason = Busy(controller) or not IsReal(bench.CurrentVoxelWorldCtl) and "there's no ore on the bench"
-    if reason then
-        context.Log("Not storing anything, because " .. reason .. ".")
+    if not IsReal(bench.CurrentVoxelWorldCtl) then
+        context.Log("Not storing anything, because there's no ore on the bench.")
         return
     end
     isStoring = true
@@ -124,9 +122,14 @@ end
 
 function StoreOre.Start(context)
     local settings = context.Active() or {}
-    Keys.Listen(context, STORE.What, settings.OreKey, "SPACE", function() Store(context, STORE) end)
-    Keys.Listen(context, STORE_SMALL.What, settings.SmallOresKey, "SHIFT+SPACE",
-        function() Store(context, STORE_SMALL) end)
+    local function Add(action, key, default)
+        Actions.Add({
+            What = action.What, Key = key, Default = default, In = "Workbench", Context = context,
+            Run = function() Store(context, action) end,
+        })
+    end
+    Add(STORE, settings.OreKey, "SPACE")
+    Add(STORE_SMALL, settings.SmallOresKey, "SHIFT+SPACE")
 end
 
 return StoreOre

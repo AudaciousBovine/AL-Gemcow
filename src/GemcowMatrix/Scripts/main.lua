@@ -67,7 +67,7 @@ end
 
 LoadConfig()
 
--- Keeps track of what's happening. For now it only writes to the log, and no feature uses it yet.
+-- Keeps track of what's happening, for the features to ask. Each change is written to the log.
 local watching, problem = pcall(function()
     local State = require("Framework.State.State")
     State.Follow(function()

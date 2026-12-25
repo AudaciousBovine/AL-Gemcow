@@ -5,6 +5,7 @@
     Keys.Listen(context, what, name, default, action) runs the action on the game's thread, a moment after the
     press so the game goes first. Any problem is written to the log with what it was for. A key without Shift
     does nothing while Shift is held, so the two can do different things.
+    Keys.Read(name) gives back the key and if it needs Shift, or nil if it isn't a key.
 ]]
 
 local Keys = {}
@@ -19,18 +20,18 @@ local function IsShiftDown()
         or controller:IsInputKeyDown({ KeyName = FName("RightShift") })
 end
 
--- Its name in UE4SS, and if it needs Shift. Nil if it isn't a key.
-local function Read(name)
+-- Its name in UE4SS, and if it needs Shift.
+function Keys.Read(name)
     local withShift, key = tostring(name):upper():gsub("%s", ""):match("^(SHIFT%+)(.+)$")
     key = key or tostring(name):upper()
     return Key[key] and key or nil, withShift ~= nil
 end
 
 function Keys.Listen(context, what, name, default, action)
-    local key, withShift = Read(name or default)
+    local key, withShift = Keys.Read(name or default)
     if not key then
         context.Log(tostring(name) .. " isn't a key, using " .. default .. " instead.")
-        key, withShift = Read(default)
+        key, withShift = Keys.Read(default)
     end
     local function OnPress()
         ExecuteInGameThread(function()

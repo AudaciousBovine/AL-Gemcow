@@ -5,6 +5,7 @@
     State.Is("Sitting")     if a state is on. Several can be on at once.
     State.IsIn("Workbench") if a place or menu is anywhere on the stack.
     State.Top()             the name of what's on top.
+    State.Player()          the player's controller, or nil.
     State.Follow(callback)  runs it a frame after something changes, once for everything that changed together.
 
     The stack is where you are, then what's open, with whatever opened last on top. Such as World, Workbench, Toolbox.
@@ -13,11 +14,14 @@
 
 local State = {}
 
-local ALL_STATES = { "Loading", "System", "Paused", "Cutscene", "Dialogue", "Menu", "Sitting", "Standing" }
+local ALL_STATES = {
+    "Loading", "System", "Paused", "Cutscene", "Dialogue", "Menu", "Sitting", "Standing", "Holding Tool",
+}
 
 local places = {} -- where you are, from Places. The last one is the one you're at.
 local open = {} -- what's open, in the order it opened. Each has a Key and an Entry from Menus.
 local controller -- the player's
+local checks = {} -- by state: for ones the game doesn't announce, a function that looks when it's asked for
 local callbacks = {}
 local isTelling, lastTold = false, nil
 
@@ -41,7 +45,7 @@ function State.Is(name)
     for _, each in ipairs(open) do
         if Contains(each.Entry.TurnsOn, name) then return true end
     end
-    return false
+    return checks[name] ~= nil and checks[name](controller) == true
 end
 
 -- The names on the stack, bottom first.
@@ -55,6 +59,10 @@ end
 function State.Top()
     local names = State.Stack()
     return names[#names]
+end
+
+function State.Player()
+    return controller and controller:IsValid() and controller or nil
 end
 
 function State.IsIn(name) return Contains(State.Stack(), name) end
@@ -84,6 +92,8 @@ local function Tell()
 end
 
 -- For Watch -------------------------------------------------------------------
+
+function State.CheckFor(name, check) checks[name] = check end
 
 function State.SetPlaces(newPlaces)
     places = newPlaces

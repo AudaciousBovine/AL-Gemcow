@@ -17,8 +17,11 @@ local Watch = {}
 local CONTROLLER = "/Game/AGCMC/BP_GCMCPlayerController.BP_GCMCPlayerController_C"
 local ANY_CONTROLLER = "/Script/Engine.PlayerController"
 local LOADING_SCREEN = "WBP_LoadingScreen_C"
+local ENGINE_LIBRARY = "/Script/Engine.Default__GameplayStatics"
+local TOOL_CURSOR = "WorkBenchToolCursor" -- the mouse is hidden with this name while there's a tool in your hand
 
 local LOADING, CUTSCENE = { TurnsOn = { "Loading" } }, { TurnsOn = { "Cutscene" } }
+local HOLDING_TOOL = { TurnsOn = { "Holding Tool" } }
 local MOVING, SLEEPING = "Moving", "Sleeping" -- the keys for changing seats and for sleeping
 
 local MOST_SEATS = 4 -- how many seats deep to look, so it can't go around forever
@@ -92,6 +95,11 @@ local function OnHidden(_, isHidden, name)
     if isHidden:get() then State.Open(SLEEPING, LOADING) else State.Close(SLEEPING) end
 end
 
+local function OnMouseHidden(_, isHidden, name)
+    if name:get():ToString() ~= TOOL_CURSOR then return end
+    if isHidden:get() then State.Open(TOOL_CURSOR, HOLDING_TOOL) else State.Close(TOOL_CURSOR) end
+end
+
 local function OnMoveBegins()
     moves = moves + 1
     State.Open(MOVING, LOADING)
@@ -111,6 +119,7 @@ local SIGNALS = {
     { Class = CONTROLLER, Function = "SetCursorCase", Run = OnMouse },
     { Class = CONTROLLER, Function = "SetCinematicUIHideCase", Run = OnCutscene },
     { Class = CONTROLLER, Function = "SetResidentUIHideCase", Run = OnHidden },
+    { Class = CONTROLLER, Function = "SetHardwareCursorHiddenCase", Run = OnMouseHidden },
     { Class = CONTROLLER, Function = "BeginWorkPawnSwitch", Run = OnMoveBegins },
     { Class = CONTROLLER, Function = "EndWorkPawnSwitch", Run = OnMoveEnds },
 }
@@ -163,8 +172,14 @@ local function OnController(controller)
     if ReadPlaces(controller) ~= Places.MAIN_MENU then WatchLoadingScreen() end
 end
 
+-- The pause menu announces itself, but doesn't use the engine's pause. Bezel only uses that one.
+local function IsEnginePaused(controller)
+    return Pieces.IsReal(controller) and StaticFindObject(ENGINE_LIBRARY):IsGamePaused(controller)
+end
+
 function Watch.Start(logger)
     log = logger
+    State.CheckFor("Paused", IsEnginePaused)
     State.SetPlaces({ Places.MAIN_MENU }) -- the game always starts there, and it's made before we can notice it
     NotifyOnNewObject(ANY_CONTROLLER, function(controller)
         After(1, "Noticing a save", function() OnController(controller) end)
