@@ -16,6 +16,7 @@ local OreCard = require("Framework.OreCard")
 local Pieces = require("Framework.Pieces")
 local Press = require("Framework.Press")
 local State = require("Framework.State.State")
+local Text = require("Framework.Localization").Text
 
 local StoreOre = {}
 
@@ -25,10 +26,16 @@ local AT_WORKBENCH = 4 -- the game's number for the kind of card
 local USING_TOOL = 4 -- and for what your hands are doing
 
 -- What each key does, and the button on the card it presses. Step is the Workbench's own, if it works without a card.
+-- Name is the tag for the button's name while it shows its key, since the game's are too long to fit beside one. Icon
+-- goes after that, for a button that doesn't have its own.
 local STORE = {
     What = "Storing the ore", Button = "Button_PlaceInStorage", Step = "Dispatcher_PlaceInStorage_Event",
+    Name = "Keys.Store",
 }
-local STORE_SMALL = { What = "Storing the small ores", Button = "Button_PlaceSmallParts" }
+local STORE_SMALL = {
+    What = "Storing the small ores", Button = "Button_PlaceSmallParts",
+    Name = "Keys.StorePieces", Icon = "CompareSize",
+}
 
 -- The card works out the small ores after it opens, so the button isn't always there right away.
 local MOST_FRAMES = 90
@@ -155,6 +162,13 @@ function Store(context, action)
     end
 end
 
+-- The button on the ore's card that does the same, if you have the card open.
+local function CardButton(action)
+    local bench, hands = Bench()
+    local card = bench and not isHidingCard and OpenCard(bench, hands)
+    return card and card.EnabledInteraction and card[action.Button] or nil
+end
+
 -- Runs as the game puts the card up, so it's hidden before it's ever drawn.
 local function OnCardShown(_, card)
     if isHidingCard and IsReal(card:get()) then OreCard.Hide(card:get()) end
@@ -166,6 +180,8 @@ function StoreOre.Start(context)
         Actions.Add({
             What = action.What, Key = key, Default = default, In = "Workbench", Context = context,
             Run = function() Store(context, action) end,
+            Button = function() return CardButton(action) end, ButtonName = function() return Text(action.Name) end,
+            ButtonIcon = action.Icon,
         })
     end
     Add(STORE, settings.OreKey, "SPACE")

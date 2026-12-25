@@ -30,7 +30,7 @@
 - They use what you're pointing at, or else what you've selected. Both keys can be changed in `config.lua`.
 
 #### Keycaps
-- Buttons show the key that presses them, like Space or Shift + Space, in the menus with a list of items.
+- Buttons show the key that presses them, like Space or Shift + Space, in the menus with a list of items and on the window for an Ore. The Ore window's buttons are wider, so there's room for them, and its longest names are shorter: "Store" and "Store Pieces".
 
 #### Vendors Show Owned
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).

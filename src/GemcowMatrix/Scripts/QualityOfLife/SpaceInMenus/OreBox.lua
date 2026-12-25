@@ -2,6 +2,9 @@
     OreBox
     In the ore box, presses the main button for an ore: start work on it, facet it, sell it or deliver it. Which one
     depends on why the box is open. The ones that use up the ore need Shift.
+
+    - OreBox.Use(context, isCareful) does it. isCareful is whether Shift was held.
+    - OreBox.Button(isCareful) is the button it would press, if an ore is picked.
 ]]
 
 local OreCard = require("Framework.OreCard")
@@ -9,6 +12,8 @@ local Pieces = require("Framework.Pieces")
 local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
 local State = require("Framework.State.State")
 local Wait = require("QualityOfLife.SpaceInMenus.Wait")
+
+local OreBox = {}
 
 local IsReal = Pieces.IsReal
 
@@ -19,6 +24,16 @@ local BUTTONS = {
     [2] = { What = "Delivering the ore", Button = "Button_Deliver", Careful = true },
     [5] = { What = "Starting to facet the ore", Button = "Button_StartFacet" },
 }
+
+local function ActionFor(box, isCareful)
+    local action = BUTTONS[box.StorageState]
+    return action and (action.Careful or false) == isCareful and action or nil
+end
+
+local function CardOf(box)
+    local card = box["WBP Storage Click Ore"]
+    return OreCard.IsOpen(card) and card or nil
+end
 
 local function IsPointedAt(box, ore)
     local current = box.CastingVoxelWorldCtl
@@ -32,19 +47,14 @@ local function StopQuickClicks(box)
 end
 
 -- Works on the ore you're pointing at, or else the one you've picked.
-return function(context, isCareful)
+function OreBox.Use(context, isCareful)
     local box = State.Player().Pawn
-    local action = BUTTONS[box.StorageState]
-    if not action or (action.Careful or false) ~= isCareful then return end
+    local action = ActionFor(box, isCareful)
+    if not action then return end
     -- A click does something else in these.
     if box.bQuickDiscardMode or box.InManualIgnoreArrange or box.bOreInspectionActive or box.InDrag then return end
 
-    local function Card()
-        local card = box["WBP Storage Click Ore"]
-        return OreCard.IsOpen(card) and card or nil
-    end
-
-    local card, pointedAt = Card(), box.CastingVoxelWorldCtl
+    local card, pointedAt = CardOf(box), box.CastingVoxelWorldCtl
     local isPointing = IsReal(pointedAt)
     if not card and not isPointing then
         context.Log("No ore is picked or pointed at.")
@@ -65,7 +75,7 @@ return function(context, isCareful)
             if StopQuickClicks(box) and IsPointedAt(box, pointedAt) then box:LMBClicked() end
             return false
         end
-        card = Card()
+        card = CardOf(box)
         if not card then return false end
         if isNew then
             if card["Voxel World Ctl"]:GetAddress() ~= pointedAt:GetAddress() then return false end
@@ -75,6 +85,14 @@ return function(context, isCareful)
         context.Log(action.What .. (isNew and ", the one you're pointing at." or "."))
         return true
     end, function()
-        if isNew and IsReal(box) and Card() then box:ClearClick() end
+        if isNew and IsReal(box) and CardOf(box) then box:ClearClick() end
     end)
 end
+
+function OreBox.Button(isCareful)
+    local box = State.Player().Pawn
+    local action, card = ActionFor(box, isCareful), CardOf(box)
+    return action and card and card.EnabledInteraction and card[action.Button] or nil
+end
+
+return OreBox

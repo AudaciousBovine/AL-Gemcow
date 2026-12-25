@@ -123,13 +123,13 @@ function ReserveButtons.UpdateForOre()
 
     -- New things can only go at the end, so then put Discard and everything after it back behind ours.
     local buttons = info.VerticalBox_Buttons
-    local after = {}
+    local after, across = {}, discard.Slot.HorizontalAlignment -- Keycaps may have made them wider
     for i = 0, buttons:GetChildrenCount() - 1 do
         local child = buttons:GetChildAt(i)
         if #after > 0 or child:GetAddress() == discard:GetAddress() then table.insert(after, child) end
     end
     table.insert(after, 1, box)
-    for _, child in ipairs(after) do buttons:AddChildToVerticalBox(child):SetHorizontalAlignment(Pieces.MIDDLE) end
+    for _, child in ipairs(after) do buttons:AddChildToVerticalBox(child):SetHorizontalAlignment(across) end
     oreButton = {
         For = wanted,
         Box = box,

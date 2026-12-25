@@ -2,11 +2,16 @@
     Keycap
     Draws keys the way they look on a keyboard, and puts them at the left end of one of the game's buttons.
 
-    - Keycap.Put(button, key) shows a key from a mod's config, such as "SPACE" or "SHIFT+R". Gives back what
-      Keycap.Take needs.
-    - Keycap.Take(put) takes it off again, and puts the button's words back in the middle.
+    - Keycap.Put(button, key, name, icon) shows a key from a mod's config, such as "SPACE" or "SHIFT+R". Name is for a
+      button whose own words are too long, and icon is one from Icons for a button that doesn't have any. Leave them out
+      to keep the button's own. Gives back what Keycap.Take needs.
+    - Keycap.Take(put) takes it all off again, and puts the button's own words back in the middle.
+    - Keycap.AddIcon(button, icon, colour) only adds an icon, for a button without a key that's beside ones with icons.
+
+    The words stay in the middle of the button. Ones that don't fit there use all the room beside the keys instead.
 ]]
 
+local Icons = require("Framework.Icons")
 local Keys = require("Framework.Keys")
 local Pieces = require("Framework.Pieces")
 local Text = require("Framework.Localization").Text
@@ -19,6 +24,7 @@ local TOP_EDGE, BOTTOM_EDGE = 1, 3 -- thicker at the bottom, so it looks like it
 local GAP, PLUS_WIDTH = 3, 10
 local BUTTON_EDGE, WORDS_EDGE = 8, 6 -- the space before the keys, and between them and the words
 local WORDS_PADDING = { Left = 10, Top = 1, Right = 10, Bottom = 1 } -- what the game gives a button's words
+local ICON_SIZE = 25 -- the same as the game's icons on an ore's buttons
 local CANT_PRESS = 0.4 -- how solid it is on a greyed out button
 
 local EDGE = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 } -- the same as the game's text
@@ -76,9 +82,34 @@ local function WordsSlot(button)
     return Pieces.IsReal(box) and Pieces.IsReal(box.Slot) and box.Slot or nil
 end
 
-function Keycap.Put(button, key)
-    local name, needsShift = Keys.Read(key)
-    if not name then error(tostring(key) .. " isn't a key") end
+-- How wide the button is, if the box it's in says so.
+local function WidthOf(button)
+    local box = button:GetParent()
+    if not Pieces.IsReal(box) or box:GetClass():GetFName():ToString() ~= "SizeBox" then return nil end
+    return box.bOverride_WidthOverride and box.WidthOverride or nil
+end
+
+-- Whether the words are small enough to go in the middle, with that much room kept free on both sides.
+local function FitsInMiddle(button, side)
+    local width = WidthOf(button)
+    if not width then return true end
+    local words = button.WBP_GCMCText_1:GetParent() -- with the button's icon, if it has one
+    words:ForceLayoutPrepass()
+    return words:GetDesiredSize().X <= width - side * 2
+end
+
+-- The game's button has a place for an icon after its words, hidden when it isn't used.
+function Keycap.AddIcon(button, icon, colour)
+    local place = button.NamedSlot
+    local picture = Pieces.Picture(button, Icons.Path(icon), colour or Pieces.BRIGHT)
+    place:SetContent(Pieces.InBox(button, picture, ICON_SIZE, ICON_SIZE))
+    place:SetVisibility(Pieces.CLICK_THROUGH)
+    return place
+end
+
+function Keycap.Put(button, key, name, icon)
+    local keyName, needsShift = Keys.Read(key)
+    if not keyName then error(tostring(key) .. " isn't a key") end
     local controller = button:GetOwningPlayer()
     local line, width = Pieces.Plain("HorizontalBox", button), 0
     local function Add(piece, pieceWidth)
@@ -90,22 +121,30 @@ function Keycap.Put(button, key)
         Add(ShiftCap(controller, button))
         Add(Pieces.InBox(button, Word(controller, "+"), PLUS_WIDTH), PLUS_WIDTH)
     end
-    Add(KeyCap(controller, button, name))
+    Add(KeyCap(controller, button, keyName))
     line:SetVisibility(Pieces.CLICK_THROUGH)
     line:SetRenderOpacity(button.Button:GetIsEnabled() and 1 or CANT_PRESS)
     Pieces.Layer(button.Overlay_1, line, Pieces.LEFT, Pieces.MIDDLE, { Left = BUTTON_EDGE })
 
+    local ownWords = name and button.Text:ToString()
+    if name then Pieces.ChangeText(button.WBP_GCMCText_1, name) end
+    local iconPlace = icon and Keycap.AddIcon(button, icon)
     local words = WordsSlot(button)
     if words then
-        local side = BUTTON_EDGE + width + WORDS_EDGE -- the same on both sides, so the words stay in the middle
-        words:SetPadding({ Left = side, Top = WORDS_PADDING.Top, Right = side, Bottom = WORDS_PADDING.Bottom })
+        local side = BUTTON_EDGE + width + WORDS_EDGE
+        words:SetPadding({ Left = side, Top = WORDS_PADDING.Top,
+            Right = FitsInMiddle(button, side) and side or WORDS_PADDING.Right, Bottom = WORDS_PADDING.Bottom })
     end
-    return { Line = line, Words = words }
+    return { Line = line, Words = words, Button = button, OwnWords = ownWords, IconPlace = iconPlace }
 end
 
 function Keycap.Take(put)
     if Pieces.IsReal(put.Line) then put.Line:RemoveFromParent() end
     if Pieces.IsReal(put.Words) then put.Words:SetPadding(WORDS_PADDING) end
+    if put.OwnWords and Pieces.IsReal(put.Button) then
+        Pieces.ChangeText(put.Button.WBP_GCMCText_1, put.OwnWords)
+    end
+    if put.IconPlace and Pieces.IsReal(put.IconPlace) then put.IconPlace:SetVisibility(Pieces.HIDDEN) end
 end
 
 return Keycap

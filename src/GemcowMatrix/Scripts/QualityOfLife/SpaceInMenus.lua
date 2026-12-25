@@ -50,8 +50,12 @@ function SpaceInMenus.Start(context)
     end
 
     for _, isCareful in ipairs({ false, true }) do
-        Add(isCareful, "Ore Box", "Using the ore box", function() OreBox(context, isCareful) end)
-        Add(isCareful, "Reception", "Using the seller's ore", function() OreSeller(context, isCareful) end)
+        Add(isCareful, "Ore Box", "Using the ore box", function()
+            OreBox.Use(context, isCareful)
+        end, function() return OreBox.Button(isCareful) end)
+        Add(isCareful, "Reception", "Using the seller's ore", function()
+            OreSeller.Use(context, isCareful)
+        end, function() return OreSeller.Button(isCareful) end)
     end
     for menu, action in pairs(ItemMenus.Menus) do
         Add(action.Careful or false, menu, action.What, function()
