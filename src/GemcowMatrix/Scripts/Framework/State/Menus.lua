@@ -8,6 +8,7 @@
     SILENT: it says nothing, so it's noticed being made, then looked at until it's gone.
 
     TurnsOn is the states it turns on while it's open. One without a Name isn't a menu and only does that.
+    Typing is for any window you can type in, whether or not you are.
 ]]
 
 local Pieces = require("Framework.Pieces")
@@ -48,6 +49,7 @@ Menus.BY_MOUSE = {
     ReserveDrawerTransition = { TurnsOn = { "Loading" } }, -- the drawer sliding open, just before the Reserve Fund
     TutorialBigWindow = { Name = "Tutorial", TurnsOn = MENU },
     TutorialReviewBigWindow = { Name = "Tutorial", TurnsOn = { "System" } }, -- from the pause menu
+    GemcowBezel = { Name = "Bezel", TurnsOn = { "Paused", "Typing" } }, -- its settings, which our own mod asks for
 }
 
 Menus.BY_FUNCTION = {
@@ -65,7 +67,7 @@ Menus.BY_FUNCTION = {
 }
 
 Menus.SILENT = {
-    { Name = "Jewellery Preset", TurnsOn = MENU, Class = "/Script/GCMC.AdornmentPresetDialog" },
+    { Name = "Jewellery Preset", TurnsOn = { "Menu", "Typing" }, Class = "/Script/GCMC.AdornmentPresetDialog" },
 }
 
 -- Some names end in a number that's different each time.

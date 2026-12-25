@@ -16,6 +16,7 @@ local State = {}
 
 local ALL_STATES = {
     "Loading", "System", "Paused", "Cutscene", "Dialogue", "Menu", "Sitting", "Standing", "Holding Tool",
+    "Typing",
 }
 
 local places = {} -- where you are, from Places. The last one is the one you're at.

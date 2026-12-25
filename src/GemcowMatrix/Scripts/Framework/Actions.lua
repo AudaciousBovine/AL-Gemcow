@@ -13,12 +13,11 @@
 
 local Keys = require("Framework.Keys")
 local State = require("Framework.State.State")
-local Typing = require("Framework.Typing")
 
 local Actions = {}
 
 -- No key of ours does anything during these.
-local BLOCKED_BY = { "Loading", "System", "Paused", "Cutscene" }
+local BLOCKED_BY = { "Loading", "System", "Paused", "Cutscene", "Typing" }
 
 local FRAMES_TO_WAIT = 2 -- the game uses some of the same keys, and it goes first
 
@@ -29,7 +28,7 @@ local function Fitting(actions)
         if State.Is(state) then return nil end
     end
     local action = actions[State.Top()]
-    if not action or not action.Context.Active() or Typing() then return nil end
+    if not action or not action.Context.Active() then return nil end
     return action
 end
 

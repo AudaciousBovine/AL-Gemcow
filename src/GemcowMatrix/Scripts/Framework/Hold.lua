@@ -10,10 +10,12 @@
 ]]
 
 local Pieces = require("Framework.Pieces")
+local State = require("Framework.State.State")
 
 local Hold = {}
 
-local CONTROLLER_CLASS = "BP_GCMCPlayerController_C"
+Hold.CANT_SEE_KEY = "The game couldn't see the key being held here. It should next time." -- for the log
+
 local LIBRARY = "/Script/UMG.Default__WidgetBlueprintLibrary"
 local ASKS_IF_PRESSED = "/Script/UMG.Button:IsPressed"
 
@@ -22,8 +24,8 @@ local isFollowing = false
 local preHook, postHook -- the numbers for our hook while it's on
 
 local function IsDown(key)
-    local controller = FindFirstOf(CONTROLLER_CLASS)
-    return Pieces.IsReal(controller) and controller:IsInputKeyDown({ KeyName = FName(key) })
+    local controller = State.Player()
+    return controller ~= nil and controller:IsInputKeyDown({ KeyName = FName(key) })
 end
 
 local function IsHeld(self) return held ~= nil and self:get():GetAddress() == held end

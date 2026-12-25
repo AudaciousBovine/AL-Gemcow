@@ -177,9 +177,19 @@ local function IsEnginePaused(controller)
     return Pieces.IsReal(controller) and StaticFindObject(ENGINE_LIBRARY):IsGamePaused(controller)
 end
 
+-- Items has a box for renaming jewellery. It's part of the page, so it can't be noticed opening like a window.
+local function IsRenaming(controller)
+    local window = Pieces.IsReal(controller) and controller.WBP_CharacterWindow
+    if not (window and Pieces.IsReal(window)) or not window:IsInViewport() then return false end
+    local page = window.Page_Inventory
+    local box = Pieces.IsReal(page) and page.EditableTextBox_ItemName_1
+    return box and Pieces.IsReal(box) and box:HasKeyboardFocus()
+end
+
 function Watch.Start(logger)
     log = logger
     State.CheckFor("Paused", IsEnginePaused)
+    State.CheckFor("Typing", IsRenaming)
     State.SetPlaces({ Places.MAIN_MENU }) -- the game always starts there, and it's made before we can notice it
     NotifyOnNewObject(ANY_CONTROLLER, function(controller)
         After(1, "Noticing a save", function() OnController(controller) end)

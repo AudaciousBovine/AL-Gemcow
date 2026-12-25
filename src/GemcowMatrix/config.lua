@@ -32,6 +32,8 @@ return {
                 { Name = "Craft item",    Allow = true, Window = "WBP_CharacterWindow_C", State = 5 },
                 { Name = "Choose facet cut", Allow = true, Window = "WBP_CharacterWindow_C", State = 8 },
                 { Name = "Gem case",      Allow = true, Window = "WBP_CharacterWindow_C", State = 7 },
+                { Name = "Buy",           Allow = true, Window = "WBP_CharacterWindow_C", State = 2 },
+                { Name = "Sell",          Allow = true, Window = "WBP_CharacterWindow_C", State = 9 },
                 { Name = "Tea table",     Allow = true, Window = "WBP_CharacterWindow_C", State = 10 },
                 { Name = "Deliver commission", Allow = true, Window = "WBP_CharacterWindow_C", State = 13 },
                 { Name = "Abilities",     Allow = true, Window = "WBP_CharacterWindow_C", State = 0, Page = 0 },

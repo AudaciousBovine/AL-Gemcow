@@ -25,6 +25,7 @@
 local Conversation = require("Framework.Conversation")
 local Press = require("Framework.Press")
 local Seats = require("Framework.Seats")
+local State = require("Framework.State.State")
 
 local GetUpExitsMore = {}
 
@@ -391,20 +392,12 @@ end
 
 -- Closing screens --------------------------------------------------------------
 
--- A menu that's closing doesn't count.
-local function IsMenuOpen()
-    for _, menu in ipairs(FindAllOf("WBP_CharacterWindow_C") or {}) do
-        if Try(function() return menu:IsValid() and menu:IsInViewport() and not menu.InDestroy end) then return true end
-    end
-    return false
-end
-
 -- Returns true if you're in a conversation, whether or not it could be left.
 local function LeaveConversation(context)
     local window = StepAllowed(context, "Dialogue") and Conversation.Window()
     if not window then return false end
-    -- Something else is open on top of it, so that goes first.
-    if window.bResumeAfterRequestPanel or IsMenuOpen() then
+    -- Something else is open on top of it, so that goes first. A book opens the other way around, over its menu.
+    if window.bResumeAfterRequestPanel or State.Top() ~= "Dialogue" then
         context.Log("Not leaving the conversation, because something is open over it.")
         return false
     end
