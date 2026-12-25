@@ -6,6 +6,12 @@
     "Commissions.Gem": "Gem",
     "Commissions.Jewellery": "Jewellery",
     "Commissions.Relic": "Relic",
+    "Commissions.Sort.Time": "Sort: Time Left",
+    "Commissions.Sort.Type": "Sort: Type",
+    "Commissions.Sort.Mineral": "Sort: Mineral",
+    "Commissions.Sort.Default": "Sort: Default",
+    "Commissions.Sort.Ascending": "Ascending (right-click to flip)",
+    "Commissions.Sort.Descending": "Descending (right-click to flip)",
     "Commissions.Reserve": "Reserve",
     "Commissions.Unreserve": "Unreserve",
 

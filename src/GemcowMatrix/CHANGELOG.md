@@ -17,6 +17,7 @@
 - Click a Commission to open it. Icons show its type and when it's due: yellow for tomorrow, red for today.
 - Ticks and crosses show how your ore, stone or gem does against each condition.
 - Reserve an Ore or Faceted Gem for a Commission. Reserved ones get a scroll icon, gold for the open Commission and silver for others, and also show when you deliver.
+- Sort the list by time left, type or mineral, or keep the game's order. Right-click the sort button to flip it.
 - Drag it by its header, or minimize it to a small button that can be dragged too. Settings for the button's size, and for one shared location or a separate one for each station and menu.
 
 #### Quests

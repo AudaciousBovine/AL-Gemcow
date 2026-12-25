@@ -7,6 +7,10 @@
     The arrow opens the list. Clicking a commission opens it under its name, using the game's own
     commission card. The arrow then closes the open commission first, and the list after that.
 
+    The button beside the arrow opens a row of the orders the list can be in: by time left, by type, by
+    mineral, or the way the game has them. Its picture and tooltip say which one it's on. Right-clicking it
+    flips the order, and the arrow points the other way.
+
     With a stone ready to cut, or a gem picked in the Gem Case, an open gem commission gets the
     same ticks and crosses as the game's Compare Commissions. A closed one gets a tick if
     everything fits.
@@ -35,6 +39,7 @@
     up. Delete that file to start fresh.
 ]]
 
+local CommissionOrder = require("CommissionOrder")
 local Localization = require("Localization")
 local OreChecks = require("OreChecks")
 
@@ -59,6 +64,7 @@ local CLICK_FUNCTION = "OnButtonClickedEvent"
 
 local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 local ARROW_ICON = TEXTURES .. "T_TriArrow" -- points up; turned over while the list is closed
+local SORT_ICON = TEXTURES .. "T_Icon_Direction_" -- and Up or Down, like the ore box's own Auto-Sort
 local TIME_ICON = TEXTURES .. "T_Icon_SandTime"
 local RESERVED_ICON = TEXTURES .. "T_Icon_Quest" -- the scroll the game uses for commissions
 local TICK = TEXTURES .. "T_Mark_Tick"
@@ -114,14 +120,15 @@ local FACETED_GEMS = 3 -- the game's number for this kind of item
 local ORE, GEM = 0, 1 -- the game's numbers for commissions that want an ore or a cut gem
 local DAILY = 1 -- the game's number for a normal commission; story ones have another
 
-local WIDTH = 400
-local HEADER_HEIGHT, ROW_HEIGHT = 42, 36
+local WIDTH = 460 -- so the title fits between the buttons, even at 10/10
+local HEADER_HEIGHT, ROW_HEIGHT = 56, 36
 local TITLE_LIFT = 6 -- the letters sit low in their line, so this evens out the space above and below
-local BUTTON_SIZE, TYPE_SIZE, TIME_SIZE, TICK_SIZE = 28, 24, 20, 22
+local BUTTON_SIZE, TYPE_SIZE, TIME_SIZE, TICK_SIZE = 40, 24, 20, 22
+local SORT_SIZE = 30 -- the arrow beside the sort button
 local SUBTITLE_LINE = 90
 local MARK_SPACE, CONDITION_MARK_SIZE = 50, 32 -- the ticks and crosses on a commission, like the game's
 local TOGGLE_SIZES = { Small = 50, Medium = 60, Large = 70 } -- like the game's trash can, X and leave buttons
-local MINUS_WIDTH, MINUS_HEIGHT = 12, 2
+local MINUS_WIDTH, MINUS_HEIGHT = 16, 3
 local EDGE_GAP = 20 -- from the side of the screen, until it's dragged
 local DRAG_START = 5 -- how far the mouse has to move before it's a drag and not a click
 local MOST_CARD_HEIGHT = 700
@@ -133,6 +140,7 @@ local ORE_MARK_SIZE, ORE_MARK_OVERHANG = 28, 4 -- on an ore's square at the ore 
 local UNDER_MENUS = -1 -- a layer below everything else, so the scrolls on ores never cover a window
 
 local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
+local CREAM = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 } -- the same as the text
 local YELLOW = { R = 1.0, G = 0.6, B = 0.05, A = 1.0 }
 local RED = { R = 1.0, G = 0.05, B = 0.15, A = 1.0 }
 local GREEN = { R = 0.036, G = 0.26, B = 0.108, A = 1.0 } -- the game's green, if a row doesn't have a colour
@@ -163,6 +171,7 @@ local MOST_WAIT = 1 -- in seconds, how long to wait for a closed menu to finish 
 local listOpen = false
 local minimized = false -- shrunk to a small button
 local smallSize = TOGGLE_SIZES.Large -- how big that button is, from the settings
+local sortButton -- the one that changes the order, while it's on the bar
 local openId -- the commission that's open, or nil
 local reserved = {} -- which gem or ore is kept for each commission
 local spots = {} -- where the bar was left, for each place
@@ -625,6 +634,7 @@ local function AddHeader(column, controller, held)
     local header = MakePlain("/Script/UMG.Overlay")
     local arrow = MakeButton(controller, ARROW_ICON, Changed(function()
         if openId and listOpen then openId = nil else listOpen = not listOpen end
+        CommissionOrder.HideChoices()
     end))
     arrow.Icon:SetRenderTransformAngle(listOpen and 0 or 180)
     dragButton = MakeButton(controller, nil) -- see-through, behind everything else on the header
@@ -633,7 +643,7 @@ local function AddHeader(column, controller, held)
     local minusButton = MakeButton(controller, nil, Changed(function() minimized = true end))
     minusButton.EnableFrame = true
     Layer(minus, minusButton, FILL, FILL)
-    Layer(minus, InBox(MakeBlock(WHITE), MINUS_WIDTH, MINUS_HEIGHT), MIDDLE, MIDDLE)
+    Layer(minus, InBox(MakeBlock(CREAM), MINUS_WIDTH, MINUS_HEIGHT), MIDDLE, MIDDLE)
 
     local buttons = MakePlain("/Script/UMG.HorizontalBox")
     NextInLine(buttons, InBox(arrow, BUTTON_SIZE, BUTTON_SIZE), 0)
@@ -643,7 +653,30 @@ local function AddHeader(column, controller, held)
     Layer(header, dragButton, FILL, FILL)
     Layer(header, title, MIDDLE, MIDDLE, 0, TITLE_LIFT)
     Layer(header, buttons, RIGHT, MIDDLE, 10)
+    if listOpen then
+        sortButton = MakeButton(controller, TEXTURES .. CommissionOrder.Icon(),
+            Changed(CommissionOrder.ToggleChoices))
+        sortButton.TooltipTextGCMC = FText(CommissionOrder.Tooltip())
+        local way = MakePicture(Load(SORT_ICON .. (CommissionOrder.IsDescending() and "Down" or "Up")), CREAM)
+        local pair = MakePlain("/Script/UMG.HorizontalBox")
+        NextInLine(pair, InBox(sortButton, BUTTON_SIZE, BUTTON_SIZE), 0)
+        NextInLine(pair, InBox(way, SORT_SIZE, SORT_SIZE), 6)
+        Layer(header, pair, LEFT, MIDDLE, 10)
+    end
     column:AddChildToVerticalBox(InBox(header, nil, HEADER_HEIGHT))
+    if not (listOpen and CommissionOrder.IsChoosing()) then return end
+
+    -- The orders to pick from, in a row under the header. The rest are faded, like the game's Auto-Sort.
+    local row = MakePlain("/Script/UMG.HorizontalBox")
+    for i, choice in ipairs(CommissionOrder.Choices()) do
+        local button = MakeButton(controller, TEXTURES .. choice.Icon, Changed(choice.Pick))
+        button.TooltipTextGCMC = FText(choice.Tooltip)
+        if not choice.Picked then button:SetRenderOpacity(0.5) end
+        NextInLine(row, InBox(button, BUTTON_SIZE, BUTTON_SIZE), i > 1 and 6 or 0)
+    end
+    local slot = column:AddChildToVerticalBox(row)
+    slot:SetHorizontalAlignment(LEFT)
+    slot:SetPadding({ Left = 10, Top = 0, Right = 0, Bottom = 8 })
 end
 
 -- What the bar shrinks to. The game's text piece is only used as something to hold it.
@@ -785,7 +818,7 @@ end
 
 local function RemoveBar(fadeOut)
     local old = bar
-    bar, barPlace, dragButton, grab, clicks, oreMarks = nil, nil, nil, nil, {}, {}
+    bar, barPlace, dragButton, sortButton, grab, clicks, oreMarks = nil, nil, nil, nil, nil, {}, {}
     if not IsReal(old) then return end
     if not fadeOut then
         old:RemoveFromParent()
@@ -863,6 +896,7 @@ local function FillBar(context, controller, place)
 
     if listOpen then
         local list = MakePlain("/Script/UMG.ScrollBox") -- only scrolls if it doesn't fit on the screen
+        CommissionOrder.Sort(commissions, function(quest) return MineralWanted(controller, quest) end)
         for _, commission in ipairs(commissions) do
             AddRow(list, controller, commission, preview)
             if commission.Id == openId then AddCard(list, controller, commission, preview) end
@@ -1153,6 +1187,7 @@ local function LoadSaved()
     listOpen = saved.ListOpen == true
     minimized = saved.Minimized == true
     openId = saved.OpenCommission
+    CommissionOrder.Load(saved)
     reserved = saved.Reserved or {}
     spots = saved.Spots or {}
 end
@@ -1175,6 +1210,7 @@ local function Save()
         "return {\n",
         ("    ListOpen = %s,\n"):format(listOpen),
         ("    Minimized = %s,\n"):format(minimized),
+        CommissionOrder.Saved(),
         openId and ("    OpenCommission = %q,\n"):format(openId) or "",
         "    Reserved = { -- commission, then gem or ore\n", table.concat(kept), "    },\n",
         "    Spots = {\n", table.concat(lines), "    },\n}\n")
@@ -1433,7 +1469,19 @@ function CommissionsBar.Start(context)
         BuildSoon()
     end
 
+    -- The game's buttons only hear left clicks, so this checks if the mouse is on the sort button.
+    local function OnRightClick()
+        Attempt("Flipping the order", function()
+            if not (IsReal(sortButton) and sortButton.Button:IsHovered()) then return end
+            CommissionOrder.Flip()
+            rebuild()
+        end)
+    end
+
     LoadSaved()
+    RegisterKeyBind(Key.RIGHT_MOUSE_BUTTON, function()
+        if sortButton then ExecuteInGameThread(OnRightClick) end
+    end)
 
     -- The game does this when a save loads, and when you sit down at or leave a station.
     RegisterHook("/Script/Engine.PlayerController:ClientRestart", Connect)
