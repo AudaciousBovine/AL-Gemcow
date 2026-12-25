@@ -44,6 +44,7 @@ local Localization = require("Framework.Localization")
 local Pieces = require("Framework.Pieces")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
 local Reservations = require("Features.CommissionsBar.Reservations")
+local Scrolls = require("Features.CommissionsBar.Scrolls")
 
 local CommissionsBar = {}
 
@@ -66,7 +67,6 @@ local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 local ARROW_ICON = TEXTURES .. "T_TriArrow" -- points up; turned over while the list is closed
 local SORT_ICON = TEXTURES .. "T_Icon_Direction_" -- and Up or Down, like the ore box's own Auto-Sort
 local TIME_ICON = TEXTURES .. "T_Icon_SandTime"
-local RESERVED_ICON = TEXTURES .. "T_Icon_Quest" -- the scroll the game uses for commissions
 local TICK = TEXTURES .. "T_Mark_Tick"
 local CROSS = TEXTURES .. "T_Mark_Cross"
 local ROW_PICTURE = TEXTURES .. "T_GFWindow_CenterGradient"
@@ -132,20 +132,12 @@ local MINUS_WIDTH, MINUS_HEIGHT = 16, 3
 local EDGE_GAP = 20 -- from the side of the screen, until it's dragged
 local DRAG_START = 5 -- how far the mouse has to move before it's a drag and not a click
 local MOST_CARD_HEIGHT = 700
-local MARK_SIZE, MARK_OVERHANG = 20, 4 -- the scroll on a reserved gem, and how far it hangs over the corner
-local ICON_PIECES = 2 -- what the game puts on an item's icon: the icon, and the equipped mark
-local LIST_ICON_PIECES = 2 -- and on a commission's icon in its own list: the frame, and the icon
-local LIST_MARK_SIZE = 34
-local ORE_MARK_SIZE, ORE_MARK_OVERHANG = 28, 4 -- on an ore's square at the ore box
-local UNDER_MENUS = -1 -- a layer below everything else, so the scrolls on ores never cover a window
 
 local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
 local CREAM = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 } -- the same as the text
 local YELLOW = { R = 1.0, G = 0.6, B = 0.05, A = 1.0 }
 local RED = { R = 1.0, G = 0.05, B = 0.15, A = 1.0 }
 local GREEN = { R = 0.036, G = 0.26, B = 0.108, A = 1.0 } -- the game's green, if a row doesn't have a colour
-local GOLD = { R = 1.0, G = 0.62, B = 0.2, A = 1.0 } -- something is reserved for this one
-local SILVER = { R = 0.7, G = 0.75, B = 0.8, A = 1.0 } -- reserved for one that isn't open
 local TICK_GREEN = { R = 0.25, G = 0.9, B = 0.32, A = 1.0 } -- these two are the game's own
 local CROSS_RED = { R = 0.95, G = 0.32, B = 0.28, A = 1.0 }
 local DIM = { R = 1.0, G = 1.0, B = 1.0, A = 0.35 } -- nothing reserved for this one yet
@@ -180,7 +172,6 @@ local barLayer = 0 -- higher layers are drawn on top; the game keeps most screen
 local openScreen -- the cutting options, Choose Facet Cut or Gem Case while it's open, or nil
 local gemRows = {} -- the rows in the Gem Case's list
 local reserveButton -- ours, under the gem's info in the Gem Case
-local oreScrolls = {} -- the scrolls on reserved ores at the ore box
 local oreButton -- ours, under the picked ore's info at the ore box
 local gemCase -- the Gem Case's window while it's open, or nil
 local oreMarks = {} -- the ticks and crosses on the bar at the ore box, so they can change by themselves
@@ -580,7 +571,7 @@ end
 local function MakeSmallButton(controller)
     smallSize = TOGGLE_SIZES[isActive().ToggleSize] or TOGGLE_SIZES.Large
     bar = Pieces.Make(Pieces.TEXT_CLASS, controller)
-    dragButton = MakeButton(controller, RESERVED_ICON, function()
+    dragButton = MakeButton(controller, Scrolls.PICTURE, function()
         if wasDragged then return end
         minimized = false
         rebuild()
@@ -603,7 +594,7 @@ local function AddRow(list, controller, commission, preview)
 
     local line = Pieces.Plain("HorizontalBox", bar)
     line:SetVisibility(Pieces.CLICK_THROUGH)
-    local typeColour = IsReserved(commission.Id) and GOLD or DIM
+    local typeColour = IsReserved(commission.Id) and Scrolls.GOLD or DIM
     Pieces.NextInLine(line, Pieces.InBox(bar, Pieces.Picture(bar, typeIcon, typeColour), TYPE_SIZE, TYPE_SIZE), 0)
     local time = Pieces.Picture(bar, TIME_ICON, TimeColour(commission.Quest))
     Pieces.NextInLine(line, Pieces.InBox(bar, time, TIME_SIZE, TIME_SIZE), 8)
@@ -744,12 +735,9 @@ local function CurrentPlace(controller)
     return openScreen or controller.Pawn:GetClass():GetFName():ToString()
 end
 
-local function LayoutLibrary()
-    return StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary")
-end
-
 local function ScreenSize(controller)
-    local size, scale = LayoutLibrary():GetViewportSize(controller), LayoutLibrary():GetViewportScale(controller)
+    local library = Pieces.LayoutLibrary()
+    local size, scale = library:GetViewportSize(controller), library:GetViewportScale(controller)
     return size.X / scale, size.Y / scale
 end
 
@@ -917,142 +905,40 @@ end
 -- Which colour of scroll this gem gets, if any: gold for the commission you're looking at.
 local function MarkColour(gemId, currentId)
     for _, commission in ipairs((GetCommissions())) do
-        if Reservations.Of(commission.Id) == gemId then return commission.Id == currentId and GOLD or SILVER end
-    end
-end
-
--- A picture by itself on the screen. The game's text piece is only used as something to hold it.
-local function MakeFloatingPicture(controller, texture, colour, size)
-    local holder = Pieces.Make(Pieces.TEXT_CLASS, controller)
-    holder.WidgetTree.RootWidget = Pieces.Picture(holder, texture, colour)
-    holder:SetVisibility(Pieces.CLICK_THROUGH)
-    holder:SetRenderOpacity(0) -- until it's in the right place
-    holder:AddToViewport(UNDER_MENUS)
-    holder:SetDesiredSizeInViewport({ X = size, Y = size })
-    return holder
-end
-
--- Where the top left corner of an ore's square is on the screen, or nil if it can't be seen.
-local function SquareCorner(controller, ore)
-    if not ore.InStorage or ore.bHidden or not ore.StoragePlane:IsVisible() then return nil end
-    local middle, reach = {}, {}
-    StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
-        :GetComponentBounds(ore.StoragePlane, middle, reach, {})
-    middle, reach = middle.Origin or middle, reach.BoxExtent or reach
-    local left, top
-    for _, x in ipairs({ -1, 1 }) do
-        for _, y in ipairs({ -1, 1 }) do
-            for _, z in ipairs({ -1, 1 }) do
-                local place = { X = middle.X + x * reach.X, Y = middle.Y + y * reach.Y, Z = middle.Z + z * reach.Z }
-                local spot = {}
-                if not LayoutLibrary():ProjectWorldLocationToWidgetPosition(controller, place, spot, false) then
-                    return nil
-                end
-                spot = spot.ScreenPosition or spot
-                left, top = math.min(left or spot.X, spot.X), math.min(top or spot.Y, spot.Y)
-            end
+        if Reservations.Of(commission.Id) == gemId then
+            return commission.Id == currentId and Scrolls.GOLD or Scrolls.SILVER
         end
     end
-    return left, top
 end
 
-local function RemoveOreScrolls()
-    for _, scroll in ipairs(oreScrolls) do
-        if IsReal(scroll.Holder) then scroll.Holder:RemoveFromParent() end
-    end
-    oreScrolls = {}
-end
-
--- Puts a scroll on each reserved ore: gold for the open commission, or the one you're delivering, and
--- silver for another. The squares
--- move when you zoom, scroll or drag, so the scrolls follow them once a frame, but only at the ore
--- box and only while something is reserved.
+-- Gold for the open commission, or the one you're delivering, and silver for another. Only at the ore box.
 local function UpdateOreScrolls()
-    RemoveOreScrolls()
+    Scrolls.ClearOres()
     local controller = isActive() and PlayerAtStation()
     if not controller or CurrentPlace(controller) ~= ORE_BOX then return end
     local currentId = ListShown() and openId
     if IsDeliveringOre(controller) then
         currentId = IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
     end
-    local colours, any = {}, false
+    local colours = {} -- by ore
     for _, commission in ipairs((GetCommissions())) do
         local id = Reservations.Of(commission.Id)
-        if id then
-            colours[id], any = commission.Id == currentId and GOLD or SILVER, true
-        end
+        if id then colours[id] = commission.Id == currentId and Scrolls.GOLD or Scrolls.SILVER end
     end
-    if not any then return end
+    if not next(colours) then return end
 
-    local scrolls = {}
+    local list = {}
     for _, ore in ipairs(FindAllOf("BP_VoxelWorldCtl_C") or {}) do
-        local colour = IsReal(ore) and not ore.AsGood and colours[IdText(ore.Guid)]
-        if colour then
-            local holder = MakeFloatingPicture(controller, RESERVED_ICON, colour, ORE_MARK_SIZE)
-            table.insert(scrolls, { Holder = holder, Ore = ore })
-            oreScrolls = scrolls -- so they're removed even if a later one goes wrong
-        end
+        local colour = IsReal(ore) and not ore.AsGood and colours[IdText(ore.Guid)] -- AsGood is for sale
+        if colour then table.insert(list, { Ore = ore, Colour = colour }) end
     end
-
-    local function Follow()
-        if oreScrolls ~= scrolls or #scrolls == 0 then return end -- they've been replaced or removed
-        local worked, problem = pcall(function()
-            for _, scroll in ipairs(scrolls) do
-                if not IsReal(scroll.Holder) then
-                    oreScrolls = {}
-                    return
-                end
-                local left, top
-                if IsReal(scroll.Ore) then left, top = SquareCorner(controller, scroll.Ore) end
-                if left then
-                    local spot = { X = left - ORE_MARK_OVERHANG, Y = top - ORE_MARK_OVERHANG }
-                    scroll.Holder:SetPositionInViewport(spot, false)
-                end
-                scroll.Holder:SetRenderOpacity(left and 1 or 0)
-            end
-        end)
-        if not worked then
-            note("Following the reserved ores didn't work, so they have no scrolls: " .. tostring(problem))
-            pcall(RemoveOreScrolls)
-            return
-        end
-        ExecuteInGameThreadAfterFrames(1, Follow)
-    end
-    Follow()
-end
-
--- Puts the scroll in the top left of an icon. The game reuses rows for other things, so a scroll
--- that's already there is recoloured, or hidden if there's no colour. Owner is the piece the icon is
--- part of, and gamePieces is how many things the game puts there itself.
-local function PutScroll(pieces, owner, gamePieces, colour, size, overhang)
-    local count = pieces:GetChildrenCount()
-    local mark = count > gamePieces and pieces:GetChildAt(count - 1) or nil
-    if not colour then
-        if mark then mark:SetVisibility(Pieces.HIDDEN) end
-        return
-    end
-    if not mark then
-        mark = Pieces.Picture(owner, RESERVED_ICON, colour)
-        mark:SetDesiredSizeOverride({ X = size, Y = size })
-        local slot = pieces:AddChildToOverlay(mark)
-        slot:SetHorizontalAlignment(Pieces.LEFT)
-        slot:SetVerticalAlignment(Pieces.UP)
-        slot:SetPadding({ Left = -overhang, Top = -overhang, Right = 0, Bottom = 0 })
-    end
-    mark:SetColorAndOpacity(colour)
-    mark:SetVisibility(Pieces.CLICK_THROUGH)
-end
-
--- On a gem in the Gem Case, or in the menu for picking what to deliver.
-local function MarkGem(row, colour)
-    local icon = row.WBP_GFIcon
-    PutScroll(icon.Border:GetParent(), icon, ICON_PIECES, colour, MARK_SIZE, MARK_OVERHANG)
+    Scrolls.OnOres(controller, list, note)
 end
 
 local function UpdateMark(row)
     local colour
     if IsReal(bar) then colour = MarkColour(IdText(row.ItemData[ITEM_ID]), ListShown() and openId) end
-    MarkGem(row, colour)
+    Scrolls.OnGem(row, colour)
 end
 
 local function UpdateDeliveryMark(row)
@@ -1061,14 +947,13 @@ local function UpdateDeliveryMark(row)
         local current = IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
         colour = MarkColour(IdText(row.ItemData[ITEM_ID]), current)
     end
-    MarkGem(row, colour)
+    Scrolls.OnGem(row, colour)
 end
 
 -- On a commission in the game's own list, if something is kept for it.
 local function MarkInGameList(row, quest)
     local id = isActive() and IdOf(quest)
-    local colour = id and IsReserved(id) and GOLD or nil
-    PutScroll(row.Image_Icon:GetParent(), row, LIST_ICON_PIECES, colour, LIST_MARK_SIZE, 0)
+    Scrolls.OnCommission(row, id and IsReserved(id) and Scrolls.GOLD or nil)
 end
 
 local function UpdateMarks()
@@ -1146,7 +1031,7 @@ function CommissionsBar.Start(context)
             if not (grab and IsReal(bar) and IsReal(dragButton)) then return end
             local controller = bar:GetOwningPlayer()
             if dragButton.Button:IsPressed() then
-                local mouse = LayoutLibrary():GetMousePositionOnViewport(controller)
+                local mouse = Pieces.LayoutLibrary():GetMousePositionOnViewport(controller)
                 local moved = math.max(math.abs(mouse.X - grab.StartX), math.abs(mouse.Y - grab.StartY))
                 wasDragged = wasDragged or moved > DRAG_START
                 if wasDragged then
@@ -1168,7 +1053,7 @@ function CommissionsBar.Start(context)
         if grab or not (IsReal(dragButton) and button:GetAddress() == dragButton:GetAddress()) then return end
         wasDragged = false
         local controller = bar:GetOwningPlayer()
-        local mouse = LayoutLibrary():GetMousePositionOnViewport(controller)
+        local mouse = Pieces.LayoutLibrary():GetMousePositionOnViewport(controller)
         local spotName = SpotName(CurrentPlace(controller))
         local corner = MoveBar(controller, spots[spotName])
         grab = {

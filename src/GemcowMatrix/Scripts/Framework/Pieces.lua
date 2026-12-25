@@ -34,6 +34,9 @@ end
 -- Loads a picture, a text style or anything else that isn't a class.
 function Pieces.Load(path) return Pieces.Class(path .. "." .. path:match("[^/]+$")) end
 
+-- For where things are on the screen, and how big it is.
+function Pieces.LayoutLibrary() return StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary") end
+
 -- Another of one of the game's own pieces.
 function Pieces.Make(classPath, controller)
     local library = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary")
