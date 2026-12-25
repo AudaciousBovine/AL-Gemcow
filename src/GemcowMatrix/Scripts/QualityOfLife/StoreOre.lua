@@ -32,9 +32,13 @@ local STORE_SMALL = { What = "Storing the small ores", Button = "Button_PlaceSma
 
 -- The card works out the small ores after it opens, so the button isn't always there right away.
 local MOST_FRAMES = 90
+-- Storing a whole ore takes about 0.16 seconds. If it's still there after this many, it didn't fit.
+local SECONDS_TO_GO = 0.3
 
 local isStoring = false
 local isHidingCard = false -- while the card that opens next is ours
+local nextAction -- what you pressed while it was finding out if the ore fits
+local Store
 
 -- The bench you're sitting at, and its part that holds tools. Nil if you're not at it, or it's
 -- being used to look at an ore at Reception, which isn't yours.
@@ -55,7 +59,7 @@ local function OpenCard(bench, hands)
 end
 
 local function Stop()
-    isStoring, isHidingCard = false, false
+    isStoring, isHidingCard, nextAction = false, false, nil
 end
 
 -- Runs the step each frame until it gives back true, or time runs out. It gets the bench and the hands.
@@ -82,17 +86,24 @@ end
 
 -- With the Workbench's own step. The game takes a moment to check if it fits, so this waits to see if it went.
 local function StoreDirectly(context, action)
-    local ore
+    local ore, goneBy
     EachFrame(context, action, function(bench, hands)
         if ore then
             local onBench = bench.CurrentVoxelWorldCtl
-            if IsReal(onBench) and onBench:GetAddress() == ore then return false end
+            if IsReal(onBench) and onBench:GetAddress() == ore then
+                if os.clock() < goneBy then return false end
+                context.Log("The ore is still on the bench.")
+                local waiting = nextAction
+                if waiting then ExecuteInGameThreadAfterFrames(1, function() Store(context, waiting) end) end
+                return true
+            end
             context.Log("The ore was stored.")
             return true
         end
         if hands:GetState() == USING_TOOL then return false end
         ore = bench.CurrentVoxelWorldCtl:GetAddress()
         context.Log(action.What .. ".")
+        goneBy = os.clock() + SECONDS_TO_GO
         bench[action.Step](bench)
         return false
     end, function() context.Log("The ore is still on the bench.") end)
@@ -122,8 +133,12 @@ local function StoreWithCard(context, action, wasOpen)
     end)
 end
 
-local function Store(context, action)
-    if isStoring then return end
+function Store(context, action)
+    if isStoring then
+        -- The small ores may still fit when the whole one doesn't, so that press isn't lost.
+        if not action.Step then nextAction = action end
+        return
+    end
     local bench, hands = Bench()
     if not bench then return end
     if not IsReal(bench.CurrentVoxelWorldCtl) then
