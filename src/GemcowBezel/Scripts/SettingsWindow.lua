@@ -31,6 +31,7 @@ local UNTINTED = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 } -- the picture's own col
 local WIDTH, ROW_HEIGHT, TITLE_HEIGHT = 400, 38, 60
 local NAME_WIDTH, VALUE_WIDTH, ARROW_SIZE = 140, 130, 34
 local FIELD_NAME_WIDTH, FIELD_WIDTH = 60, 308
+local FIELD_HEIGHT, FIELD_ROW_HEIGHT = 46, 50 -- as tall as the one in the jewellery presets
 local BUTTON_SIZE, BUTTON_ROW_HEIGHT = 50, 56 -- the Small size from Matrix's commissions bar
 local THIRD_WIDTH, BUTTON_GAP = 117, 8 -- three buttons across the window
 local LAYERS_BUTTON_WIDTH, LAYERS_ARROW_SIZE = 68, 12
@@ -54,7 +55,6 @@ local LIST_EDGE = 4 -- leaves room for the ornament, and lines the layers up wit
 local FOOTER_HEIGHT, KEYS_GAP = 56, 24 -- the bar of keys along the bottom
 local SWATCH_WIDTH, SWATCH_DROP, SIDE_GAP = 50, 5, 16
 local LEFT_SIDE = { X = 0.0, Y = 0.5 } -- its spot is for the middle of its left side
-local FIELD_COLOUR = { R = 0.006, G = 0.006, B = 0.006, A = 1.0 } -- what the game puts behind its text fields
 
 local GAME_COLOUR = { R = 0.716, G = 0.597, B = 0.423, A = 1.0 } -- the game's usual text
 
@@ -131,10 +131,10 @@ local function PutInRow(line, content, width, height)
     slot:SetVerticalAlignment(Pieces.MIDDLE)
 end
 
-local function NewRow(column, name, nameWidth)
+local function NewRow(column, name, nameWidth, height)
     local line = Pieces.Plain("HorizontalBox", window)
     PutInRow(line, Pieces.Text(player, Text(name), "S"), nameWidth or NAME_WIDTH)
-    local slot = column:AddChildToVerticalBox(Pieces.InBox(window, line, nil, ROW_HEIGHT))
+    local slot = column:AddChildToVerticalBox(Pieces.InBox(window, line, nil, height or ROW_HEIGHT))
     slot:SetPadding({ Left = SIDE_GAP, Top = 0, Right = SIDE_GAP, Bottom = 0 })
     return line
 end
@@ -362,9 +362,9 @@ local function FollowText(grip, framesLeft)
 end
 
 local function AddTextRow(column)
-    local line = NewRow(column, "Settings.Text", FIELD_NAME_WIDTH)
-    field = Pieces.Plain("EditableText", window)
-    Attempt("The text field's font", function() Pieces.UseGameFont(field, "S") end)
+    local line = NewRow(column, "Settings.Text", FIELD_NAME_WIDTH, FIELD_ROW_HEIGHT)
+    field = Pieces.Plain("EditableTextBox", window)
+    Attempt("The text field's style", function() Pieces.UseTextBoxStyle(field) end)
     field:SetText(FText(Look.Now.Text))
     field.SelectAllTextWhenFocused = true
     -- The game doesn't say when a field is clicked, so an invisible button over it does. It's out of the way
@@ -375,11 +375,10 @@ local function AddTextRow(column)
         field:SetKeyboardFocus()
         FollowText(grip, FRAMES_TO_FOCUS)
     end
-    local dark = Pieces.Plain("Overlay", window)
-    Pieces.Layer(dark, Pieces.Block(window, FIELD_COLOUR), Pieces.FILL, Pieces.FILL)
-    Pieces.Layer(dark, field, Pieces.FILL, Pieces.MIDDLE, { Left = 8, Right = 8 })
-    Pieces.Layer(dark, grip, Pieces.FILL, Pieces.FILL)
-    PutInRow(line, dark, FIELD_WIDTH, ARROW_SIZE)
+    local box = Pieces.Plain("Overlay", window)
+    Pieces.Layer(box, field, Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(box, grip, Pieces.FILL, Pieces.FILL)
+    PutInRow(line, box, FIELD_WIDTH, FIELD_HEIGHT)
 end
 
 -- Near the edge of the screen, opening the layers moves the window over. It isn't remembered as its

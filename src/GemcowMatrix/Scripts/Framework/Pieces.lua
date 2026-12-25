@@ -12,6 +12,7 @@ local WBPS = "/Game/AGCMC/UIMisc/WBPs/"
 local BORDER_CLASS = WBPS .. "WBP_GCMCBorder.WBP_GCMCBorder_C"
 local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 local TEXT_STYLES = "/Game/AGCMC/UIMisc/TextStyles/TS_Text_"
+local PRESET_DIALOG = "/Game/AGCMC/CharacterAndItem/Adornment/WBP_AdornmentPresetDialog.WBP_AdornmentPresetDialog_C"
 
 -- The sizes and colours of the game's own switch.
 local SWITCH_WIDTH, SWITCH_HEIGHT, KNOB_SIZE, KNOB_CORE, KNOB_EDGE = 52, 24, 16, 6, 4
@@ -148,6 +149,15 @@ end
 
 -- Makes a text field use the game's font, in one of its sizes.
 function Pieces.UseGameFont(field, size) field:SetFont(Pieces.Load(TEXT_STYLES .. size).FontInfo) end
+
+-- Makes an "EditableTextBox" look like the one for a jewellery preset's name: its frame, colours, font and spacing.
+-- Do this before putting it in anything, since it only reads its style when it's first drawn.
+function Pieces.UseTextBoxStyle(box)
+    Pieces.Class(PRESET_DIALOG) -- so it's loaded
+    local original = StaticFindObject(PRESET_DIALOG .. ":WidgetTree.NameInput")
+    if not Pieces.IsReal(original) then error("the game's text box wasn't found") end
+    box.WidgetStyle = original.WidgetStyle
+end
 
 -- A plain box of one colour.
 function Pieces.Block(owner, colour)
