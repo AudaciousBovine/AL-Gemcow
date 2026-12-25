@@ -60,13 +60,30 @@ local function ItemButtons(page)
     return buttons
 end
 
+-- The menu's page of items, or nil if it isn't ready.
+local function OpenPage()
+    local menu = State.Player().WBP_CharacterWindow
+    if not IsReal(menu) or menu.InDestroy or not IsReal(menu.Page_Inventory) then return nil end
+    return menu.Page_Inventory, menu
+end
+
+-- The one to press, or nil. More than one means it can't be sure which is right, unless the action says it's the first.
+local function MainButton(buttons, action)
+    return (#buttons == 1 or action.UseFirst) and buttons[1] or nil
+end
+
+-- The button that the key would press for the item that's picked, or nil.
+function ItemMenus.Button(action)
+    local page = OpenPage()
+    return page and MainButton(ItemButtons(page), action)
+end
+
 -- Works on the item you're pointing at if the menu allows it, or else the one you've picked. Action is one from the
 -- list above. UseFirst is for a menu that can have more than one button, where the first is the right one.
 function ItemMenus.Use(context, action)
     local what = action.What
-    local menu = State.Player().WBP_CharacterWindow
-    if not IsReal(menu) or menu.InDestroy or not IsReal(menu.Page_Inventory) then return end
-    local page = menu.Page_Inventory
+    local page, menu = OpenPage()
+    if not page then return end
     local function AmountWindow() -- the one that asks how many
         if action.AmountWindow then return action.AmountWindow() end
         return menu.WBP_NumControl
@@ -96,18 +113,18 @@ function ItemMenus.Use(context, action)
         framesToWait = framesToWait - 1
         if framesToWait > 0 then return false end
         local buttons = ItemButtons(page)
-        if #buttons == 1 or (#buttons > 1 and action.UseFirst) then
-            local isGamePressing = buttons[1].Button:HasKeyboardFocus()
-            if not PressOnce(buttons[1]) then return action.OnlyNow == true end
-            context.Log(what .. ", with the button " .. buttons[1].Text:ToString() .. ".")
+        local button = MainButton(buttons, action)
+        if button then
+            local isGamePressing = button.Button:HasKeyboardFocus()
+            if not PressOnce(button) then return action.OnlyNow == true end
+            context.Log(what .. ", with the button " .. button.Text:ToString() .. ".")
             if not action.JustOne then return true end
             framesToAsk = isGamePressing and FRAMES_TO_LET_GO or FRAMES_TO_ASK
             return AnswerHowMany() -- right away, so the window is hidden before it's drawn
         end
-        -- More than one means it can't be sure which is right, so it presses none of them.
         if #buttons > 1 and not hasLogged then
             hasLogged = true
-            for _, button in ipairs(buttons) do context.Log("A button here: " .. button.Text:ToString()) end
+            for _, other in ipairs(buttons) do context.Log("A button here: " .. other.Text:ToString()) end
         end
         return action.OnlyNow == true
     end, function()

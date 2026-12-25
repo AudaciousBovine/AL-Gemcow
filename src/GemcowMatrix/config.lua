@@ -98,6 +98,11 @@ return {
             CarefulKey = "SHIFT+SPACE",
         },
 
+        -- Shows which key presses a button, on the button itself. Changing a key above changes what it shows.
+        Keycaps = {
+            Enabled = true,
+        },
+
         -- A bar at your stations that lists the commissions you've accepted.
         CommissionsBar = {
             Enabled = true,

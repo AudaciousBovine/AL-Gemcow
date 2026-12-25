@@ -17,6 +17,8 @@
 
     "Vendors.Owned": "{heading} (Owned)",
 
+    "Keys.Shift": "Shift",
+
     "Mod.Subtitle": "Core and Quality of Life",
     "Mod.Header.General": "General",
     "Mod.Header.Commissions": "Commissions Bar",
@@ -30,6 +32,8 @@
     "Mod.StoreOre.Info": "At the Workbench, Space stores the ore, and Shift + Space stores only the small ones.",
     "Mod.SpaceMenus": "Space in Menus",
     "Mod.SpaceMenus.Info": "Space starts work on an ore in the Ore Box, takes out, repairs or crafts a tool, and continues dialogue. Shift + Space delivers, sells, buys and enjoys an indulgence.",
+    "Mod.Keycaps": "Keycaps",
+    "Mod.Keycaps.Info": "Shows which key presses a button, on the button itself.",
     "Mod.Vendors": "Vendors Show Owned",
     "Mod.Vendors.Info": "Shops and crafting show how many of each item you already own, like 3 (1).",
     "Mod.AutoTrack": "Don't Auto-Track Quests",

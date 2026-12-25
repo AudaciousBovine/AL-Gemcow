@@ -20,6 +20,7 @@ local FEATURES = {
     "QualityOfLife.PutToolDown",
     "QualityOfLife.StoreOre",
     "QualityOfLife.SpaceInMenus",
+    "QualityOfLife.Keycaps",
     "Features.CommissionsBar.CommissionsBar",
 }
 

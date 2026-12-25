@@ -116,6 +116,16 @@ function Actions.Add(action)
     end
 end
 
+-- Every action that a key could run right now.
+function Actions.Here()
+    local here, top = {}, State.Top()
+    for _, actions in pairs(byKey) do
+        local action = ActionFor(actions, top)
+        if action and action.Context.Active() then here[#here + 1] = action end
+    end
+    return here
+end
+
 function Actions.ChangeKey(action, key)
     for _, actions in pairs(byKey) do
         for place, other in pairs(actions) do

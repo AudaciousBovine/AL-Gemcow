@@ -29,6 +29,9 @@
 - "Shift + Space" delivers, sells, buys, places a gem in a Stele, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
 - They use what you're pointing at, or else what you've selected. Both keys can be changed in `config.lua`.
 
+#### Keycaps
+- Buttons show the key that presses them, like Space or Shift + Space, in the menus with a list of items.
+
 #### Vendors Show Owned
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).
 

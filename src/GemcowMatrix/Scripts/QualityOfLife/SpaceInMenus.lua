@@ -37,9 +37,10 @@ local SpaceInMenus = {}
 
 function SpaceInMenus.Start(context)
     local settings = context.Active() or {}
-    local function Add(isCareful, place, what, run)
+    -- Button gives back the one the key would press, so it can show the key.
+    local function Add(isCareful, place, what, run, button)
         Actions.Add({
-            What = what, In = place, Context = context,
+            What = what, In = place, Context = context, Button = button,
             Key = isCareful and settings.CarefulKey or not isCareful and settings.Key or nil,
             Default = isCareful and "SHIFT+SPACE" or "SPACE",
             Run = function()
@@ -55,9 +56,11 @@ function SpaceInMenus.Start(context)
     for menu, action in pairs(ItemMenus.Menus) do
         Add(action.Careful or false, menu, action.What, function()
             ItemMenus.Use(context, action)
-        end)
+        end, function() return ItemMenus.Button(action) end)
     end
-    Add(true, "Any New List", ItemMenus.New.What, function() ItemMenus.Use(context, ItemMenus.New) end)
+    Add(true, "Any New List", ItemMenus.New.What, function()
+        ItemMenus.Use(context, ItemMenus.New)
+    end, function() return ItemMenus.Button(ItemMenus.New) end)
     for menu, kind in pairs(HoldToUnlock.Units) do
         Add(false, menu, "Holding to unlock", function() HoldToUnlock.Use(context, kind) end)
     end

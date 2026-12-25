@@ -41,6 +41,12 @@
         },
         {
             "type": "toggle",
+            "name": "Mod.Keycaps",
+            "setting": "Features.Keycaps.Enabled",
+            "description": "Mod.Keycaps.Info"
+        },
+        {
+            "type": "toggle",
             "name": "Mod.Vendors",
             "setting": "Features.VendorsShowOwned.Enabled",
             "description": "Mod.Vendors.Info"
