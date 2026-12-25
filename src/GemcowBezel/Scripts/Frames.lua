@@ -7,6 +7,7 @@ local Dragging = require("Dragging")
 local Icons = require("Icons")
 local Look = require("Look")
 local Pieces = require("Pieces")
+local Words = require("Words")
 
 local Frames = {}
 
@@ -41,6 +42,13 @@ local LINE_COLOUR = { R = 1.0, G = 0.847, B = 0.533, A = 0.5 }
 local DIAMOND_COLOUR = { R = 0.706, G = 0.58, B = 0.478, A = 1.0 }
 local TAIL_ACROSS, TAIL_OVERLAP = 30, 8
 local DIAMOND_SIZE, DIAMOND_EDGE, DIAMOND_ROOM = 23, 25, 40
+-- For each alignment: the side of the frame, and the game's number for the lines.
+local ALIGN = {
+    Left = { Side = Pieces.LEFT, Justify = 0 },
+    Centre = { Side = Pieces.MIDDLE, Justify = 1 },
+    Right = { Side = Pieces.RIGHT, Justify = 2 },
+}
+local ICON_IN_TEXT, SPACE = 1.5, 0.28 -- compared to the font size
 local SMALL_ICON, SMALL_ICON_EDGE = 20, 14
 local SMALL_DIAMOND, SMALL_DIAMOND_EDGE = 12, 10 -- for the little previews
 
@@ -251,7 +259,10 @@ local function Refresh(look)
     end
     local space = look.AutoSize and look.Padding or 0
     local sides = space + (look.AutoSize and look.Style == "Upgrade" and DIAMOND_ROOM or 0)
-    piece.Words:SetPadding({ Left = sides, Top = space, Right = sides, Bottom = space })
+    local left = look.TextAlign == "Left" and math.max(sides, look.Padding) or sides
+    local right = look.TextAlign == "Right" and math.max(sides, look.Padding) or sides
+    piece.Words:SetHorizontalAlignment(ALIGN[look.TextAlign].Side)
+    piece.Words:SetPadding({ Left = left, Top = space, Right = right, Bottom = space })
     piece.Backing:SetColorAndOpacity(Frames.Colour(look.BackColour, player) or COLOURS.Black)
     piece.Backing:SetRenderOpacity(look.Backing / 100)
     piece.BackingSlot:SetPadding(EDGES[look.Style])
@@ -361,37 +372,76 @@ local function AddLines(inside, window, controller, style, diamondSize, diamondE
 end
 
 -- Nil if there isn't one, or it can't be loaded.
-local function MakeIcon(window, look, size)
-    if look.Icon == "" then return nil end
-    local ok, icon = pcall(Pieces.Picture, window, Icons.Path(look.Icon),
+local function MakeIcon(window, look, name, size)
+    if name == "" then return nil end
+    local ok, icon = pcall(Pieces.Picture, window, Icons.Path(name),
         Frames.Colour(look.IconColour, player) or COLOURS.White)
     if ok then return Pieces.InBox(window, icon, size, size) end
-    log("The icon " .. look.Icon .. " couldn't be shown: " .. tostring(icon))
+    log("The icon " .. name .. " couldn't be shown: " .. tostring(icon))
     return nil
 end
 
--- The words by themselves, or with an icon beside them. With no words, it's only the icon.
-local function WithIcon(text, window, look)
-    local icon = MakeIcon(window, look, look.IconSize)
-    if not icon then return text end
-    if not Look.HasWords(look) then return icon end
-    local side, gap = look.IconSide, look.IconGap
-    local isAcross = side == "Left" or side == "Right"
-    local row = Pieces.Plain(isAcross and "HorizontalBox" or "VerticalBox", window)
-    local function Add(content, edges)
-        local slot
-        if isAcross then
-            slot = row:AddChildToHorizontalBox(content)
-            slot:SetVerticalAlignment(Pieces.MIDDLE)
-        else
-            slot = row:AddChildToVerticalBox(content)
-            slot:SetHorizontalAlignment(Pieces.MIDDLE)
-        end
-        slot:SetPadding({ Left = edges.Left or 0, Top = edges.Top or 0, Right = 0, Bottom = 0 })
+-- The words, with any icons that are in them. Texts gets each of the game's texts that were used.
+local function MakeWords(window, look, texts)
+    local style, colour = Look.TextStyle(look) or "M", Frames.Colour(look.TextColour, player)
+    local align, wrap = ALIGN[look.TextAlign], look.WrapWidth
+    local function Text(words, justify, wrapAt)
+        texts[#texts + 1] = Pieces.Text(player, words, style, colour, justify, wrapAt)
+        return texts[#texts]
     end
-    local isFirst = side == "Left" or side == "Above"
-    Add(isFirst and icon or text, {})
-    Add(isFirst and text or icon, isAcross and { Left = gap } or { Top = gap })
+    if not Words.HasIcons(look.Text) then return Text(Words.Shown(look.Text), align.Justify, wrap) end
+
+    local size, space = look.FontSize * ICON_IN_TEXT, look.FontSize * SPACE
+    -- Adds each part to a box, and gives back the first one's slot.
+    local function Fill(parts, addTo)
+        local firstSlot
+        for _, part in ipairs(parts) do
+            local content = part.Text and Text(part.Text) or part.Icon and MakeIcon(window, look, part.Icon, size)
+            if content then
+                local slot = addTo(content)
+                slot:SetVerticalAlignment(Pieces.MIDDLE)
+                slot:SetPadding({ Left = 0, Top = 0, Right = part.SpaceAfter and space or 0, Bottom = 0 })
+                firstSlot = firstSlot or slot
+            end
+        end
+        return firstSlot
+    end
+
+    if wrap > 0 then
+        local box = Pieces.Plain("WrapBox", window)
+        box.bExplicitWrapSize = true
+        box.WrapSize = wrap
+        box.HorizontalAlignment = align.Side
+        for i, parts in ipairs(Words.Split(look.Text, true)) do
+            local slot = Fill(parts, function(content) return box:AddChildToWrapBox(content) end)
+            if i > 1 and slot then slot:SetNewLine(true) end
+        end
+        return box
+    end
+    local column = Pieces.Plain("VerticalBox", window)
+    for _, parts in ipairs(Words.Split(look.Text)) do
+        local line = Pieces.Plain("HorizontalBox", window)
+        Fill(parts, function(content) return line:AddChildToHorizontalBox(content) end)
+        column:AddChildToVerticalBox(line):SetHorizontalAlignment(align.Side)
+    end
+    return column
+end
+
+-- The words by themselves, or with an icon on either side. With no words, it's only the icons.
+local function WithIcons(text, window, look)
+    if not Look.HasIcon(look) then return text end
+    local row = Pieces.Plain("HorizontalBox", window)
+    local isFirst = true
+    local function Add(content)
+        if not content then return end
+        local slot = row:AddChildToHorizontalBox(content)
+        slot:SetVerticalAlignment(Pieces.MIDDLE)
+        slot:SetPadding({ Left = isFirst and 0 or look.IconGap, Top = 0, Right = 0, Bottom = 0 })
+        isFirst = false
+    end
+    Add(MakeIcon(window, look, look.IconLeft, look.IconSize))
+    if Look.HasWords(look) then Add(text) end
+    Add(MakeIcon(window, look, look.IconRight, look.IconSize))
     return row
 end
 
@@ -462,11 +512,14 @@ function Frames.Preview(owner, controller, look, name)
     AddLines(inside, owner, controller, look.Style, SMALL_DIAMOND, SMALL_DIAMOND_EDGE)
     Pieces.Layer(inside, Pieces.Text(controller, name, "S", Frames.Colour(look.TextColour, controller)),
         Pieces.MIDDLE, Pieces.MIDDLE)
-    local icon = MakeIcon(owner, look, SMALL_ICON)
-    if icon then
-        Pieces.Layer(inside, icon, name == "" and Pieces.MIDDLE or Pieces.LEFT, Pieces.MIDDLE,
-            name ~= "" and { Left = SMALL_ICON_EDGE } or nil)
+    local function AddIcon(icon, side, edges)
+        local isAlone = name == "" and (look.IconLeft == "" or look.IconRight == "")
+        icon = MakeIcon(owner, look, icon, SMALL_ICON)
+        if not icon then return end
+        Pieces.Layer(inside, icon, isAlone and Pieces.MIDDLE or side, Pieces.MIDDLE, not isAlone and edges or nil)
     end
+    AddIcon(look.IconLeft, Pieces.LEFT, { Left = SMALL_ICON_EDGE })
+    AddIcon(look.IconRight, Pieces.RIGHT, { Right = SMALL_ICON_EDGE })
     return inside
 end
 
@@ -481,9 +534,8 @@ local function Put(look, layer)
     piece.Backing = MakeBacking(window, look)
     piece.BackingSlot = Pieces.Layer(inside, piece.Backing, Pieces.FILL, Pieces.FILL)
     AddLines(inside, window, player, look.Style, DIAMOND_SIZE, DIAMOND_EDGE)
-    local style = Look.TextStyle(look)
-    local text = Pieces.Text(player, look.Text, style or "M", Frames.Colour(look.TextColour, player))
-    piece.Label = WithTitleLines(WithIcon(text, window, look), window, look)
+    local texts = {}
+    piece.Label = WithTitleLines(WithIcons(MakeWords(window, look, texts), window, look), window, look)
     piece.Words = Pieces.Layer(inside, piece.Label, Pieces.MIDDLE, Pieces.MIDDLE)
     piece.Outline = AddOutline(inside, window)
     local grip
@@ -497,9 +549,11 @@ local function Put(look, layer)
     window:AddToViewport(layer)
     shown[look] = piece
     if not WINDOW_STYLES[look.Style] then ClearWindow(window) end -- the game sets it again when it shows
-    if not style and Look.HasWords(look) then
-        local ok, problem = pcall(Pieces.ChangeFontSize, text, look.FontSize)
-        if not ok then log("Changing the font size didn't work: " .. tostring(problem)) end
+    if not Look.TextStyle(look) and Look.HasWords(look) then
+        for _, text in ipairs(texts) do
+            local ok, problem = pcall(Pieces.ChangeFontSize, text, look.FontSize)
+            if not ok then log("Changing the font size didn't work: " .. tostring(problem)) end
+        end
     end
     Refresh(look)
 end

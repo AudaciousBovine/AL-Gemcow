@@ -18,6 +18,8 @@ function Dragging.ScreenSize(player)
     return size.X / scale, size.Y / scale
 end
 
+function Dragging.MouseY(player) return Layout():GetMousePositionOnViewport(player).Y end
+
 -- Keeps the whole window on the screen. Anchor is the part of the window its spot is for: 0 is its left
 -- or top, 1 is its right or bottom.
 local function Keep(spot, anchor, size, screen)

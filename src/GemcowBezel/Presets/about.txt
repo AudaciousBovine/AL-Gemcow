@@ -1,0 +1,1 @@
+Presets saved in Gemcow Bezel go in this folder. Keep the folder, or saving won't work.

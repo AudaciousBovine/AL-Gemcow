@@ -10,6 +10,10 @@ return {
         Settings = "F6",   -- opens and closes the settings window
         ShowFrames = "F7", -- shows or hides the frames
         HideUI = "F8",     -- hides the game's own UI, or brings it back
+
+        -- These two only work while the settings window is open, and not while you're typing.
+        Undo = "Z",          -- takes back the last change
+        DeleteLayer = "DEL", -- deletes the picked layer and everything inside it
     },
 
     Features = {

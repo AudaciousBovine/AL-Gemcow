@@ -5,6 +5,9 @@
     main.lua loads the settings and connects the keys.
     Frames.lua puts the pieces on the screen, Look.lua remembers how they look, and SettingsWindow.lua
     changes them. IconPicker.lua is the grid of icons from Icons.lua, and History.lua is for Undo.
+    Notice.lua is the short message after saving a preset.
+    Presets.lua saves layers to use again, and PresetPicker.lua shows them. PopUp.lua is the window for both pickers.
+    Words.lua reads the icons and new lines in the text.
     Freeze.lua pauses the game meanwhile, and HideUI.lua hides the game's own windows.
     Pieces.lua makes the game's windows, buttons and text for both, and Dragging.lua moves them.
 ]]
@@ -123,6 +126,9 @@ local function OnHideUI()
     return "The game's UI is hidden."
 end
 
+local function OnUndo() return SettingsWindow.Undo() and "Undid the last change." end
+local function OnDeleteLayer() return SettingsWindow.DeleteLayer() and "Deleted a layer." end
+
 local function Connect(name, default, action)
     local keyName = config.Keys and config.Keys[name] or default
     if not Key[keyName] then
@@ -133,7 +139,11 @@ local function Connect(name, default, action)
         ExecuteInGameThread(function()
             LoadConfig()
             local ok, result = pcall(action)
-            Log(ok and result or (name .. " didn't work: " .. tostring(result)))
+            if not ok then
+                Log(name .. " didn't work: " .. tostring(result))
+            elseif result then
+                Log(result)
+            end
         end)
     end)
     return keyName
@@ -147,6 +157,13 @@ SettingsWindow.Start(Log, function() if Frames.AreShown() then UpdateFreeze() en
 local settingsKey = Connect("Settings", "F6", OnSettings)
 local framesKey = Connect("ShowFrames", "F7", OnShowFrames)
 local hideKey = Connect("HideUI", "F8", OnHideUI)
+SettingsWindow.SetKeys({
+    Settings = settingsKey,
+    ShowFrames = framesKey,
+    HideUI = hideKey,
+    Undo = Connect("Undo", "Z", OnUndo),
+    DeleteLayer = Connect("DeleteLayer", "DEL", OnDeleteLayer),
+})
 RegisterKeyBind(Key.ESCAPE, function()
     ExecuteInGameThread(function()
         local ok, problem = pcall(OnEscape)

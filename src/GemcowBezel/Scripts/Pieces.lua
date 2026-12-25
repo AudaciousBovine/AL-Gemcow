@@ -22,6 +22,13 @@ local CORE_COLOUR = { R = 1.0, G = 0.846613, B = 0.532915, A = 1.0 }
 
 Pieces.BUTTON_CLASS = WBPS .. "WBP_GCMCButton.WBP_GCMCButton_C"
 
+-- The game's window ornament, turned to point at whatever is picked in a list.
+local POINTER, POINTER_SIZE = TEXTURES .. "T_WindowRec_New", 25
+Pieces.POINTER_ROOM = 26
+Pieces.BRIGHT = { R = 1.0, G = 0.847, B = 0.533, A = 1.0 } -- brighter than on a window, to stand out
+
+Pieces.RED = { R = 1.0, G = 0.18, B = 0.12, A = 1.0 } -- for the icon on anything that deletes
+
 -- The engine's numbers for these.
 Pieces.FILL, Pieces.LEFT, Pieces.UP, Pieces.MIDDLE, Pieces.RIGHT, Pieces.DOWN = 0, 1, 1, 2, 3, 3
 Pieces.VISIBLE, Pieces.HIDDEN, Pieces.CLICK_THROUGH = 0, 1, 3
@@ -65,10 +72,13 @@ function Pieces.Notched(controller)
     return border
 end
 
-function Pieces.Text(controller, words, size, colour)
+-- Justify is 0 for left, 1 for the middle and 2 for right. WrapAt is how wide a line can be.
+function Pieces.Text(controller, words, size, colour, justify, wrapAt)
     local text = Make(TEXT_CLASS, controller)
     text.TextStyle = Pieces.Load(TEXT_STYLES .. size)
     text.Text = FText(words)
+    if justify then text.TextJustify = justify end
+    if wrapAt and wrapAt > 0 then text.WrapTextAt = wrapAt end
     if colour then
         text.OverrideColor = true
         text.SlateColorOverride = { SpecifiedColor = colour, ColorUseRule = 0 }
@@ -90,14 +100,24 @@ function Pieces.ChangeText(text, words)
     text:Refresh()
 end
 
--- A button with either words or a picture on it.
-function Pieces.Button(controller, words, picture)
+-- A button with either words or a picture on it. Angle turns the picture.
+function Pieces.Button(controller, words, picture, angle, colour)
     local button = Make(Pieces.BUTTON_CLASS, controller)
     button.Text = FText(words or "")
     button.TextWithButton = false
     button.EnableIcon = picture ~= nil
     if picture then button.Texture = Pieces.Load(picture) end
+    if angle then button.Icon:SetRenderTransformAngle(angle) end
+    if colour then button.IconColor = colour end
     return button
+end
+
+-- Changes a button's picture while it's on the screen.
+function Pieces.ChangePicture(button, picture, angle)
+    local texture = Pieces.Load(picture)
+    button.Texture = texture -- so the game keeps it if it draws the button again
+    button.Icon:SetBrushFromTexture(texture, false)
+    button.Icon:SetRenderTransformAngle(angle or 0)
 end
 
 -- See-through, for dragging or clicking whatever it's on. The game's button asks for about 500 x 500 by itself, so
@@ -126,12 +146,31 @@ function Pieces.Picture(owner, path, colour)
     return picture
 end
 
+-- Putting something in a box that isn't a real piece crashes the game, so stop with an error instead.
+local function Check(content)
+    if not Pieces.IsReal(content) then error("that isn't something that can go on the screen", 3) end
+end
+
 function Pieces.InBox(owner, content, width, height)
+    Check(content)
     local box = Pieces.Plain("SizeBox", owner)
     if width then box:SetWidthOverride(width) end
     if height then box:SetHeightOverride(height) end
     box:SetContent(content)
     return box
+end
+
+function Pieces.Pointer(owner)
+    local picture = Pieces.Picture(owner, POINTER, Pieces.BRIGHT)
+    picture:SetRenderTransformAngle(-90)
+    return Pieces.InBox(owner, picture, POINTER_SIZE, POINTER_SIZE)
+end
+
+-- Keeps something square in the middle of a wider space, since the game stretches a button's picture to fit it.
+function Pieces.Square(owner, content, size)
+    local space = Pieces.Plain("Overlay", owner)
+    Pieces.Layer(space, Pieces.InBox(owner, content, size, size), Pieces.MIDDLE, Pieces.MIDDLE)
+    return space
 end
 
 -- Made to look like the game's sliding switch, since that one doesn't show while the game is paused.
@@ -161,12 +200,17 @@ end
 
 -- Puts something on an overlay. Edges are how much space to leave on each side.
 function Pieces.Layer(overlay, content, across, down, edges)
+    Check(content)
     local slot = overlay:AddChildToOverlay(content)
     slot:SetHorizontalAlignment(across)
     slot:SetVerticalAlignment(down)
     edges = edges or {}
-    slot:SetPadding({ Left = edges.Left or 0, Top = edges.Top or 0, Right = edges.Right or 0, Bottom = edges.Bottom or 0 })
+    slot:SetPadding({ Left = edges.Left or 0, Top = edges.Top or 0,
+        Right = edges.Right or 0, Bottom = edges.Bottom or 0 })
     return slot
 end
+
+-- The game's buttons have their own tooltips. Only works before the button is on the screen.
+function Pieces.AddTooltip(button, words) button.TooltipTextGCMC = FText(words) end
 
 return Pieces

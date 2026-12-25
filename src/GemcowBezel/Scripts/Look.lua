@@ -32,14 +32,15 @@ Look.COLOURS = {
 Look.BACK_COLOURS = { "Black" }
 for i = 2, #Look.COLOURS do Look.BACK_COLOURS[i] = Look.COLOURS[i] end
 Look.GLOWS = { "Flat", "Soft", "Bright" }
-Look.ICON_SIDES = { "Left", "Right", "Above", "Below" } -- of the words
 Look.ACROSS = { "None", "Left", "Centre", "Right" } -- what a piece can stay lined up with
 Look.DOWN = { "None", "Top", "Middle", "Bottom" }
+Look.ALIGNS = { "Left", "Centre", "Right" }
 Look.TABS = { "Text", "Frame", "Position", "Additions" }
 
 -- Smallest and biggest.
 Look.LIMITS = {
     FontSize = { 8, 120 },
+    WrapWidth = { 0, 1800 },
     Width = { 40, 1800 },
     Height = { 30, 1000 },
     Padding = { 0, 200 },
@@ -52,12 +53,14 @@ Look.LIMITS = {
     Y = { -100, 200 },
 }
 
-local SAVED = { "Text", "FontSize", "TextColour", "Style", "Ornament", "TitleLines", "FlipAcross", "FlipDown",
+local SAVED = { "Text", "FontSize", "TextColour", "TextAlign", "WrapWidth",
+     "Style", "Ornament", "TitleLines", "FlipAcross", "FlipDown",
     "AutoSize", "Padding", "Width", "Height", "BackColour", "Glow", "Backing", "Opacity",
-    "Icon", "IconSize", "IconColour", "IconSide", "IconGap", "Across", "Down", "Gap", "X", "Y" }
+    "IconLeft", "IconRight", "IconSize", "IconColour", "IconGap", "Across", "Down", "Gap", "X", "Y" }
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowBezel"
+Look.FOLDER = modFolder
 local SAVE_FILE = modFolder .. "/frame_look.lua"
 local NUDGE = 3 -- how far a new piece moves over so it isn't right on top of another, in percent
 
@@ -66,6 +69,8 @@ local function Defaults()
         Text = Localization.Text("Frame.Text"),
         FontSize = 15,
         TextColour = "Game",
+        TextAlign = "Centre", -- the lines, and which side of the frame they're at
+        WrapWidth = 0, -- how wide a line can be before it carries on below. 0 is as wide as it likes.
         Style = "Dark",
         Ornament = true, -- the diamond at the top
         TitleLines = false, -- a line with two diamonds on each side of the words
@@ -78,10 +83,10 @@ local function Defaults()
         BackColour = "Black", -- what's behind the words
         Glow = "Soft", -- whether it fades toward the edges, like the game's
         Backing = 0, -- how solid that is, in percent
-        Icon = "", -- the end of its texture's name, or nothing for no icon
+        IconLeft = "", -- beside the words: the end of its texture's name, or nothing for no icon
+        IconRight = "",
         IconSize = 32,
         IconColour = "Cream",
-        IconSide = "Left", -- of the words
         IconGap = 8, -- between it and the words
         Opacity = 100, -- the whole frame, in percent
         Across = "None", -- the side it stays at, of whatever it's in
@@ -103,11 +108,11 @@ local function IsFine(name, value, default)
     if limit then return value >= limit[1] and value <= limit[2] end
     if name == "Style" then return Has(Look.STYLES, value) end
     if name == "BackColour" then return Has(Look.BACK_COLOURS, value) end
+    if name == "TextAlign" then return Has(Look.ALIGNS, value) end
     if name == "Across" then return Has(Look.ACROSS, value) end
     if name == "Down" then return Has(Look.DOWN, value) end
-    if name == "Icon" then return value == "" or Icons.IsKnown(value) end
+    if name == "IconLeft" or name == "IconRight" then return value == "" or Icons.IsKnown(value) end
     if name == "IconColour" then return Has(Look.BACK_COLOURS, value) end
-    if name == "IconSide" then return Has(Look.ICON_SIDES, value) end
     if name == "Glow" then return Has(Look.GLOWS, value) end
     if name == "TextColour" then return Has(Look.COLOURS, value) end
     return true
@@ -172,52 +177,26 @@ local function PutIn(group, position)
     for i, piece in ipairs(group) do table.insert(Look.Pieces, position + i - 1, piece) end
 end
 
--- The piece right behind or in front of this one, inside the same thing. Nil if there isn't one.
-local function NextTo(piece, direction)
-    local first, last = GroupOf(piece)
-    local other = Look.Pieces[direction > 0 and last + 1 or first - 1]
-    while other and other.Inside ~= piece.Inside do
-        if IsInside(piece, other) then return nil end
-        other = other.Inside
-    end
-    return other
-end
-
--- Moves the picked piece in front of or behind the one next to it, with everything inside both. These
--- three give back whether they could.
-function Look.Move(direction)
-    local other = NextTo(Look.Now, direction)
-    if not other then return false end
-    local back, front = Look.Now, other
-    if direction < 0 then back, front = other, Look.Now end
-    local group = TakeOut(GroupOf(back))
-    local _, last = GroupOf(front)
-    PutIn(group, last + 1)
-    return true
-end
-
 -- So a piece doesn't jump to the side of something new.
 local function StayPut(piece) piece.Across, piece.Down = "None", "None" end
 
--- Puts the picked piece inside the one right behind it.
-function Look.GoIn()
-    local other = NextTo(Look.Now, -1)
-    if not other then return false end
-    Look.Now.Inside = other
-    StayPut(Look.Now)
-    return true
-end
-
--- Takes the picked piece out of the one it's in, and puts it right in front of that.
-function Look.GoOut()
-    local outer = Look.Now.Inside
-    if not outer then return false end
-    local group = TakeOut(GroupOf(Look.Now))
-    local _, last = GroupOf(outer)
-    PutIn(group, last + 1)
-    Look.Now.Inside = outer.Inside
-    StayPut(Look.Now)
-    return true
+-- Moves a piece, with everything inside it. Place is Above, Inside or Below, for where it goes in the list
+-- next to the other one. With no other, it goes to the very bottom, outside of everything.
+function Look.Drop(piece, other, place)
+    local was, outer, position = piece.Inside, nil, 1
+    local group = TakeOut(GroupOf(piece))
+    if other then
+        local first, last = GroupOf(other)
+        -- Right below a layer is where what's inside it is listed.
+        local goesInside = place == "Inside" or place == "Below" and last > first
+        outer = goesInside and other or other.Inside
+        position = (goesInside or place == "Above") and last + 1 or first
+    end
+    PutIn(group, position)
+    if outer ~= was then
+        piece.Inside = outer
+        StayPut(piece)
+    end
 end
 
 -- Adding and removing ----------------------------------------------------------
@@ -256,22 +235,45 @@ function Look.Add()
     Look.Now = piece
 end
 
+local function CopyGroup(pieces)
+    local group, copyOf = {}, {}
+    for i, piece in ipairs(pieces) do
+        local copy = {}
+        for name, value in pairs(piece) do copy[name] = value end
+        copy.Inside = copyOf[copy.Inside] or copy.Inside
+        copyOf[piece] = copy
+        group[i] = copy
+    end
+    return group
+end
+
 -- Copies everything inside it too.
 function Look.Copy()
     local first, last = GroupOf(Look.Now)
     local by = Nudge(Look.Now.X, Look.Now.Y)
-    local group, copyOf = {}, {}
-    for i = first, last do
-        local copy = {}
-        for name, value in pairs(Look.Pieces[i]) do copy[name] = value end
-        copy.Inside = copyOf[copy.Inside] or copy.Inside
-        copyOf[Look.Pieces[i]] = copy
-        group[#group + 1] = copy
-    end
+    local group = CopyGroup({ table.unpack(Look.Pieces, first, last) })
     Shift(group, by, by)
     PutIn(group, last + 1)
     Look.Now = group[1]
     StayPut(Look.Now) -- or it would be right on top of the first one
+end
+
+-- A copy of the picked piece and everything inside it, on its own.
+function Look.Group()
+    local group = CopyGroup({ table.unpack(Look.Pieces, GroupOf(Look.Now)) })
+    if group[1].Inside then StayPut(group[1]) end -- the side it was at was of what it was in
+    group[1].Inside = nil
+    return group
+end
+
+-- Puts pieces like those in front of everything else, where they were saved, and picks them.
+function Look.AddGroup(pieces)
+    local group = CopyGroup(pieces)
+    local by = Nudge(group[1].X, group[1].Y)
+    if by > 0 then StayPut(group[1]) end
+    Shift(group, by, by)
+    PutIn(group, #Look.Pieces + 1)
+    Look.Now = group[1]
 end
 
 -- Removes everything inside it too. There's always at least one piece, so removing the last one leaves
@@ -298,11 +300,29 @@ local function ReadPiece(saved)
     for name, default in pairs(piece) do
         if IsFine(name, saved[name], default) then piece[name] = saved[name] end
     end
+    -- There used to be one icon, with a side.
+    local old = saved.IconSide == "Right" and "IconRight" or "IconLeft"
+    if IsFine(old, saved.Icon, "") then piece[old] = saved.Icon end
     return piece
 end
 
 local function ReadSpot(value, default)
     return type(value) == "number" and value >= 0 and value <= 100 and value or default
+end
+
+-- Makes pieces out of a saved list of them. Anything wrong goes back to the default.
+function Look.ReadPieces(list)
+    local pieces = {}
+    for i, saved in ipairs(list) do
+        pieces[i] = ReadPiece(saved)
+        -- It has to come right after what it's in, or after something else in there.
+        local outer = type(saved) == "table" and pieces[saved.Inside]
+        local before = pieces[i - 1]
+        if outer and outer ~= pieces[i] and (outer == before or IsInside(before, outer)) then
+            pieces[i].Inside = outer
+        end
+    end
+    return pieces
 end
 
 function Look.Load()
@@ -313,16 +333,7 @@ function Look.Load()
     Look.Window = { X = ReadSpot(saved.WindowLeft, 75), Y = ReadSpot(saved.WindowY, 50) } -- its left side
     Look.Window.Layers = saved.LayersOpen ~= false
     Look.Window.Tab = Has(Look.TABS, saved.Tab) and saved.Tab or "Frame"
-    Look.Pieces = {}
-    for i, piece in ipairs(list) do
-        Look.Pieces[i] = ReadPiece(piece)
-        -- It has to come right after what it's in, or after something else in there.
-        local outer = type(piece) == "table" and Look.Pieces[piece.Inside]
-        local before = Look.Pieces[i - 1]
-        if outer and outer ~= Look.Pieces[i] and (outer == before or IsInside(before, outer)) then
-            Look.Pieces[i].Inside = outer
-        end
-    end
+    Look.Pieces = Look.ReadPieces(list)
     Look.Now = Look.Pieces[saved.Picked] or Look.Pieces[#Look.Pieces]
 end
 
@@ -362,22 +373,31 @@ local function Written(value)
     return math.type(value) == "float" and ("%.4f"):format(value) or ("%q"):format(value)
 end
 
+-- For the inside of a file's table. What a piece is in is written as its number in the list.
+function Look.WritePieces(file, pieces)
+    local numbers = {}
+    file:write("    Pieces = {\n")
+    for i, piece in ipairs(pieces) do
+        numbers[piece] = i
+        file:write("        {\n")
+        for _, name in ipairs(SAVED) do
+            file:write(("            %s = %s,\n"):format(name, Written(piece[name])))
+        end
+        if numbers[piece.Inside] then file:write(("            Inside = %d,\n"):format(numbers[piece.Inside])) end
+        file:write("        },\n")
+    end
+    file:write("    },\n")
+end
+
 function Look.Save()
     local file, problem = io.open(SAVE_FILE, "w")
     if not file then error(problem) end
     file:write("-- How the pieces were left, from the back to the front. Delete this file to start fresh.\nreturn {\n")
     file:write(("    WindowLeft = %s,\n    WindowY = %s,\n"):format(Written(Look.Window.X), Written(Look.Window.Y)))
     file:write(("    LayersOpen = %s,\n    Tab = %q,\n"):format(tostring(Look.Window.Layers), Look.Window.Tab))
-    file:write(("    Picked = %d,\n    Pieces = {\n"):format(Look.Number()))
-    for _, piece in ipairs(Look.Pieces) do
-        file:write("        {\n")
-        for _, name in ipairs(SAVED) do
-            file:write(("            %s = %s,\n"):format(name, Written(piece[name])))
-        end
-        if piece.Inside then file:write(("            Inside = %d,\n"):format(NumberOf(piece.Inside))) end
-        file:write("        },\n")
-    end
-    file:write("    },\n}\n")
+    file:write(("    Picked = %d,\n"):format(Look.Number()))
+    Look.WritePieces(file, Look.Pieces)
+    file:write("}\n")
     file:close()
 end
 
@@ -392,6 +412,8 @@ function Look.Set(name, number)
     Look.Now[name] = math.floor(number + 0.5)
     Look.Step(name, 0)
 end
+
+function Look.HasIcon(piece) return piece.IconLeft ~= "" or piece.IconRight ~= "" end
 
 function Look.HasWords(piece) return piece.Text:find("%S") ~= nil end
 

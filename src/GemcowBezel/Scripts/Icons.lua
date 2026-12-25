@@ -6,7 +6,7 @@
 
 local Icons = {}
 
-local TEXTURE = "/Game/AGCMC/UIMisc/Texture/T_Icon_"
+local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 
 Icons.GROUPS = {
     { Name = "General", Start = "", Icons = {
@@ -71,6 +71,25 @@ end
 
 function Icons.IsKnown(name) return known[name] == true end
 
-function Icons.Path(name) return TEXTURE .. name end
+-- A name that starts with T_ is a whole texture name, for the few that are named differently.
+function Icons.Path(name) return TEXTURES .. (name:find("^T_") and "" or "T_Icon_") .. name end
+
+-- Finds an icon by its name, with or without its group's part. Gives back its full name, or nil.
+function Icons.Find(name)
+    if known[name] then return name end
+    for _, group in ipairs(Icons.GROUPS) do
+        if known[group.Start .. name] then return group.Start .. name end
+    end
+    return nil
+end
+
+-- The shortest name that still finds this icon.
+function Icons.ShortName(icon)
+    for _, group in ipairs(Icons.GROUPS) do
+        local short = group.Start ~= "" and icon:sub(1, #group.Start) == group.Start and icon:sub(#group.Start + 1)
+        if short and Icons.Find(short) == icon then return short end
+    end
+    return icon
+end
 
 return Icons

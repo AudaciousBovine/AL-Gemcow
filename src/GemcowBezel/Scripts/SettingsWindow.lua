@@ -8,9 +8,14 @@ local Dragging = require("Dragging")
 local Frames = require("Frames")
 local History = require("History")
 local IconPicker = require("IconPicker")
+local Notice = require("Notice")
+local PresetPicker = require("PresetPicker")
+local Presets = require("Presets")
+local Icons = require("Icons")
 local Localization = require("Localization")
 local Look = require("Look")
 local Pieces = require("Pieces")
+local Words = require("Words")
 
 local SettingsWindow = {}
 
@@ -20,30 +25,32 @@ local Text = Localization.Text
 local LAYER = 1000 -- above all the pieces
 local CURSOR_CASE = "GemcowBezel" -- our name on the game's list of reasons to show the mouse
 local ARROW = "/Game/AGCMC/UIMisc/Texture/T_TriArrow" -- points up
-local WIDTH, ROW_HEIGHT, TITLE_HEIGHT = 400, 38, 50
+local WINDOW_LINE = "/Game/AGCMC/UIMisc/Texture/T_GFWindow_Line"
+local UNTINTED = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 } -- the picture's own colours
+local WIDTH, ROW_HEIGHT, TITLE_HEIGHT = 400, 38, 60
 local NAME_WIDTH, VALUE_WIDTH, ARROW_SIZE = 140, 130, 34
 local FIELD_NAME_WIDTH, FIELD_WIDTH = 60, 308
+local BUTTON_SIZE, BUTTON_ROW_HEIGHT = 50, 56 -- the Small size from Matrix's commissions bar
 local THIRD_WIDTH, BUTTON_GAP = 117, 8 -- three buttons across the window
-local LAYERS_BUTTON_WIDTH, LAYERS_ARROW_SIZE, LAYERS_ARROW_EDGE = 116, 12, 10
+local LAYERS_BUTTON_WIDTH, LAYERS_ARROW_SIZE = 68, 12
 local POINT_RIGHT, POINT_LEFT = 90, 270 -- how far to turn the arrow
-local TAB_WIDTHS = { Text = 62, Frame = 76, Position = 96, Additions = 110 }
-local TAB_ROWS = 7 -- as many as the longest tab has, so the window stays the same size
-local TAB_LINE_WIDTH, TAB_LINE_HEIGHT = 40, 2 -- under the open tab's name
+local TAB_WIDTH = 86
+local TAB_HEIGHT = ROW_HEIGHT * 5 + BUTTON_ROW_HEIGHT * 2 -- the tallest one's, so the window stays the same size
+local TAB_LINE_WIDTH, TAB_LINE_HEIGHT = 20, 2 -- under the open tab's icon
 
 -- The list of layers, which opens beside the settings.
 local LAYERS_WIDTH, LAYER_WIDTH, LAYER_HEIGHT, LAYER_GAP = 298, 264, 38, 4 -- every layer is the same size
-local LAYERS_HEIGHT = 268 -- a longer list scrolls
-local ADD_WIDTH, COPY_WIDTH, REMOVE_WIDTH, MOVE_WIDTH = 64, 68, 90, 115
+local LAYERS_HEIGHT = 398 -- a longer list scrolls
 local LONGEST_NAME = 18 -- letters. Two fewer for each layer it's inside, since those are narrower.
 local INDENT, DEEPEST_INDENT = 16, 5
 
--- The picked layer has the game's window ornament beside it on the left, turned to point at it.
-local ORNAMENT = "/Game/AGCMC/UIMisc/Texture/T_WindowRec_New"
-local ORNAMENT_COLOUR = { R = 1.0, G = 0.847, B = 0.533, A = 1.0 } -- brighter than on a window, to stand out
-local ORNAMENT_SIZE, ORNAMENT_ROOM = 25, 26
-local ICON_BUTTON_WIDTH = 176
+local DROP_LINE, START_DRAG = 3, 8 -- how far the mouse moves before a press is a drag
+local DROP_EDGE = 10 -- how near the top or bottom of a layer counts as above or below it, not inside
+local INSIDE_COLOUR = { R = 1.0, G = 0.847, B = 0.533, A = 0.35 } -- over the layer it would go inside
+local FIRST_WRAP, LEAST_WRAP = 200, 50 -- where wrapping starts from, and where it turns off
 local LIST_EDGE = 4 -- leaves room for the ornament, and lines the layers up with the buttons
 
+local FOOTER_HEIGHT, KEYS_GAP = 56, 24 -- the bar of keys along the bottom
 local SWATCH_WIDTH, SWATCH_DROP, SIDE_GAP = 50, 5, 16
 local LEFT_SIDE = { X = 0.0, Y = 0.5 } -- its spot is for the middle of its left side
 local FIELD_COLOUR = { R = 0.006, G = 0.006, B = 0.006, A = 1.0 } -- what the game puts behind its text fields
@@ -70,7 +77,10 @@ local typing -- the value being typed in, or nil
 local spotX, spotY -- where the window really is. Look.Window is where it was put.
 local tabs = {} -- each tab's rows, and the line under its name
 local layers, layerList, layersArrow -- the part that opens, the list in it, and the arrow on its button
+local layerKeys -- the layers' part of the bar of keys
 local rows = {} -- what's in the list
+local isDraggingLayer = false
+local keys = {} -- what each key is called
 local lastPicked -- so the list only scrolls when a different one is picked
 local presses, clicks = {}, {} -- what each of our buttons does
 local hooked = {}
@@ -83,6 +93,7 @@ end
 
 function SettingsWindow.IsOurs(address)
     return IsReal(window) and window:GetAddress() == address or IconPicker.IsOurs(address)
+        or PresetPicker.IsOurs(address) or Notice.IsOurs(address)
 end
 
 function SettingsWindow.IsOpen() return IsReal(window) and window:IsInViewport() end
@@ -282,9 +293,50 @@ local function AddSize(column, name, setting)
         end)
 end
 
-local function WordButton(tag, click)
-    local button = Pieces.Button(player, Text(tag))
+-- What each button shows. Their names are in tooltips instead, so there's less to translate.
+local PICTURES = {
+    Add = { "AddCancel", 45 }, -- turned from an X into a plus
+    Copy = { "CopyComponent_20260905" },
+    Remove = { "TrashCan", 0, Pieces.RED },
+    Layers = { "SelectAll" },
+    Undo = { "TutorialHistory" },
+    Reset = { "Reset" },
+    Close = { "T_ReturnIcon" },
+    SavePreset = { "Save" },
+    LoadPreset = { "JewelryDesign_OpenFolder" },
+    AddIconLeft = { "AddCancel", 45 }, -- until there's an icon to show instead
+    AddIconRight = { "AddCancel", 45 },
+    DeleteIconLeft = { "TrashCan", 0, Pieces.RED },
+    DeleteIconRight = { "TrashCan", 0, Pieces.RED },
+    IconInText = { "NoteBook" },
+    TextTab = { "QuillAndInk" },
+    FrameTab = { "GenerateSetting_20260906" },
+    PositionTab = { "PositionMarker" },
+    AdditionsTab = { "Cube" },
+    Left = { "Direction_Left" },
+    Centre = { "CenterAlign", 90 },
+    Right = { "Direction_Right" },
+    Top = { "Direction_Up" },
+    Middle = { "CenterAlign" },
+    Bottom = { "Direction_Down" },
+}
+
+-- The buttons that have a key too, and what it's called in the config.
+local BUTTON_KEYS = { Undo = "Undo", Remove = "DeleteLayer" }
+
+-- Some keys have a short name in the config, so those have a nicer one to show.
+local function KeyName(name)
+    local key = keys[name]
+    if not key then return nil end
+    local shown = Text("Key." .. key)
+    return shown ~= "Key." .. key and shown or key
+end
+
+local function IconButton(name, click)
+    local picture, angle, colour = table.unpack(PICTURES[name])
+    local button = Pieces.Button(player, nil, Icons.Path(picture), angle, colour)
     clicks[button:GetAddress()] = click
+    Pieces.AddTooltip(button, Text("Tip." .. name, { key = KeyName(BUTTON_KEYS[name]) }))
     return button
 end
 
@@ -343,25 +395,46 @@ local function PiecesChanged()
     PlaceWindow()
 end
 
+-- A line for under a button's icon, which shows while something is on.
+local function Underline(isOn)
+    local line = Pieces.InBox(window, Pieces.Block(window, Pieces.BRIGHT), TAB_LINE_WIDTH, TAB_LINE_HEIGHT)
+    refreshes[#refreshes + 1] = function()
+        line:SetVisibility(isOn() and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
+    end
+    return line
+end
+
+-- A button with Icon shows whatever that gives back, or its own picture when that's empty.
 local function AddButtons(column, buttons)
     local line = Pieces.Plain("HorizontalBox", window)
     for i, button in ipairs(buttons) do
         if i > 1 then
-            line:AddChildToHorizontalBox(Pieces.InBox(window, Pieces.Plain("Overlay", window), BUTTON_GAP))
+            local space = Pieces.Plain("Overlay", window)
+            line:AddChildToHorizontalBox(Pieces.InBox(window, space, button.Space or BUTTON_GAP))
         end
-        local content = WordButton(button.Tag, function()
+        local content = IconButton(button.Name, function()
             StopTyping()
             button.Run()
         end)
+        if button.Icon then
+            local real, shown = content, ""
+            refreshes[#refreshes + 1] = function()
+                local icon = button.Icon()
+                if icon == shown then return end
+                local picture, angle = table.unpack(icon ~= "" and { icon } or PICTURES[button.Name])
+                Pieces.ChangePicture(real, Icons.Path(picture), angle)
+                shown = icon
+            end
+        end
         if button.Line then
-            local word = content
+            local picture = content
             content = Pieces.Plain("Overlay", window)
-            Pieces.Layer(content, word, Pieces.FILL, Pieces.FILL)
+            Pieces.Layer(content, picture, Pieces.FILL, Pieces.FILL)
             Pieces.Layer(content, button.Line, Pieces.MIDDLE, Pieces.DOWN, { Bottom = 4 })
         end
-        PutInRow(line, content, button.Width, ARROW_SIZE)
+        PutInRow(line, Pieces.Square(window, content, BUTTON_SIZE), button.Width, BUTTON_SIZE)
     end
-    local slot = column:AddChildToVerticalBox(Pieces.InBox(window, line, nil, ROW_HEIGHT))
+    local slot = column:AddChildToVerticalBox(Pieces.InBox(window, line, nil, BUTTON_ROW_HEIGHT))
     slot:SetHorizontalAlignment(Pieces.MIDDLE)
     return slot
 end
@@ -370,15 +443,25 @@ end
 
 -- A layer is named after its words.
 local function LayerName(piece, depth)
-    if not Look.HasWords(piece) then return piece.Icon == "" and Text("Layer.Empty") or "" end
-    local cut = utf8.len(piece.Text) and utf8.offset(piece.Text, LONGEST_NAME - depth * 2 + 1)
-    return cut and cut <= #piece.Text and piece.Text:sub(1, cut - 1) .. "..." or piece.Text
+    if not Look.HasWords(piece) then return Look.HasIcon(piece) and "" or Text("Layer.Empty") end
+    local name = Words.Plain(piece.Text)
+    if name == "" then name = piece.Text end -- only icons, so their names
+    local cut = utf8.len(name) and utf8.offset(name, LONGEST_NAME - depth * 2 + 1)
+    return cut and cut <= #name and name:sub(1, cut - 1) .. "..." or name
 end
 
 -- Everything the preview shows, so it's only made again when one of these changes.
 local function LayerLook(piece, depth)
     return table.concat({ depth, piece.Style, piece.TextColour, piece.BackColour, piece.Glow, piece.Backing,
-        piece.Icon, piece.IconColour, piece.Text }, "|")
+        piece.IconLeft, piece.IconRight, piece.IconColour, piece.Text }, "|")
+end
+
+-- Shows where a dragged layer would go.
+local function DropLine(content, side, indent)
+    local line = Pieces.InBox(window, Pieces.Block(window, Pieces.BRIGHT), nil, DROP_LINE)
+    line:SetVisibility(Pieces.HIDDEN)
+    Pieces.Layer(content, line, Pieces.FILL, side, { Left = indent + Pieces.POINTER_ROOM })
+    return line
 end
 
 local function FillLayer(row, piece, depth)
@@ -387,19 +470,25 @@ local function FillLayer(row, piece, depth)
     row.Piece, row.Look = piece, LayerLook(piece, depth)
     local content = Pieces.Plain("Overlay", window)
     Pieces.Layer(content, Frames.Preview(window, player, piece, LayerName(piece, depth)), Pieces.FILL,
-        Pieces.FILL, { Left = indent + ORNAMENT_ROOM })
-    local ornament = Pieces.Picture(window, ORNAMENT, ORNAMENT_COLOUR)
-    ornament:SetRenderTransformAngle(-90)
-    row.Mark = Pieces.InBox(window, ornament, ORNAMENT_SIZE, ORNAMENT_SIZE)
+        Pieces.FILL, { Left = indent + Pieces.POINTER_ROOM })
+    row.Mark = Pieces.Pointer(window)
     Pieces.Layer(content, row.Mark, Pieces.LEFT, Pieces.MIDDLE, { Left = indent })
     local grip, button = Pieces.Handle(player, window)
     Pieces.Layer(content, grip, Pieces.FILL, Pieces.FILL)
-    row.Address = button:GetAddress()
+    row.Address, row.Button = button:GetAddress(), button
     clicks[row.Address] = function()
-        StopTyping()
-        Look.Pick(row.Piece)
+        Look.Pick(piece) -- not the row's, since that can change when it's dropped
         ShowPicked()
     end
+    local inside = Pieces.Block(window, INSIDE_COLOUR)
+    inside:SetVisibility(Pieces.HIDDEN)
+    Pieces.Layer(content, inside, Pieces.FILL, Pieces.FILL, { Left = indent + Pieces.POINTER_ROOM })
+    row.Marks = {
+        Above = DropLine(content, Pieces.UP, indent),
+        Inside = inside,
+        Below = DropLine(content, Pieces.DOWN, indent),
+        End = DropLine(content, Pieces.DOWN, 0),
+    }
     row.Box:SetContent(content)
 end
 
@@ -429,11 +518,103 @@ local function ShowLayers()
     lastPicked = Look.Now
 end
 
+-- Dragging a layer to another spot in the list, or onto another layer to put it inside. Follows the mouse
+-- once a frame, only while it's held down.
+local function DragLayer(address)
+    local index
+    for i, row in ipairs(rows) do if row.Address == address then index = i end end
+    if not index or isDraggingLayer then return end
+    local held, list = rows[index], layerList
+    local piece = held.Piece
+    local size = 1 + #Look.InsideOf(piece) -- what's inside it is listed right after it
+    local lastOther = index + size > #rows and index - 1 or #rows
+    local pitch = LAYER_HEIGHT + LAYER_GAP
+    local startY, startScroll = Dragging.MouseY(player), list:GetScrollOffset()
+    local moved, target, place = false, nil, nil
+
+    -- Which layer the middle of the dragged one is over, and which part of it. Nil over its own spot.
+    local function FindSpot(by)
+        local middle = (index - 1) * pitch + LAYER_HEIGHT / 2 + by
+        if middle >= #rows * pitch then return rows[lastOther], "End" end
+        local over = math.max(1, math.floor(middle / pitch) + 1)
+        if over >= index and over < index + size then return nil end
+        local down = middle - (over - 1) * pitch
+        if down < DROP_EDGE then return rows[over], "Above" end
+        return rows[over], down > LAYER_HEIGHT - DROP_EDGE and "Below" or "Inside"
+    end
+    local function ShowSpot()
+        for _, row in ipairs(rows) do
+            for name, mark in pairs(row.Marks) do
+                mark:SetVisibility(row == target and name == place and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
+            end
+        end
+    end
+    local function Slide(by)
+        for i = index, index + size - 1 do rows[i].Box:SetRenderTranslation({ X = 0, Y = by }) end
+    end
+    local function Follow()
+        local worked = Attempt("Dragging a layer", function()
+            if not (SettingsWindow.IsOpen() and IsReal(held.Button)) or rows[index] ~= held then
+                isDraggingLayer = false
+                return
+            end
+            if not held.Button.Button:IsPressed() then
+                isDraggingLayer = false
+                Slide(0)
+                local other = target and place ~= "End" and target.Piece or nil
+                local onto = place
+                target, place = nil, nil
+                ShowSpot()
+                if onto then
+                    Look.Drop(piece, other, onto)
+                    Look.Pick(piece)
+                    PiecesChanged()
+                end
+                return
+            end
+            local by = Dragging.MouseY(player) - startY + list:GetScrollOffset() - startScroll
+            moved = moved or math.abs(by) > START_DRAG
+            if moved then
+                Slide(by)
+                target, place = FindSpot(by)
+                ShowSpot()
+            end
+            ExecuteInGameThreadAfterFrames(1, Follow)
+        end)
+        if not worked then isDraggingLayer = false end
+    end
+    isDraggingLayer = true
+    Follow()
+end
+
+local function IsLayer(address)
+    for _, row in ipairs(rows) do if row.Address == address then return true end end
+    return false
+end
+
 -- The window's spot is for its left side, so opening this makes it grow to the right.
 local function OpenLayers(open)
     Look.Window.Layers = open
     layers:SetVisibility(open and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
+    layerKeys:SetVisibility(open and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
     layersArrow:SetRenderTransformAngle(open and POINT_LEFT or POINT_RIGHT) -- the way it'll move
+end
+
+local function Listen(address, run) clicks[address] = run end
+
+local function OpenPresets()
+    IconPicker.Close()
+    PresetPicker.Close()
+    PresetPicker.Open(player, Listen, function(piece) return LayerName(piece, 0) end, function(pieces)
+        Look.AddGroup(pieces)
+        PiecesChanged()
+    end)
+end
+
+local function SavePreset()
+    Presets.Save()
+    Notice.Show(player, Text("Presets.Saved"))
+    if PresetPicker.IsOpen() then OpenPresets() end -- so the new one is in the list
 end
 
 local function MakeLayers()
@@ -442,19 +623,11 @@ local function MakeLayers()
     Pieces.Layer(title, Pieces.Text(player, Text("Settings.Layers"), "L"), Pieces.MIDDLE, Pieces.MIDDLE)
     column:AddChildToVerticalBox(Pieces.InBox(window, title, nil, TITLE_HEIGHT))
     AddButtons(column, {
-        { Tag = "Settings.Add", Width = ADD_WIDTH, Run = function() Look.Add() PiecesChanged() end },
-        { Tag = "Settings.Copy", Width = COPY_WIDTH, Run = function() Look.Copy() PiecesChanged() end },
-        { Tag = "Settings.Remove", Width = REMOVE_WIDTH, Run = function() Look.Remove() PiecesChanged() end },
-    })
-    AddButtons(column, {
-        { Tag = "Settings.Back", Width = MOVE_WIDTH, Run = function() if Look.Move(-1) then PiecesChanged() end end },
-        { Tag = "Settings.Forward", Width = MOVE_WIDTH, Run = function() if Look.Move(1) then PiecesChanged() end end },
-    })
-    AddButtons(column, {
-        { Tag = "Settings.In", Width = MOVE_WIDTH,
-            Run = function() if Look.GoIn() then PiecesChanged() end end },
-        { Tag = "Settings.Out", Width = MOVE_WIDTH,
-            Run = function() if Look.GoOut() then PiecesChanged() end end },
+        { Name = "Add", Width = BUTTON_SIZE, Run = function() Look.Add() PiecesChanged() end },
+        { Name = "Copy", Width = BUTTON_SIZE, Run = function() Look.Copy() PiecesChanged() end },
+        { Name = "Remove", Width = BUTTON_SIZE, Run = function() Look.Remove() PiecesChanged() end },
+        { Name = "SavePreset", Width = BUTTON_SIZE, Run = SavePreset },
+        { Name = "LoadPreset", Width = BUTTON_SIZE, Run = OpenPresets },
     })
     layerList = Pieces.Plain("ScrollBox", window)
     local box = Pieces.InBox(window, layerList)
@@ -482,6 +655,20 @@ local function FillText(column)
     AddColour(column, "Settings.TextColour", "TextColour", Look.COLOURS, function() end, true)
     AddSwitch(column, "Settings.AutoSize", "AutoSize")
     AddNumber(column, "Settings.Padding", "Padding", function() return tostring(Look.Now.Padding) end, steps.Percent)
+    AddRow(column, "Settings.TextAlign", function() return Text("LineUp." .. Look.Now.TextAlign) end,
+        function(direction) Look.Turn("TextAlign", Look.ALIGNS, direction) end, true)
+    local middle, text = AddRow(column, "Settings.WrapWidth", function()
+        return Look.Now.WrapWidth == 0 and Text("Value.Off") or tostring(Look.Now.WrapWidth)
+    end, function(direction)
+        if Look.Now.WrapWidth == 0 then
+            if direction > 0 then Look.Now.WrapWidth = FIRST_WRAP end
+            return
+        end
+        Look.Step("WrapWidth", direction * steps.Size)
+        if Look.Now.WrapWidth < LEAST_WRAP then Look.Now.WrapWidth = 0 end
+    end, true)
+    LetType(middle, text, function() return Look.Now.WrapWidth end,
+        function(number) Look.Set("WrapWidth", number) end, true)
 end
 
 local function FillFrame(column)
@@ -499,11 +686,8 @@ end
 
 -- A button that keeps the piece at one side, with a line under it while it's on. Pressing it again lets go.
 local function SideButton(setting, side)
-    local line = Pieces.InBox(window, Pieces.Block(window, ORNAMENT_COLOUR), TAB_LINE_WIDTH, TAB_LINE_HEIGHT)
-    refreshes[#refreshes + 1] = function()
-        line:SetVisibility(Look.Now[setting] == side and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
-    end
-    return { Tag = "LineUp." .. side, Width = THIRD_WIDTH, Line = line, Run = function()
+    local line = Underline(function() return Look.Now[setting] == side end)
+    return { Name = side, Width = THIRD_WIDTH, Line = line, Run = function()
         Look.Now[setting] = Look.Now[setting] ~= side and side or "None"
         Changed()
     end }
@@ -528,25 +712,48 @@ local function FillPosition(column)
     AddSwitch(column, "Settings.FlipDown", "FlipDown")
 end
 
-local function UseIcon(name)
+-- Puts an icon's name at the end of the words. It can be moved from there like any other word.
+local function UseIconInText(name)
     IconPicker.Close()
-    Look.Now.Icon = name
+    local text = Look.Now.Text
+    local space = text ~= "" and not text:find("%s$") and " " or ""
+    Look.Now.Text = text .. space .. "[" .. Icons.ShortName(name) .. "]"
+    field:SetText(FText(Look.Now.Text))
     Changed(true)
+end
+
+local function PickIcon(use)
+    PresetPicker.Close()
+    IconPicker.Open(player, Listen, use)
+end
+
+-- Which is IconLeft or IconRight.
+local function UseIcon(which, name)
+    IconPicker.Close()
+    Look.Now[which] = name
+    Changed(true)
+end
+
+local function AddIconButton(which, space)
+    return { Name = "Add" .. which, Width = BUTTON_SIZE, Space = space, Icon = function() return Look.Now[which] end,
+        Run = function() PickIcon(function(name) UseIcon(which, name) end) end }
+end
+
+local function DeleteIconButton(which)
+    return { Name = "Delete" .. which, Width = BUTTON_SIZE, Run = function() UseIcon(which, "") end }
 end
 
 local function FillAdditions(column)
     AddSwitch(column, "Settings.Ornament", "Ornament")
     AddSwitch(column, "Settings.TitleLines", "TitleLines", true)
+    local between = (WIDTH - SIDE_GAP * 2 - BUTTON_SIZE * 5 - BUTTON_GAP * 2) // 2
     AddButtons(column, {
-        { Tag = "Settings.ChooseIcon", Width = ICON_BUTTON_WIDTH, Run = function()
-            IconPicker.Open(player, function(address, run) clicks[address] = run end, UseIcon)
-        end },
-        { Tag = "Settings.RemoveIcon", Width = ICON_BUTTON_WIDTH, Run = function() UseIcon("") end },
+        AddIconButton("IconLeft"), DeleteIconButton("IconLeft"),
+        { Name = "IconInText", Width = BUTTON_SIZE, Space = between, Run = function() PickIcon(UseIconInText) end },
+        AddIconButton("IconRight", between), DeleteIconButton("IconRight"),
     })
     AddNumber(column, "Settings.IconSize", "IconSize", function() return tostring(Look.Now.IconSize) end, 1, true)
     AddColour(column, "Settings.IconColour", "IconColour", Look.BACK_COLOURS, function() end, true)
-    AddRow(column, "Settings.IconSide", function() return Text("IconSide." .. Look.Now.IconSide) end,
-        function(direction) Look.Turn("IconSide", Look.ICON_SIDES, direction) end, true)
     AddNumber(column, "Settings.IconGap", "IconGap", function() return tostring(Look.Now.IconGap) end, 1, true)
 end
 
@@ -559,38 +766,74 @@ local function AddTabs(column)
         local tabRows = Pieces.Plain("VerticalBox", window)
         FILL_TAB[name](tabRows)
         Pieces.Layer(pages, tabRows, Pieces.FILL, Pieces.UP)
-        local line = Pieces.InBox(window, Pieces.Block(window, ORNAMENT_COLOUR), TAB_LINE_WIDTH, TAB_LINE_HEIGHT)
+        local line = Pieces.InBox(window, Pieces.Block(window, Pieces.BRIGHT), TAB_LINE_WIDTH, TAB_LINE_HEIGHT)
         tabs[name] = { Rows = tabRows, Line = line }
-        buttons[i] = { Tag = "Tab." .. name, Width = TAB_WIDTHS[name], Line = line, Run = function() ShowTab(name) end }
+        buttons[i] = { Name = name .. "Tab", Width = TAB_WIDTH, Line = line, Run = function() ShowTab(name) end }
     end
     AddButtons(column, buttons)
-    local slot = column:AddChildToVerticalBox(Pieces.InBox(window, pages, nil, ROW_HEIGHT * TAB_ROWS))
+    local slot = column:AddChildToVerticalBox(Pieces.InBox(window, pages, nil, TAB_HEIGHT))
     slot:SetPadding({ Left = 0, Top = 6, Right = 0, Bottom = 0 })
 end
 
 -- At the top right, beside where the layers open.
 local function AddLayersButton(title)
     local content = Pieces.Plain("Overlay", window)
-    Pieces.Layer(content, WordButton("Settings.Layers", function()
+    local button = IconButton("Layers", function()
         StopTyping()
         OpenLayers(not Look.Window.Layers)
         PlaceWindow()
-    end), Pieces.FILL, Pieces.FILL)
+    end)
+    Pieces.Layer(content, Pieces.InBox(window, button, BUTTON_SIZE, BUTTON_SIZE), Pieces.LEFT, Pieces.MIDDLE)
     layersArrow = Pieces.Picture(window, ARROW, GAME_COLOUR)
     Pieces.Layer(content, Pieces.InBox(window, layersArrow, LAYERS_ARROW_SIZE, LAYERS_ARROW_SIZE),
-        Pieces.RIGHT, Pieces.MIDDLE, { Right = LAYERS_ARROW_EDGE })
-    Pieces.Layer(title, Pieces.InBox(window, content, LAYERS_BUTTON_WIDTH, ARROW_SIZE),
+        Pieces.RIGHT, Pieces.MIDDLE)
+    Pieces.Layer(title, Pieces.InBox(window, content, LAYERS_BUTTON_WIDTH, BUTTON_SIZE),
         Pieces.RIGHT, Pieces.MIDDLE, { Right = SIDE_GAP })
 end
 
+-- What the keys do, in columns of names.
+local function KeyList(columns)
+    local line = Pieces.Plain("HorizontalBox", window)
+    for i, names in ipairs(columns) do
+        local lines = Pieces.Plain("VerticalBox", window)
+        for _, name in ipairs(names) do
+            local words = Text("Keys." .. name, { key = KeyName(name) })
+            lines:AddChildToVerticalBox(Pieces.Text(player, words, "SS", Frames.Colour("Muted", player)))
+        end
+        local slot = line:AddChildToHorizontalBox(lines)
+        slot:SetPadding({ Left = i > 1 and KEYS_GAP or 0, Top = 0, Right = 0, Bottom = 0 })
+        slot:SetVerticalAlignment(Pieces.MIDDLE)
+    end
+    local bar = Pieces.Plain("Overlay", window)
+    Pieces.Layer(bar, line, Pieces.MIDDLE, Pieces.MIDDLE)
+    return bar
+end
+
+-- The keys along the bottom, under a line like the ones in the game's windows. The ones for layers are
+-- under the layers, and hide with them.
+local function MakeFooter()
+    local footer = Pieces.Plain("HorizontalBox", window)
+    local keysHere = KeyList({ { "Settings", "ShowFrames" }, { "HideUI", "Undo" } })
+    footer:AddChildToHorizontalBox(Pieces.InBox(window, keysHere, WIDTH, FOOTER_HEIGHT))
+    layerKeys = Pieces.InBox(window, KeyList({ { "DeleteLayer" } }), LAYERS_WIDTH, FOOTER_HEIGHT)
+    footer:AddChildToHorizontalBox(layerKeys)
+    local withLine = Pieces.Plain("Overlay", window)
+    Pieces.Layer(withLine, footer, Pieces.FILL, Pieces.FILL)
+    local line = Pieces.InBox(window, Pieces.Picture(window, WINDOW_LINE, UNTINTED), nil, 2)
+    Pieces.Layer(withLine, line, Pieces.FILL, Pieces.UP)
+    return withLine
+end
+
+-- Close is at the left, and the other two are at the right.
 local function AddEndButtons(column)
+    local between = WIDTH - SIDE_GAP * 2 - BUTTON_SIZE * 3 - BUTTON_GAP
     local slot = AddButtons(column, {
-        { Tag = "Settings.Undo", Width = THIRD_WIDTH, Run = function() History.Undo(PiecesChanged) end },
-        { Tag = "Settings.Reset", Width = THIRD_WIDTH, Run = function()
+        { Name = "Close", Width = BUTTON_SIZE, Run = SettingsWindow.Close },
+        { Name = "Undo", Width = BUTTON_SIZE, Space = between, Run = function() History.Undo(PiecesChanged) end },
+        { Name = "Reset", Width = BUTTON_SIZE, Run = function()
             Look.Reset()
             PiecesChanged()
         end },
-        { Tag = "Settings.Close", Width = THIRD_WIDTH, Run = SettingsWindow.Close },
     })
     slot:SetPadding({ Left = 0, Top = 8, Right = 0, Bottom = 12 })
 end
@@ -610,10 +853,14 @@ local function Fill()
     AddEndButtons(column)
 
     layers = MakeLayers()
+    local footer = MakeFooter()
     local sides = Pieces.Plain("HorizontalBox", window)
     sides:AddChildToHorizontalBox(Pieces.InBox(window, column, WIDTH))
     sides:AddChildToHorizontalBox(layers)
-    window.NamedSlot:SetContent(sides)
+    local everything = Pieces.Plain("VerticalBox", window)
+    everything:AddChildToVerticalBox(sides)
+    everything:AddChildToVerticalBox(footer)
+    window.NamedSlot:SetContent(everything)
     OpenLayers(Look.Window.Layers)
     ShowTab(Look.Window.Tab)
 end
@@ -660,6 +907,18 @@ local function OnPress(button)
         return
     end
     if IconPicker.OnPress(button:GetAddress(), Attempt) then return end
+    if PresetPicker.OnPress(button:GetAddress(), Attempt) then return end
+    if IsLayer(button:GetAddress()) then
+        local address = button:GetAddress()
+        ExecuteInGameThreadAfterFrames(1, function()
+            Attempt("Holding a layer", function()
+                StopTyping()
+                History.Note()
+                DragLayer(address)
+            end)
+        end)
+        return
+    end
     if Frames.PieceOf(button:GetAddress()) then
         PickAndDrag(button:GetAddress())
         return
@@ -708,7 +967,9 @@ function SettingsWindow.Close()
         Attempt("Hiding the mouse", function() player:SetCursorCase(false, FName(CURSOR_CASE)) end)
     end
     Attempt("Closing the icons", IconPicker.Close)
-    lastPicked = nil
+    Attempt("Closing the presets", PresetPicker.Close)
+    Attempt("Hiding the notice", Notice.Hide)
+    lastPicked, isDraggingLayer = nil, false
     Attempt("Letting go of the frame", function() Frames.LetDrag(false) end)
     if IsReal(window) then window:RemoveFromParent() end
     window, player, field, handle, layers, layerList, layersArrow = nil, nil, nil, nil, nil, nil, nil
@@ -745,9 +1006,32 @@ function SettingsWindow.Open(controller, settings)
     end
 end
 
+-- For the keys. They're left alone while something is being typed or dragged.
+local function CanUseKeys()
+    return SettingsWindow.IsOpen() and not typing and not isDraggingLayer and not field:HasKeyboardFocus()
+end
+
+-- These two give back whether they did something.
+function SettingsWindow.Undo()
+    return CanUseKeys() and History.Undo(PiecesChanged)
+end
+
+-- Not while a menu is up, so it's clear what would be deleted.
+function SettingsWindow.DeleteLayer()
+    if not CanUseKeys() or IconPicker.IsOpen() or PresetPicker.IsOpen() then return false end
+    History.Note()
+    Look.Remove()
+    PiecesChanged()
+    return true
+end
+
+-- Names has the key for each thing under Keys in the config.
+function SettingsWindow.SetKeys(names) keys = names end
+
 function SettingsWindow.Start(writeLog, whenClosed)
     log, onClose = writeLog, whenClosed
     IconPicker.Start(writeLog)
+    PresetPicker.Start(writeLog)
 end
 
 return SettingsWindow
