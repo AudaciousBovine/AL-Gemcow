@@ -7,6 +7,7 @@ Read this before changing anything. Where things stand is in the LIFE AND WORK p
 - Say what a feature costs as part of the plan: what runs on each key press, click or frame.
 - Say so when taking a shortcut, and what the better way is, so she can pick. Don't leave it for her to find.
 - End every plan with three lines: what it costs, any shortcuts, and anything you're unsure about.
+- Tell her which files are being edited and which are new, even when one wasn't in the plan.
 - If something already built turns out slow, risky or not what was described, tell her right away.
 - A key does one specific, named action. Don't add actions she hasn't named.
 - **One key press does one thing:** whatever's on top of the stack. Read the stack once, when the key goes down.
