@@ -2,13 +2,16 @@
     Store Ore
     At the Workbench, one key stores the ore and another stores only the small ones, without clicking the ore
     first. Each key does just the one thing it's for. They work while you're holding a tool too, so you can keep
-    chipping and store the pieces as you go.
+    chipping and store the pieces as you go. If you're in the middle of using the tool, it waits for you to let go.
 
-    It opens the ore's card like a click would, then presses the game's own button on it. You don't see that
-    card, only one you opened yourself. If you're in the middle of using the tool, it waits for you to let go.
+    The whole ore is stored with the Workbench's own step, the same one the button on the ore's card runs. That step
+    checks if the ore fits. Small ores need the card, since the card works out which pieces are small. So it's opened
+    without you seeing it, and its button is pressed. If you have the card open already, its button is pressed for
+    both.
 ]]
 
 local Actions = require("Framework.Actions")
+local Follow = require("Framework.Follow")
 local OreCard = require("Framework.OreCard")
 local Pieces = require("Framework.Pieces")
 local Press = require("Framework.Press")
@@ -21,14 +24,17 @@ local BENCH_CLASS = "BP_Workbench_C"
 local AT_WORKBENCH = 4 -- the game's number for the kind of card
 local USING_TOOL = 4 -- and for what your hands are doing
 
--- What each key does, and the button on the card it presses.
-local STORE = { What = "Storing the ore", Button = "Button_PlaceInStorage" }
+-- What each key does, and the button on the card it presses. Step is the Workbench's own, if it works without a card.
+local STORE = {
+    What = "Storing the ore", Button = "Button_PlaceInStorage", Step = "Dispatcher_PlaceInStorage_Event",
+}
 local STORE_SMALL = { What = "Storing the small ores", Button = "Button_PlaceSmallParts" }
 
--- The card fades in, and works out the small ores after that, so the button isn't always there right away.
+-- The card works out the small ores after it opens, so the button isn't always there right away.
 local MOST_FRAMES = 90
 
 local isStoring = false
+local isHidingCard = false -- while the card that opens next is ours
 
 -- The bench you're sitting at, and its part that holds tools. Nil if you're not at it, or it's
 -- being used to look at an ore at Reception, which isn't yours.
@@ -48,63 +54,71 @@ local function OpenCard(bench, hands)
     return nil
 end
 
--- After the button's pressed, waits for the card to go. A hidden one that stays gets closed, so it can't be
--- left open without you knowing.
-local function Finish(context, wasOpen, framesLeft)
-    ExecuteInGameThreadAfterFrames(1, function()
-        local worked, problem = pcall(function()
-            local bench, hands = Bench()
-            local card = bench and not wasOpen and OpenCard(bench, hands)
-            if card and framesLeft > 0 then
-                OreCard.Hide(card)
-                Finish(context, wasOpen, framesLeft - 1)
-                return
-            end
-            isStoring = false
-            if card then
-                hands:CloseOreInfoCard()
-                context.Log("The ore's card stayed open, so it was closed.")
-            end
-        end)
-        if not worked then
-            isStoring = false
-            context.Log("Closing the ore's card didn't work: " .. tostring(problem))
-        end
-    end)
+local function Stop()
+    isStoring, isHidingCard = false, false
 end
 
-local function PressWhenReady(context, action, wasOpen, askedFor, framesLeft)
-    ExecuteInGameThreadAfterFrames(1, function()
-        local worked, problem = pcall(function()
-            local bench, hands = Bench()
-            if not bench then
-                isStoring = false
-                return
-            end
-            local card = OpenCard(bench, hands)
-            if card and not wasOpen then OreCard.Hide(card) end
-            if not card and not askedFor and hands:GetState() ~= USING_TOOL and IsReal(bench.CurrentVoxelWorldCtl) then
-                hands:ShowOreInfoCard(bench.CurrentVoxelWorldCtl, AT_WORKBENCH)
-                card = OpenCard(bench, hands)
-                if card then OreCard.Hide(card) end
-                PressWhenReady(context, action, wasOpen, true, MOST_FRAMES)
-                return
-            end
-            if card and card.EnabledInteraction and Press(card[action.Button]) then
-                context.Log(action.What .. ".")
-                Finish(context, wasOpen, MOST_FRAMES)
-            elseif framesLeft > 0 then
-                PressWhenReady(context, action, wasOpen, askedFor, framesLeft - 1)
-            else
-                isStoring = false
-                if card and not wasOpen then hands:CloseOreInfoCard() end
-                context.Log(action.What .. " isn't possible right now.")
+-- Runs the step each frame until it gives back true, or time runs out. It gets the bench and the hands.
+local function EachFrame(context, action, step, onTimeUp)
+    local framesLeft = MOST_FRAMES
+    local function Again()
+        ExecuteInGameThreadAfterFrames(1, function()
+            local worked, isDone = pcall(function()
+                local bench, hands = Bench()
+                return not bench or step(bench, hands)
+            end)
+            framesLeft = framesLeft - 1
+            if worked and not isDone and framesLeft > 0 then return Again() end
+            Stop()
+            if not worked then
+                context.Log(action.What .. " didn't work: " .. tostring(isDone))
+            elseif not isDone then
+                pcall(onTimeUp)
             end
         end)
-        if not worked then
-            isStoring = false
-            context.Log(action.What .. " didn't work: " .. tostring(problem))
+    end
+    Again()
+end
+
+-- With the Workbench's own step. The game takes a moment to check if it fits, so this waits to see if it went.
+local function StoreDirectly(context, action)
+    local ore
+    EachFrame(context, action, function(bench, hands)
+        if ore then
+            local onBench = bench.CurrentVoxelWorldCtl
+            if IsReal(onBench) and onBench:GetAddress() == ore then return false end
+            context.Log("The ore was stored.")
+            return true
         end
+        if hands:GetState() == USING_TOOL then return false end
+        ore = bench.CurrentVoxelWorldCtl:GetAddress()
+        context.Log(action.What .. ".")
+        bench[action.Step](bench)
+        return false
+    end, function() context.Log("The ore is still on the bench.") end)
+end
+
+-- With the button on the ore's card. WasOpen is whether you opened the card yourself.
+local function StoreWithCard(context, action, wasOpen)
+    local askedFor, isPressed = wasOpen, false
+    isHidingCard = not wasOpen
+    EachFrame(context, action, function(bench, hands)
+        local card = OpenCard(bench, hands)
+        if card and not wasOpen then OreCard.Hide(card) end
+        if isPressed then return not card or wasOpen end
+        if card then
+            isPressed = card.EnabledInteraction and Press(card[action.Button])
+            if isPressed then context.Log(action.What .. ".") end
+        elseif not askedFor and hands:GetState() ~= USING_TOOL then
+            askedFor = true
+            hands:ShowOreInfoCard(bench.CurrentVoxelWorldCtl, AT_WORKBENCH)
+        end
+        return false
+    end, function()
+        -- One you can't see must not be left open.
+        local _, hands = Bench()
+        if hands and not wasOpen then hands:CloseOreInfoCard() end
+        if not isPressed then context.Log(action.What .. " isn't possible right now.") end
     end)
 end
 
@@ -117,7 +131,18 @@ local function Store(context, action)
         return
     end
     isStoring = true
-    PressWhenReady(context, action, OpenCard(bench, hands) ~= nil, false, MOST_FRAMES)
+    local isCardOpen = OpenCard(bench, hands) ~= nil
+    -- A tutorial can limit what you can do at the bench, and the card knows about that.
+    if action.Step and not isCardOpen and not bench.bTutorialLock then
+        StoreDirectly(context, action)
+    else
+        StoreWithCard(context, action, isCardOpen)
+    end
+end
+
+-- Runs as the game puts the card up, so it's hidden before it's ever drawn.
+local function OnCardShown(_, card)
+    if isHidingCard and IsReal(card:get()) then OreCard.Hide(card:get()) end
 end
 
 function StoreOre.Start(context)
@@ -130,6 +155,22 @@ function StoreOre.Start(context)
     end
     Add(STORE, settings.OreKey, "SPACE")
     Add(STORE_SMALL, settings.SmallOresKey, "SHIFT+SPACE")
+
+    local function Attempt(what, fn)
+        local worked, problem = pcall(fn)
+        if not worked then context.Log(what .. " didn't work: " .. tostring(problem)) end
+    end
+    local followed -- the address of the bench's class, which can change when a save loads
+    State.Follow(function()
+        if State.Top() ~= "Workbench" then return end
+        Attempt("Following the ore's card", function()
+            local bench = Bench()
+            local class = bench and bench:GetClass()
+            if not class or class:GetAddress() == followed then return end
+            followed = class:GetAddress()
+            Follow(class:GetFullName():match("^%S+%s+(.+)$"), "OnToolHandlingOreInfoCardShown", OnCardShown, Attempt)
+        end)
+    end)
 end
 
 return StoreOre
