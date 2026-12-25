@@ -3,14 +3,13 @@
     Photo mode for Abyssal Lapidary. Settings are in config.lua, one folder up.
 
     main.lua loads the settings and connects the keys.
-    Frames.lua puts the pieces on the screen, Look.lua remembers how they look, and SettingsWindow.lua
-    changes them. IconPicker.lua is the grid of icons from Icons.lua, and History.lua is for Undo.
-    Notice.lua is the short message after saving a preset.
-    Presets.lua saves layers to use again, and PresetPicker.lua shows them. PopUp.lua is the window for both pickers.
-    Words.lua reads the icons and new lines in the text.
-    Freeze.lua pauses the game meanwhile, and HideUI.lua hides the game's own windows.
-    Dragging.lua moves things. The windows, buttons and text are made by Framework\Pieces.lua in Gemcow Matrix,
-    so Bezel needs that mod too.
+    Look.lua remembers how the pieces look, Frames.lua has them on the screen, and SettingsWindow.lua changes
+    them. IconPicker.lua is the grid of icons, and History.lua is for Undo.
+    Presets.lua saves layers to use again, and PresetPicker.lua shows them.
+    HideUI.lua hides the game's own windows.
+
+    Everything that draws, drags or pauses is in Gemcow Matrix, in its Framework folder, so Bezel needs that
+    mod too.
 ]]
 
 local TAG = "[GemcowBezel] "
@@ -30,10 +29,11 @@ if not hasMatrix then
     Log("Bezel needs Gemcow Matrix, and couldn't use it: " .. tostring(problem))
     return
 end
+require("Framework.Localization").UseFolder(modFolder)
 Log("Using the pieces from Gemcow Matrix.")
 
 local Frames = require("Frames")
-local Freeze = require("Freeze")
+local Freeze = require("Framework.Freeze")
 local HideUI = require("HideUI")
 local Look = require("Look")
 local SettingsWindow = require("SettingsWindow")

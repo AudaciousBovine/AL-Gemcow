@@ -5,7 +5,7 @@
 ]]
 
 local Look = require("Look")
-local Words = require("Words")
+local Words = require("Framework.Words")
 
 local Presets = {}
 
@@ -61,7 +61,7 @@ function Presets.Save()
     local name = NewName(group[1])
     Write(FOLDER .. name .. ".lua", function(file)
         file:write("-- A Gemcow Bezel preset. The first piece is the outside one.\nreturn {\n")
-        Look.WritePieces(file, group)
+        Look.Write(file, group)
         file:write("}\n")
     end)
     names[#names + 1] = name

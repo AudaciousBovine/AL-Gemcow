@@ -3,9 +3,9 @@
     A window with a grid of the game's icons to pick one from.
 ]]
 
-local Icons = require("Icons")
+local Icons = require("Framework.Icons")
 local Pieces = require("Framework.Pieces")
-local PopUp = require("PopUp")
+local PopUp = require("Framework.PopUp")
 
 local IconPicker = {}
 

@@ -1,7 +1,6 @@
 --[[
     Freeze
-    Pauses the game while anything of Bezel's is on the screen, so nothing moves while you line it up.
-    The music keeps playing.
+    Pauses the game while something of ours is on the screen. The music keeps playing.
 ]]
 
 local Freeze = {}
@@ -15,8 +14,7 @@ local MUSIC = {
     BP_MusicPlayer_C = { "Audio_Normal", "Audio_HighAwareness" },
 }
 
-
-local log
+local log = function() end
 local paused = false -- only true if it was us
 local turn = 0 -- goes up with each change, so an older one that's still waiting gives up
 

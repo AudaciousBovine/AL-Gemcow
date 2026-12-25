@@ -22,7 +22,8 @@ local LANGUAGES = "/Script/Engine.Default__KismetInternationalizationLibrary"
 local ASK_AGAIN = 1 -- in seconds, so a screen full of words only asks for the language once
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local ownFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]")
+local matrixFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]")
+local modFolder = matrixFolder -- whose words these are
 
 local files = {} -- what's been read so far, by path; false if there's no file
 local language, askedAt
@@ -67,9 +68,12 @@ local function Find(folder, tag)
     return english and type(english[tag]) == "string" and english[tag] or nil
 end
 
--- The words for one of this mod's own tags. Values fill in the { } parts: { held = 1 } for {held}.
+-- For another mod that uses this file: where its own words are. Matrix's are used for any it doesn't have.
+function Localization.UseFolder(folder) modFolder = folder end
+
+-- The words for one of the mod's own tags. Values fill in the { } parts: { held = 1 } for {held}.
 function Localization.Text(tag, values)
-    local words = Find(ownFolder, tag) or tag
+    local words = Find(modFolder, tag) or modFolder ~= matrixFolder and Find(matrixFolder, tag) or tag
     return (words:gsub("{(%w+)}", function(name)
         return values and values[name] ~= nil and tostring(values[name]) or nil
     end))

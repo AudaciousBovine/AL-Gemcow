@@ -11,7 +11,7 @@ local Dragging = {}
 local IsReal = Pieces.IsReal
 local isDragging = false
 
-local function Layout() return StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary") end
+local Layout = Pieces.LayoutLibrary
 
 function Dragging.ScreenSize(player)
     local size, scale = Layout():GetViewportSize(player), Layout():GetViewportScale(player)

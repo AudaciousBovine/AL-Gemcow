@@ -4,18 +4,19 @@
     right away.
 ]]
 
-local Dragging = require("Dragging")
+local Dragging = require("Framework.Dragging")
+local Follow = require("Framework.Follow")
 local Frames = require("Frames")
 local History = require("History")
 local IconPicker = require("IconPicker")
-local Notice = require("Notice")
+local Notice = require("Framework.Notice")
 local PresetPicker = require("PresetPicker")
 local Presets = require("Presets")
-local Icons = require("Icons")
-local Localization = require("Localization")
+local Icons = require("Framework.Icons")
+local Localization = require("Framework.Localization")
 local Look = require("Look")
 local Pieces = require("Framework.Pieces")
-local Words = require("Words")
+local Words = require("Framework.Words")
 
 local SettingsWindow = {}
 
@@ -83,7 +84,6 @@ local isDraggingLayer = false
 local keys = {} -- what each key is called
 local lastPicked -- so the list only scrolls when a different one is picked
 local presses, clicks = {}, {} -- what each of our buttons does
-local hooked = {}
 
 local function Attempt(what, fn)
     local ok, problem = pcall(fn)
@@ -945,20 +945,6 @@ local function OnClick(button)
     end)
 end
 
--- Safe to call again; it only connects once.
-local function Follow(classPath, partOfName, callback)
-    Pieces.Class(classPath):ForEachFunction(function(fn)
-        local name = fn:GetFName():ToString()
-        if not (name:find("^BndEvt") and name:find(partOfName, 1, true)) then return end
-        local path = fn:GetFullName():match("^%S+%s+(.+)$")
-        if hooked[path] == fn:GetAddress() then return end
-        RegisterHook(path, function(self)
-            Attempt("Following a button", function() callback(self:get()) end)
-        end)
-        hooked[path] = fn:GetAddress()
-    end)
-end
-
 -- Opening and closing ----------------------------------------------------------
 
 function SettingsWindow.Close()
@@ -985,8 +971,8 @@ local function Open(controller, settings)
     player = controller
     window = Pieces.Window(controller)
     Fill()
-    Follow(Pieces.BUTTON_CLASS, PRESS_FUNCTION, OnPress)
-    Follow(Pieces.BUTTON_CLASS, CLICK_FUNCTION, OnClick)
+    Follow(Pieces.BUTTON_CLASS, PRESS_FUNCTION, OnPress, Attempt)
+    Follow(Pieces.BUTTON_CLASS, CLICK_FUNCTION, OnClick, Attempt)
     window:SetVisibility(Pieces.VISIBLE) -- clicks on it don't reach the game behind
     window:AddToViewport(LAYER)
     controller:SetCursorCase(true, FName(CURSOR_CASE))

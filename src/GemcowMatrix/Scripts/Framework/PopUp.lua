@@ -1,12 +1,12 @@
 --[[
     Pop Up
-    A small window over the settings with a title to drag it by, something in the middle, and a close
-    button at the bottom left. IconPicker.lua and PresetPicker.lua fill in the rest.
+    A small window with a title to drag it by, something in the middle, and a close button at the bottom
+    left. Whatever opens it fills in the middle. The title and tooltips are tags for the mod's own words.
 ]]
 
-local Dragging = require("Dragging")
-local Icons = require("Icons")
-local Localization = require("Localization")
+local Dragging = require("Framework.Dragging")
+local Icons = require("Framework.Icons")
+local Localization = require("Framework.Localization")
 local Pieces = require("Framework.Pieces")
 
 local PopUp = {}
@@ -14,7 +14,7 @@ PopUp.__index = PopUp
 
 PopUp.SIDE = 16 -- the space around what's in the middle
 
-local LAYER = 1001 -- above the settings window
+local LAYER = 1001 -- above a mod's other windows
 local TITLE_HEIGHT, BUTTON_SIZE, BUTTON_GAP = 50, 50, 8
 local MIDDLE_OF_IT = { X = 0.5, Y = 0.5 }
 

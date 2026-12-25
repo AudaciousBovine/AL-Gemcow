@@ -4,7 +4,7 @@
     and \n starts a new line.
 ]]
 
-local Icons = require("Icons")
+local Icons = require("Framework.Icons")
 
 local Words = {}
 

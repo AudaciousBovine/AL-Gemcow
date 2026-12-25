@@ -3,7 +3,7 @@
     A short message near the top of the screen that goes away by itself.
 ]]
 
-local Dragging = require("Dragging")
+local Dragging = require("Framework.Dragging")
 local Pieces = require("Framework.Pieces")
 
 local Notice = {}
