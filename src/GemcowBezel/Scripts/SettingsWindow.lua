@@ -14,7 +14,7 @@ local Presets = require("Presets")
 local Icons = require("Icons")
 local Localization = require("Localization")
 local Look = require("Look")
-local Pieces = require("Pieces")
+local Pieces = require("Framework.Pieces")
 local Words = require("Words")
 
 local SettingsWindow = {}

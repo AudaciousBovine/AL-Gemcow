@@ -7,7 +7,7 @@
 local Dragging = require("Dragging")
 local Icons = require("Icons")
 local Localization = require("Localization")
-local Pieces = require("Pieces")
+local Pieces = require("Framework.Pieces")
 
 local PopUp = {}
 PopUp.__index = PopUp

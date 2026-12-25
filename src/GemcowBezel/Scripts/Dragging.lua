@@ -4,7 +4,7 @@
     the same place at any resolution.
 ]]
 
-local Pieces = require("Pieces")
+local Pieces = require("Framework.Pieces")
 
 local Dragging = {}
 

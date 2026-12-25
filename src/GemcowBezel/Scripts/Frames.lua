@@ -6,7 +6,7 @@
 local Dragging = require("Dragging")
 local Icons = require("Icons")
 local Look = require("Look")
-local Pieces = require("Pieces")
+local Pieces = require("Framework.Pieces")
 local Words = require("Words")
 
 local Frames = {}

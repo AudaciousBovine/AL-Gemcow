@@ -4,7 +4,7 @@
 ]]
 
 local Icons = require("Icons")
-local Pieces = require("Pieces")
+local Pieces = require("Framework.Pieces")
 local PopUp = require("PopUp")
 
 local IconPicker = {}

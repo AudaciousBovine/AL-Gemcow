@@ -4,7 +4,7 @@
     meanwhile, so it can't change any of it.
 ]]
 
-local Pieces = require("Pieces")
+local Pieces = require("Framework.Pieces")
 
 local HideUI = {}
 

@@ -4,7 +4,7 @@
 ]]
 
 local Dragging = require("Dragging")
-local Pieces = require("Pieces")
+local Pieces = require("Framework.Pieces")
 
 local Notice = {}
 

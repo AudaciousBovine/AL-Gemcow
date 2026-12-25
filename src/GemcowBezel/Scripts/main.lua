@@ -9,7 +9,8 @@
     Presets.lua saves layers to use again, and PresetPicker.lua shows them. PopUp.lua is the window for both pickers.
     Words.lua reads the icons and new lines in the text.
     Freeze.lua pauses the game meanwhile, and HideUI.lua hides the game's own windows.
-    Pieces.lua makes the game's windows, buttons and text for both, and Dragging.lua moves them.
+    Dragging.lua moves things. The windows, buttons and text are made by Framework\Pieces.lua in Gemcow Matrix,
+    so Bezel needs that mod too.
 ]]
 
 local TAG = "[GemcowBezel] "
@@ -20,13 +21,22 @@ local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\][^/\\]+$") or "Mods/GemcowBezel"
 local configPath = modFolder .. "/config.lua"
 
+local function Log(text) print(TAG .. text .. "\n") end
+
+-- Look in Gemcow Matrix too, after our own files. It's in the folder beside this one.
+package.path = package.path .. ";" .. modFolder:match("^(.*)[/\\]") .. "/GemcowMatrix/Scripts/?.lua"
+local hasMatrix, problem = pcall(require, "Framework.Pieces")
+if not hasMatrix then
+    Log("Bezel needs Gemcow Matrix, and couldn't use it: " .. tostring(problem))
+    return
+end
+Log("Using the pieces from Gemcow Matrix.")
+
 local Frames = require("Frames")
 local Freeze = require("Freeze")
 local HideUI = require("HideUI")
 local Look = require("Look")
 local SettingsWindow = require("SettingsWindow")
-
-local function Log(text) print(TAG .. text .. "\n") end
 
 local config = { Enabled = false }
 

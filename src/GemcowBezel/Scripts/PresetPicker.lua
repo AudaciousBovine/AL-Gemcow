@@ -6,7 +6,7 @@
 
 local Frames = require("Frames")
 local Localization = require("Localization")
-local Pieces = require("Pieces")
+local Pieces = require("Framework.Pieces")
 local PopUp = require("PopUp")
 local Presets = require("Presets")
 
