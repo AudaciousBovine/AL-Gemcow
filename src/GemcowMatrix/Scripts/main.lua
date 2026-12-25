@@ -17,6 +17,7 @@ local FEATURES = {
     "QualityOfLife.DontAutoTrackQuests",
     "QualityOfLife.SkipTutorials",
     "QualityOfLife.SwitchStations",
+    "QualityOfLife.PutToolDown",
     "Features.CommissionsBar.CommissionsBar",
 }
 

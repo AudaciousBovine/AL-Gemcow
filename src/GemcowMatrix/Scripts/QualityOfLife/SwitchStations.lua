@@ -16,6 +16,8 @@
     Nothing happens while you're holding a tool, typing, or the game won't let you get up.
 ]]
 
+local Busy = require("Framework.Busy")
+
 local SwitchStations = {}
 
 -- From left to right. Locked ones are skipped. The game's Quick Move map knows which doors are on the way to a
@@ -31,9 +33,7 @@ local STATIONS = {
 
 local CONTROLLER_CLASS = "BP_GCMCPlayerController_C"
 local CHARACTER_CLASS = "BP_GCMCCharacter_C"
-local ENGINE_LIBRARY = "/Script/Engine.Default__GameplayStatics"
 local GAME_LIBRARY = "/Game/AGCMC/Misc/FunctionLibraryGCMC.Default__FunctionLibraryGCMC_C"
-local TEXT_BOXES = { "EditableText", "EditableTextBox", "MultiLineEditableText", "MultiLineEditableTextBox" }
 
 -- The key can reach the script before the game has dealt with it, so the game goes first.
 local FRAMES_TO_WAIT = 2
@@ -66,15 +66,6 @@ local function Ask(object, functionName, answerName, ...)
     return answer[answerName]
 end
 
-local function IsTyping()
-    for _, class in ipairs(TEXT_BOXES) do
-        for _, box in ipairs(FindAllOf(class) or {}) do
-            if IsReal(box) and box:HasKeyboardFocus() then return true end
-        end
-    end
-    return false
-end
-
 local function NumberOf(seat)
     local class = ClassName(seat)
     for i, station in ipairs(STATIONS) do if station.Class == class then return i end end
@@ -83,11 +74,9 @@ end
 
 -- Gives back why you can't go right now, or nil if you can.
 local function WhatStops(controller, seat)
-    if StaticFindObject(ENGINE_LIBRARY):IsGamePaused(controller) then return "the game is paused" end
     if ClassName(seat) == "BP_Workbench_C" and IsReal(seat["Current Tool"]) then return "you're holding a tool" end
-    local window = controller.WBP_CharacterWindow
-    if IsReal(window) and window:IsInViewport() then return "a menu is open" end
-    if IsTyping() then return "you're typing" end
+    local reason = Busy(controller)
+    if reason then return reason end
     if not seat["CanReallyLeave?"](seat) then return "the game won't let you get up" end
     return nil
 end

@@ -73,6 +73,12 @@ return {
             RightKey = "D",
         },
 
+        -- Puts the tool you're holding back on the Workbench. Changing the key needs a game restart.
+        PutToolDown = {
+            Enabled = true,
+            Key = "W",
+        },
+
         -- A bar at your stations that lists the commissions you've accepted.
         CommissionsBar = {
             Enabled = true,
