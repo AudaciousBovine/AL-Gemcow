@@ -67,6 +67,16 @@ end
 
 LoadConfig()
 
+-- Keeps track of what's happening. For now it only writes to the log, and no feature uses it yet.
+local watching, problem = pcall(function()
+    local State = require("Framework.State.State")
+    State.Follow(function()
+        if config.Enabled then Log("STATE " .. State.Describe()) end
+    end)
+    require("Framework.State.Watch").Start(Log)
+end)
+if not watching then Log("State could not start: " .. tostring(problem)) end
+
 for _, path in ipairs(FEATURES) do
     local name = path:match("[^.]+$") -- what it's called in config.lua
     local ok, err = pcall(function()
