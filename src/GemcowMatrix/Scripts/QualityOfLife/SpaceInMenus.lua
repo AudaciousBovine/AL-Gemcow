@@ -8,6 +8,9 @@
       Hold it to unlock an ability, a shop upgrade, a tool upgrade or a display cabinet.
     - Shift + Space: delivers, sells, buys, and enjoys an indulgence at the tea table. These need Shift so you
       can't use something up by accident.
+    In a list, those and crafting only work on what you've selected, not what you're pointing at. Ores go by what
+    you're pointing at, like the game's own Shift + click.
+    Crafting, buying and selling do just one. Click the button instead to choose how many.
 
     It only does what's listed here. It presses the game's own button, so anything greyed out stays that way.
     How each one works is in its own file, in the SpaceInMenus folder.
@@ -47,7 +50,7 @@ function SpaceInMenus.Start(context)
     end
     for menu, action in pairs(ItemMenus.Menus) do
         Add(action.Careful or false, menu, action.What, function()
-            ItemMenus.Use(context, action.What, action.UseFirst)
+            ItemMenus.Use(context, action)
         end)
     end
     for menu, kind in pairs(HoldToUnlock.Units) do

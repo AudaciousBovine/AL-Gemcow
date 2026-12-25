@@ -2,9 +2,11 @@
     ItemMenus
     In the menus with a list of items, such as the Toolbox, presses the main button for an item. They're all the same
     window. Menus is the list of them, by name, and what the button does. The Careful ones use something up or spend
-    money, so they need Shift.
+    money, so they need Shift. The JustOne ones do a single one, without asking how many. The
+    OnlySelected ones ignore what you're pointing at, so you can't use up or pay for something by accident.
 ]]
 
+local JustOne = require("QualityOfLife.SpaceInMenus.JustOne")
 local Pieces = require("Framework.Pieces")
 local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
 local State = require("Framework.State.State")
@@ -15,15 +17,23 @@ local ItemMenus = {}
 local IsReal = Pieces.IsReal
 local ROW_CLASS = "WBP_ItemLine_C"
 local FRAMES_TO_FILL_IN = 3 -- for the menu to show the item that was just picked
+-- How long the game gets to ask how many. If you clicked the button before, the game presses it when you let go of
+-- Space, which takes longer.
+local FRAMES_TO_ASK, FRAMES_TO_LET_GO = 15, 60
+
+-- Crafting has its own window that asks how many, on the Toolbench. The rest use the menu's.
+local function CraftAmount() return State.Player().Pawn.BatchSelector end
 
 ItemMenus.Menus = {
     Toolbox = { What = "Taking out the tool" },
     Repair = { What = "Repairing the tool" },
-    ["Craft Item"] = { What = "Crafting the item", UseFirst = true }, -- the second makes several
-    Buy = { What = "Buying the item", Careful = true },
-    Sell = { What = "Selling the item", Careful = true },
-    ["Tea Table"] = { What = "Enjoying the indulgence", Careful = true },
-    Deliver = { What = "Delivering the item", Careful = true },
+    ["Craft Item"] = {
+        What = "Crafting the item", UseFirst = true, JustOne = true, OnlySelected = true, AmountWindow = CraftAmount,
+    },
+    Buy = { What = "Buying the item", Careful = true, JustOne = true, OnlySelected = true },
+    Sell = { What = "Selling the item", Careful = true, JustOne = true, OnlySelected = true },
+    ["Tea Table"] = { What = "Enjoying the indulgence", Careful = true, OnlySelected = true },
+    Deliver = { What = "Delivering the item", Careful = true, OnlySelected = true },
 }
 
 local function RowPointedAt()
@@ -44,32 +54,49 @@ local function ItemButtons(page)
     return buttons
 end
 
--- Works on the item you're pointing at, or else the one you've picked. What is for the log. UseFirst is for a menu
--- that can have more than one button, where the first is the right one.
-function ItemMenus.Use(context, what, useFirst)
+-- Works on the item you're pointing at if the menu allows it, or else the one you've picked. Action is one from the
+-- list above. UseFirst is for a menu that can have more than one button, where the first is the right one.
+function ItemMenus.Use(context, action)
+    local what = action.What
     local menu = State.Player().WBP_CharacterWindow
     if not IsReal(menu) or menu.InDestroy or not IsReal(menu.Page_Inventory) then return end
-    local page, howMany = menu.Page_Inventory, menu.WBP_NumControl -- the window that asks how many
-    if Pieces.IsShowing(howMany) then
+    local page = menu.Page_Inventory
+    local function AmountWindow() -- the one that asks how many
+        if action.AmountWindow then return action.AmountWindow() end
+        return menu.WBP_NumControl
+    end
+    local howMany = AmountWindow()
+    if Pieces.IsShowing(howMany) and not JustOne.IsDone(howMany) then
         if PressOnce(howMany.Button_Num_Confirm) then context.Log(what .. ", confirmed how many.") end
         return
     end
 
-    local row = RowPointedAt()
+    local row = not action.OnlySelected and RowPointedAt()
     local framesToWait = 0
     if row and row.SpawnIndex ~= page.ItemLineIndex_Selected then
         PressOnce(row.WBP_Button)
         framesToWait = FRAMES_TO_FILL_IN
     end
     local hasLogged = false
+    local framesToAsk -- once the button is pressed
+    local function AnswerHowMany()
+        local window = AmountWindow()
+        if Pieces.IsShowing(window) and not JustOne.IsDone(window) then return JustOne.Answer(window, context.Log) end
+        framesToAsk = framesToAsk - 1
+        return framesToAsk <= 0 -- it doesn't always ask
+    end
     Wait.For(context, what, function()
+        if framesToAsk then return AnswerHowMany() end
         framesToWait = framesToWait - 1
         if framesToWait > 0 then return false end
         local buttons = ItemButtons(page)
-        if #buttons == 1 or (#buttons > 1 and useFirst) then
+        if #buttons == 1 or (#buttons > 1 and action.UseFirst) then
+            local isGamePressing = buttons[1].Button:HasKeyboardFocus()
             if not PressOnce(buttons[1]) then return false end
             context.Log(what .. ".")
-            return true
+            if not action.JustOne then return true end
+            framesToAsk = isGamePressing and FRAMES_TO_LET_GO or FRAMES_TO_ASK
+            return AnswerHowMany() -- right away, so the window is hidden before it's drawn
         end
         -- More than one means it can't be sure which is right, so it presses none of them.
         if #buttons > 1 and not hasLogged then
@@ -77,6 +104,8 @@ function ItemMenus.Use(context, what, useFirst)
             for _, button in ipairs(buttons) do context.Log("A button here: " .. button.Text:ToString()) end
         end
         return false
+    end, function()
+        if framesToAsk then JustOne.Show(AmountWindow()) end -- one you can't see must not be left open
     end)
 end
 

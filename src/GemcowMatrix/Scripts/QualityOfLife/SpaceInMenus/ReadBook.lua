@@ -24,5 +24,5 @@ return function(context)
     local window = State.Player().WBP_CharacterWindow
     local page = Pieces.IsReal(window) and window.Page_Inventory
     if not (page and Pieces.IsReal(page)) or page.CurrentItemType ~= DocumentsNumber(page) then return end
-    ItemMenus.Use(context, "Opening the book")
+    ItemMenus.Use(context, { What = "Opening the book" })
 end
