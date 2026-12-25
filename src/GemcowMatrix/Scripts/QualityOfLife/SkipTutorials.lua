@@ -22,7 +22,7 @@
       Reading old tutorials from the pause menu.
 ]]
 
-local Seats = require("Framework.Seats")
+local State = require("Framework.State.State")
 
 local SkipTutorials = {}
 
@@ -284,7 +284,7 @@ function SkipTutorials.Start(context)
     LoadSaved()
 
     -- The game does this when a save loads, and when you sit down at or leave a station.
-    Seats.Follow(Connect)
+    State.OnArrive(Connect)
     ExecuteInGameThread(Connect)
 end
 

@@ -11,7 +11,7 @@ local Pieces = require("Framework.Pieces")
 
 local hooked = {} -- for each callback, the functions it follows
 
--- Name is the function's whole name, or part of a button event's, since those have a number in them that
+-- Name is the function's whole name, or part of a button's or key's event, since those have a number in them that
 -- updates can change. The callback gets the object and the function's values. Attempt(what, fn) runs it
 -- and writes any problem to the log. Does nothing if the game hasn't loaded the class yet.
 return function(classPath, name, callback, attempt)
@@ -21,7 +21,8 @@ return function(classPath, name, callback, attempt)
     local mine = hooked[callback]
     class:ForEachFunction(function(fn)
         local full = fn:GetFName():ToString()
-        if full ~= name and not (full:find("^BndEvt") and full:find(name, 1, true)) then return end
+        local isEvent = full:find("^BndEvt") or full:find("^InpActEvt")
+        if full ~= name and not (isEvent and full:find(name, 1, true)) then return end
         local path = fn:GetFullName():match("^%S+%s+(.+)$")
         if mine[path] == fn:GetAddress() then return end
         RegisterHook(path, function(self, ...)

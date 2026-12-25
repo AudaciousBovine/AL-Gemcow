@@ -31,7 +31,7 @@ end
 local function IsHeld(self) return held ~= nil and self:get():GetAddress() == held end
 
 -- Only on while a button is being held. This is one of the engine's functions, which don't wait their turn, so
--- another of the mod's keys pressed at the same moment could crash the game. See Seats.
+-- another of the mod's keys pressed at the same moment could crash the game. See Watch.
 local function Listen()
     if preHook then return end
     preHook, postHook = RegisterHook(ASKS_IF_PRESSED, function(self)

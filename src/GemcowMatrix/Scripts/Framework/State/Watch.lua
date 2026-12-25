@@ -112,6 +112,7 @@ local function OnMoveEnds(controller)
         if Pieces.IsReal(controller) then ReadPlaces(controller) end
         if thisMove == moves then State.Close(MOVING) end
         Watch.Connect() -- some menus only load once you're at their station
+        State.Arrived()
     end)
 end
 
@@ -169,7 +170,9 @@ local function OnController(controller)
     State.StartOver(controller)
     connected = {}
     Watch.Connect()
-    if ReadPlaces(controller) ~= Places.MAIN_MENU then WatchLoadingScreen() end
+    if ReadPlaces(controller) == Places.MAIN_MENU then return end
+    WatchLoadingScreen()
+    State.Arrived()
 end
 
 -- The pause menu announces itself, but doesn't use the engine's pause. Bezel only uses that one.

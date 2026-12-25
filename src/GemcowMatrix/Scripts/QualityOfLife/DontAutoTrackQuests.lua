@@ -11,7 +11,7 @@
     like normal.
 ]]
 
-local Seats = require("Framework.Seats")
+local State = require("Framework.State.State")
 
 local DontAutoTrackQuests = {}
 
@@ -156,7 +156,7 @@ function DontAutoTrackQuests.Start(context)
     end
 
     -- The game does this when a save loads, and when you sit down at or leave a station.
-    Seats.Follow(Connect)
+    State.OnArrive(Connect)
     ExecuteInGameThread(Connect)
 end
 

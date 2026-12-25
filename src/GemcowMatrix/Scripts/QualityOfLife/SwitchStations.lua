@@ -16,12 +16,15 @@
     Nothing happens while you're holding a tool, typing, or the game won't let you get up.
 ]]
 
-local Busy = require("Framework.Busy")
+local Actions = require("Framework.Actions")
+local Pieces = require("Framework.Pieces")
+local State = require("Framework.State.State")
 
 local SwitchStations = {}
 
--- From left to right. Locked ones are skipped. The game's Quick Move map knows which doors are on the way to a
--- place, so Behind is the name of that place on it. IsFar is for the ones that need the fade.
+-- From left to right, by their names in Places. Locked ones are skipped. The game's Quick Move map knows which
+-- doors are on the way to a place, so Behind is the name of that place on it. IsFar is for the ones that need the
+-- fade.
 local STATIONS = {
     { Name = "Jewelry Station", Class = "BP_AdornmentWorkbench_C", Behind = "Jewelry", IsFar = true },
     { Name = "Faceting Table", Class = "BP_FacetingTable_C" },
@@ -31,12 +34,8 @@ local STATIONS = {
     { Name = "Reception", Class = "BP_ReceptionTable_C", IsFar = true },
 }
 
-local CONTROLLER_CLASS = "BP_GCMCPlayerController_C"
 local CHARACTER_CLASS = "BP_GCMCCharacter_C"
 local GAME_LIBRARY = "/Game/AGCMC/Misc/FunctionLibraryGCMC.Default__FunctionLibraryGCMC_C"
-
--- The key can reach the script before the game has dealt with it, so the game goes first.
-local FRAMES_TO_WAIT = 2
 
 -- How often to look if you've arrived, and when to give up.
 local FRAMES_BETWEEN_LOOKS, MOST_LOOKS = 5, 80
@@ -51,11 +50,21 @@ local FADE, STAY_BLACK, QUICK_GLIDE, FADE_LAYER = 0.25, 0.5, 0.05, 2000
 
 local isMoving = false
 
-local function IsReal(object) return object ~= nil and object:IsValid() end
+local IsReal = Pieces.IsReal
 
 local function IsSame(object, other) return IsReal(object) and object:GetAddress() == other:GetAddress() end
 
-local function ClassName(object) return object:GetClass():GetFName():ToString() end
+-- Things that stay put once a save has loaded, so each is only searched for once.
+local found, foundFor = {}, nil
+
+local function Remember(name, find)
+    local player = State.Player():GetAddress() -- there's a new one for each save
+    if player ~= foundFor then found, foundFor = {}, player end
+    if not IsReal(found[name]) then found[name] = find() end
+    return found[name]
+end
+
+local function Find(class) return Remember(class, function() return FindFirstOf(class) end) end
 
 -- Calls one of the game's functions that gives its answer through a parameter. Nil if it can't be read.
 -- More is for any other parameters it has.
@@ -66,35 +75,36 @@ local function Ask(object, functionName, answerName, ...)
     return answer[answerName]
 end
 
-local function NumberOf(seat)
-    local class = ClassName(seat)
-    for i, station in ipairs(STATIONS) do if station.Class == class then return i end end
+local function NumberOf(name)
+    for i, station in ipairs(STATIONS) do if station.Name == name then return i end end
     return nil
 end
 
 -- Gives back why you can't go right now, or nil if you can.
-local function WhatStops(controller, seat)
-    if ClassName(seat) == "BP_Workbench_C" and IsReal(seat["Current Tool"]) then return "you're holding a tool" end
-    local reason = Busy(controller)
-    if reason then return reason end
+local function WhatStops(seat)
+    if State.Is("Holding Tool") then return "you're holding a tool" end
     if not seat["CanReallyLeave?"](seat) then return "the game won't let you get up" end
     return nil
 end
 
 -- Whether every door on the way to a station is unlocked. The jewellery room's is unlocked by a quest.
 local function DoorsAreUnlocked(placeName, log)
-    for _, spot in ipairs(FindAllOf("QuickMovePoint") or {}) do
-        if IsReal(spot) and spot.PointId:ToString() == placeName then
-            local allUnlocked = true
-            spot.AccessGates:ForEach(function(_, entry)
-                local door = entry:get()
-                if IsReal(door) and not (door.CanToggleDoor or door.Opened) then allUnlocked = false end
-            end)
-            return allUnlocked
+    local place = Remember("The way to " .. placeName, function()
+        for _, spot in ipairs(FindAllOf("QuickMovePoint") or {}) do
+            if IsReal(spot) and spot.PointId:ToString() == placeName then return spot end
         end
+        return nil
+    end)
+    if not place then
+        log("The way to " .. placeName .. " couldn't be checked, so it counts as locked.")
+        return false
     end
-    log("The way to " .. placeName .. " couldn't be checked, so it counts as locked.")
-    return false
+    local allUnlocked = true
+    place.AccessGates:ForEach(function(_, entry)
+        local door = entry:get()
+        if IsReal(door) and not (door.CanToggleDoor or door.Opened) then allUnlocked = false end
+    end)
+    return allUnlocked
 end
 
 -- The nearest station that way that you can use, or nil.
@@ -102,7 +112,7 @@ local function FindNext(number, direction, log)
     local last = direction > 0 and #STATIONS or 1
     for i = number + direction, last, direction do
         local station = STATIONS[i]
-        local seat = FindFirstOf(station.Class)
+        local seat = Find(station.Class)
         if IsReal(seat) then
             local allowed = Ask(seat, "CanEnterWorkPawn", "Allowed", {}) -- the other one is the reason
             local forbidden = Ask(seat, "IsForbidden", "IsForbidden")
@@ -135,7 +145,7 @@ end
 -- Moves your character to the closest place behind the station's camera where there's room. It's done while
 -- you're seated, so that's where you stand up.
 local function BringCharacter(context, seat, name)
-    local character = FindFirstOf(CHARACTER_CLASS)
+    local character = Find(CHARACTER_CLASS)
     if not IsReal(character) then return end
     local before = character:K2_GetActorLocation()
     local eye, facing = seat.Camera:K2_GetComponentLocation(), seat.Camera:K2_GetComponentRotation()
@@ -213,15 +223,15 @@ local function Go(context, controller, seat, place, name, isFar)
 end
 
 -- Waits until the screen's black. You could have got up or opened something by then, so it checks again.
-local function GoWhenBlack(context, controller, seat, place, name, startedAt)
+local function GoWhenBlack(context, controller, seat, from, place, name, startedAt)
     ExecuteInGameThreadAfterFrames(1, function()
         local worked, problem = pcall(function()
             if os.clock() - startedAt < FADE then
-                GoWhenBlack(context, controller, seat, place, name, startedAt)
+                GoWhenBlack(context, controller, seat, from, place, name, startedAt)
                 return
             end
             if not (IsReal(controller) and IsReal(seat) and IsReal(place) and IsSame(controller.Pawn, seat))
-                or WhatStops(controller, seat) then
+                or State.Top() ~= from or Actions.AreBlocked() or WhatStops(seat) then
                 isMoving = false
                 context.Log("Something changed during the fade, so staying here.")
                 return
@@ -235,14 +245,13 @@ local function GoWhenBlack(context, controller, seat, place, name, startedAt)
     end)
 end
 
-local function Move(context, direction)
-    if isMoving or not context.Active() then return end
-    local controller = FindFirstOf(CONTROLLER_CLASS)
-    local seat = IsReal(controller) and controller.Pawn
-    local number = seat and IsReal(seat) and NumberOf(seat)
-    if not number then return end -- standing, or somewhere that isn't on the list
+local function Move(context, direction, stationName)
+    local controller = State.Player()
+    local seat = controller and controller.Pawn
+    if isMoving or not (seat and IsReal(seat)) then return end
+    local number = NumberOf(stationName)
 
-    local reason = WhatStops(controller, seat)
+    local reason = WhatStops(seat)
     if reason then
         context.Log("Staying here, because " .. reason .. ".")
         return
@@ -261,26 +270,20 @@ local function Move(context, direction)
         StaticFindObject(GAME_LIBRARY):BlackFadeInOut(FADE_LAYER, FADE, FADE, STAY_BLACK, controller)
     end)
     if not worked then context.Log("The fade didn't work: " .. tostring(problem)) end
-    GoWhenBlack(context, controller, seat, place, to.Name, os.clock())
+    GoWhenBlack(context, controller, seat, from.Name, place, to.Name, os.clock())
 end
 
 function SwitchStations.Start(context)
-    local settings = context.Active() or {}
-    local function Listen(setting, default, direction)
-        local name = settings[setting] or default
-        if not Key[name] then
-            context.Log(tostring(name) .. " isn't a key, using " .. default .. " instead.")
-            name = default
-        end
-        RegisterKeyBind(Key[name], function()
-            ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
-                local worked, problem = pcall(Move, context, direction)
-                if not worked then context.Log("Switching stations didn't work: " .. tostring(problem)) end
-            end)
-        end)
+    local settings, names = context.Active() or {}, {}
+    for i, station in ipairs(STATIONS) do names[i] = station.Name end
+    local function Add(what, key, default, direction)
+        Actions.Add({
+            What = what, Key = key, Default = default, In = names, Context = context,
+            Run = function(stationName) Move(context, direction, stationName) end,
+        })
     end
-    Listen("LeftKey", "A", -1)
-    Listen("RightKey", "D", 1)
+    Add("Going to the station on the left", settings.LeftKey, "A", -1)
+    Add("Going to the station on the right", settings.RightKey, "D", 1)
 end
 
 return SwitchStations

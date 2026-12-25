@@ -7,8 +7,16 @@
     Actions.Add({ What = "Storing the ore", Key = "SPACE", In = "Workbench", Context = context, Run = function })
     - Key is from the mod's config, such as "SPACE", or "SHIFT+SPACE" for one that needs Shift held.
     - Default is the key to use if that one isn't a key.
-    - In is the place or menu that has to be on top, by its name in Places or Menus.
-    - Run happens on the game's thread. A problem in it is written to the log with What.
+    - In is the place or menu that has to be on top, by its name in Places or Menus, or a list of them.
+    - Run happens on the game's thread, and gets the name of what was on top. A problem in it is written to the log
+      with What.
+
+    GameUsesIt = true is for a key the game uses for the same kind of thing. The action is then picked by the stack from
+    just before the press. If the game changed anything because of it, that was the one thing, and Run doesn't happen.
+
+    Actions.ChangeKey(action, key) is for a key that's set in the game's own settings.
+    Actions.Try(action) runs it for something other than its key, such as a button on the screen.
+    Actions.AreBlocked() is whether something is going on that none of our keys should interrupt.
 ]]
 
 local Keys = require("Framework.Keys")
@@ -23,21 +31,39 @@ local FRAMES_TO_WAIT = 2 -- the game uses some of the same keys, and it goes fir
 
 local byKey = {} -- for each key, its actions by what has to be on top
 
-local function Fitting(actions)
+function Actions.AreBlocked()
     for _, state in ipairs(BLOCKED_BY) do
-        if State.Is(state) then return nil end
+        if State.Is(state) then return true end
     end
-    local action = actions[State.Top()]
+    return false
+end
+
+local function IsSame(stack, other) return table.concat(stack, " > ") == table.concat(other, " > ") end
+
+local function Fitting(actions)
+    if Actions.AreBlocked() then return nil end
+    local before = State.StackBefore()
+    local action, top = actions[before[#before]], before[#before]
+    if not (action and action.GameUsesIt) then
+        top = State.Top()
+        action = actions[top]
+        if action and action.GameUsesIt then return nil end -- it only just got there, so the press wasn't for it
+    end
     if not action or not action.Context.Active() then return nil end
-    return action
+    return action, top, before
+end
+
+local function Run(action, top)
+    local worked, problem = pcall(action.Run, top)
+    if not worked then action.Context.Log(action.What .. " didn't work: " .. tostring(problem)) end
 end
 
 local function OnPress(actions)
-    local action = Fitting(actions)
+    local action, top, before = Fitting(actions)
     if not action then return end
     ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
-        local worked, problem = pcall(action.Run)
-        if not worked then action.Context.Log(action.What .. " didn't work: " .. tostring(problem)) end
+        local didGameAct = action.GameUsesIt and (Actions.AreBlocked() or not IsSame(before, State.Stack()))
+        if not didGameAct then Run(action, top) end
     end)
 end
 
@@ -56,6 +82,8 @@ local function Listen(key, needsShift, actions)
     end
 end
 
+local function PlacesOf(action) return type(action.In) == "table" and action.In or { action.In } end
+
 function Actions.Add(action)
     local key, needsShift = Keys.Read(action.Key or action.Default)
     if not key then
@@ -67,14 +95,33 @@ function Actions.Add(action)
         byKey[name] = {}
         Listen(key, needsShift, byKey[name])
     end
-    -- Two for the same press would mean one of them never runs, so say so instead of picking quietly.
-    local other = byKey[name][action.In]
-    if other then
-        action.Context.Log(("%s and %s both use %s in the %s, so %s is off."):format(
-            other.What, action.What, name, action.In, action.What))
-        return
+    for _, place in ipairs(PlacesOf(action)) do
+        -- Two for the same press would mean one of them never runs, so say so instead of picking quietly.
+        local other = byKey[name][place]
+        if other then
+            action.Context.Log(("%s and %s both use %s in the %s, so %s is off there."):format(
+                other.What, action.What, name, place, action.What))
+        else
+            byKey[name][place] = action
+        end
     end
-    byKey[name][action.In] = action
+end
+
+function Actions.ChangeKey(action, key)
+    for _, actions in pairs(byKey) do
+        for place, other in pairs(actions) do
+            if other == action then actions[place] = nil end
+        end
+    end
+    action.Key = key
+    Actions.Add(action)
+end
+
+function Actions.Try(action)
+    local fits = {}
+    for _, place in ipairs(PlacesOf(action)) do fits[place] = action end
+    local fitting, top, before = Fitting(fits)
+    if fitting and IsSame(before, State.Stack()) then Run(action, top) end
 end
 
 return Actions

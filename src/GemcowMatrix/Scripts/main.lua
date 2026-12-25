@@ -102,5 +102,5 @@ local function FollowPauseMenu()
     RegisterHook(PAUSE_MENU .. ":CustomDestroy", function() pcall(LoadConfig) end)
 end
 
-require("Framework.Seats").Follow(FollowPauseMenu)
+require("Framework.State.State").OnArrive(FollowPauseMenu)
 ExecuteInGameThread(function() pcall(FollowPauseMenu) end)

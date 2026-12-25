@@ -7,15 +7,14 @@
     is put down. It's only kept until the game closes, since the tools are still in their places next time.
 ]]
 
-local Busy = require("Framework.Busy")
+local Actions = require("Framework.Actions")
 local Follow = require("Framework.Follow")
 local Pieces = require("Framework.Pieces")
-local Seats = require("Framework.Seats")
+local State = require("Framework.State.State")
 
 local PutToolDown = {}
 
 local IsReal = Pieces.IsReal
-local CONTROLLER_CLASS = "BP_GCMCPlayerController_C"
 local BENCHES = { BP_Workbench_C = true, BP_ReceptionTable_C = true } -- where you can hold a tool
 
 -- The game's own numbers: for holding a tool still, and for why one was let go of.
@@ -25,8 +24,7 @@ local PUT_IN_TOOLBOX, PLACED, YOU_GOT_UP, USED_UP = 0, 1, 3, 4
 -- A tool farther than this from the bench isn't on it, in the game's units, which are centimetres.
 local ON_THE_BENCH = 300
 
--- The key can reach the script before the game has dealt with it, so the game goes first.
-local FRAMES_TO_WAIT = 2
+local FRAMES_TO_WAIT = 2 -- for the bench to be ready after you sit down
 local FRAMES_TO_SETTLE = 60 -- how long until a tool that was let go of has stopped moving
 
 local places = {} -- where each tool was, found by its address
@@ -52,11 +50,11 @@ end
 
 -- The bench you're sitting at and its part that holds tools, or nil.
 local function Bench()
-    local controller = FindFirstOf(CONTROLLER_CLASS)
-    local bench = IsReal(controller) and controller.Pawn
+    local controller = State.Player()
+    local bench = controller and controller.Pawn
     if not (bench and IsReal(bench)) or not BENCHES[ClassName(bench)] then return nil end
     if not IsReal(bench.ToolHandling) then return nil end
-    return bench, bench.ToolHandling, controller
+    return bench, bench.ToolHandling
 end
 
 local function IsHeld(hands, tool)
@@ -104,16 +102,9 @@ end
 -- Putting it down --------------------------------------------------------------
 
 local function PutDown(context)
-    if not context.Active() then return end
-    local bench, hands, controller = Bench()
+    local bench, hands = Bench()
     local tool = bench and hands.HeldTool
     if not (tool and IsReal(tool)) or hands:GetState() ~= HOLDING then return end
-
-    local reason = Busy(controller)
-    if reason then
-        context.Log("Not putting the tool down, because " .. reason .. ".")
-        return
-    end
 
     local address, class = tool:GetAddress(), ClassName(tool)
     local wanted = places[address] and places[address].Place
@@ -156,8 +147,8 @@ function PutToolDown.Start(context)
     end
 
     local function OnSatDown()
-        local controller = FindFirstOf(CONTROLLER_CLASS)
-        if IsReal(controller) and controller:GetAddress() ~= knownController then
+        local controller = State.Player()
+        if controller and controller:GetAddress() ~= knownController then
             places, knownController = {}, controller:GetAddress()
         end
         local bench, hands = Bench()
@@ -169,21 +160,15 @@ function PutToolDown.Start(context)
     end
 
     -- Sitting down is when you take control of the bench.
-    Seats.Follow(function()
+    State.OnArrive(function()
         ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function() Attempt("Looking at the bench", OnSatDown) end)
     end)
 
     local settings = context.Active() or {}
-    local name = settings.Key or "W"
-    if not Key[name] then
-        context.Log(tostring(name) .. " isn't a key, using W instead.")
-        name = "W"
-    end
-    RegisterKeyBind(Key[name], function()
-        ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
-            Attempt("Putting the tool down", function() PutDown(context) end)
-        end)
-    end)
+    Actions.Add({
+        What = "Putting the tool down", Key = settings.Key, Default = "W", In = { "Workbench", "Reception" },
+        Context = context, Run = function() PutDown(context) end,
+    })
 end
 
 return PutToolDown

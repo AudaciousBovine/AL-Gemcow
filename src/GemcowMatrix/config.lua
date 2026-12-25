@@ -12,35 +12,33 @@ return {
         GetUpExitsMore = {
             Enabled = true,
 
-            -- The Get Up list. Only screens marked true are closed.
+            -- The Get Up list. Only the ones marked true are closed. Change true or false, but not the names.
             -- Anything not listed here works the way the game made it.
             Screens = {
-                { Name = "Calendar",      Allow = true, Window = "WBP_Log_C" },
-                { Name = "Waiting time",  Allow = true, Window = "WBP_TimeProceed_C" },
-                { Name = "Radio",         Allow = true, Window = "WBP_Radio_C" },
-                { Name = "Shop upgrades", Allow = true, Window = "WBP_HouseUpgrade_C" },
-                { Name = "Picking an ore to facet", Allow = true, Station = "OrePick" },      -- goes back to the table
-                { Name = "Faceting options",        Allow = true, Station = "FacetOptions" }, -- goes back to the ore box
-                { Name = "Compare commissions",     Allow = true, Station = "CompareCommissions" },
-                { Name = "Reserve fund",  Allow = true, Window = "WBP_ReservePocket_C" },
-                { Name = "Dialogue",      Allow = true, Station = "Dialogue" },
-
-                -- These all share one window. State and Page tell them apart.
-                { Name = "Toolbox",       Allow = true, Window = "WBP_CharacterWindow_C", State = 1 },
-                { Name = "Tool repair",   Allow = true, Window = "WBP_CharacterWindow_C", State = 3 },
-                { Name = "Upgrade tools", Allow = true, Window = "WBP_CharacterWindow_C", State = 4 },
-                { Name = "Craft item",    Allow = true, Window = "WBP_CharacterWindow_C", State = 5 },
-                { Name = "Choose facet cut", Allow = true, Window = "WBP_CharacterWindow_C", State = 8 },
-                { Name = "Gem case",      Allow = true, Window = "WBP_CharacterWindow_C", State = 7 },
-                { Name = "Buy",           Allow = true, Window = "WBP_CharacterWindow_C", State = 2 },
-                { Name = "Sell",          Allow = true, Window = "WBP_CharacterWindow_C", State = 9 },
-                { Name = "Tea table",     Allow = true, Window = "WBP_CharacterWindow_C", State = 10 },
-                { Name = "Deliver commission", Allow = true, Window = "WBP_CharacterWindow_C", State = 13 },
-                { Name = "Abilities",     Allow = true, Window = "WBP_CharacterWindow_C", State = 0, Page = 0 },
-                { Name = "Items",         Allow = true, Window = "WBP_CharacterWindow_C", State = 0, Page = 1 },
-                { Name = "Jewellery",     Allow = true, Window = "WBP_CharacterWindow_C", State = 0, Page = 2 },
-                { Name = "Deeds",         Allow = true, Window = "WBP_CharacterWindow_C", State = 0, Page = 4 },
-                { Name = "Codex",         Allow = true, Window = "WBP_CharacterWindow_C", State = 0, Page = 5 },
+                { Name = "Calendar", Allow = true },
+                { Name = "Wait", Allow = true },
+                { Name = "Radio", Allow = true },
+                { Name = "Shop Upgrades", Allow = true },
+                { Name = "Reserve Fund", Allow = true },
+                { Name = "Dialogue", Allow = true },
+                { Name = "Picking an Ore to Facet", Allow = true }, -- goes back to the table
+                { Name = "Faceting Options", Allow = true }, -- goes back to the ore box
+                { Name = "Compare Commissions", Allow = true },
+                { Name = "Toolbox", Allow = true },
+                { Name = "Repair", Allow = true },
+                { Name = "Upgrade Tools", Allow = true },
+                { Name = "Craft Item", Allow = true },
+                { Name = "Choose Facet Cut", Allow = true },
+                { Name = "Gem Case", Allow = true },
+                { Name = "Buy", Allow = true },
+                { Name = "Sell", Allow = true },
+                { Name = "Tea Table", Allow = true },
+                { Name = "Deliver", Allow = true },
+                { Name = "Abilities", Allow = true },
+                { Name = "Items", Allow = true },
+                { Name = "Jewellery", Allow = true },
+                { Name = "Deeds", Allow = true },
+                { Name = "Codex", Allow = true },
             },
         },
 

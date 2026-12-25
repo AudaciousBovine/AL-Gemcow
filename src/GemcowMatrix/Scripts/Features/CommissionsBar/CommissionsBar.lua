@@ -1,292 +1,111 @@
 --[[
     Commissions Bar
-    A bar that lists every commission you've accepted, for the ore box, faceting table,
-    workstation and jewellery bench. The number is how many you're holding out of the most you
-    can hold. Story commissions are listed too, but not counted.
+    A bar that lists every commission you've accepted, for the ore box, faceting table, workstation and jewellery
+    bench. The number is how many you're holding out of the most you can hold. Story commissions are listed too, but
+    not counted.
 
-    The arrow opens the list. Clicking a commission opens it under its name, using the game's own
-    commission card. The arrow then closes the open commission first, and the list after that.
+    The arrow opens the list. Clicking a commission opens it under its name, using the game's own commission card. The
+    arrow then closes the open commission first, and the list after that.
 
-    The button beside the arrow opens a row of the orders the list can be in: by time left, by type, by
-    mineral, or the way the game has them. Its picture and tooltip say which one it's on. Right-clicking it
-    flips the order, and the arrow points the other way.
+    The button beside the arrow opens a row of the orders the list can be in: by time left, by type, by mineral, or the
+    way the game has them. Its picture and tooltip say which one it's on. Right-clicking it flips the order, and the
+    arrow points the other way.
 
-    With a stone ready to cut, or a gem picked in the Gem Case, an open gem commission gets the
-    same ticks and crosses as the game's Compare Commissions. A closed one gets a tick if
-    everything fits.
+    The - button shrinks it to a small button with a scroll on it. Clicking that brings the bar back the way it was.
 
-    At the ore box, an open ore commission gets a mark for each condition, for the ore you're
-    pointing at, or the one you've picked if you aren't pointing at any. Anything you haven't
-    identified yet gets a cross, so it doesn't give away what the ore is.
+    This file decides when the bar is there and what's saved. The parts it shares its table with:
+    - BarPieces: what's on it.
+    - BarSpot: where it goes, and dragging it.
+    - BarMenus: the menus it's over, and the gem or ore the ticks are for.
+    - ReserveButtons: keeping a gem or ore for a commission.
 
-    In the Gem Case, a gem that fits the open commission can be reserved for it, which colours in
-    that commission's picture and puts a scroll on the gem in the list: gold for the open
-    commission, silver for another. It's only a marker: the gem can still be sold or used.
-
-    An ore can be reserved too, from its info at the ore box once you've picked it. Reserving one
-    colours in the commission's picture the same way, and puts the scroll on the ore's square.
-
-    The same scroll shows when you deliver: gold on the gem or ore kept for that commission, silver on
-    the others, and gold on the commissions in the game's own list that have something kept for them.
-
-    Drag the bar by its header. The - button shrinks it to a small button with a scroll on it, which
-    can be dragged too. Clicking that brings the bar back the way it was.
-
-    The bar stays in the same spot everywhere. With SharedLocation off in the config, each station
-    remembers its own spot instead, and so do the cutting options, Choose Facet Cut and the Gem Case.
-
-    What's open, what's reserved and where the bar goes are saved in commissions_bar.lua, in the mod's
-    folder. Delete that file to start fresh. What's reserved is only saved when the game saves.
+    What's open, what's reserved and where the bar goes are saved in commissions_bar.lua, in the mod's folder. Delete
+    that file to start fresh. What's reserved is only saved when the game saves.
 ]]
 
-local CommissionOrder = require("Features.CommissionsBar.CommissionOrder")
-local Localization = require("Framework.Localization")
+local FOLDER = "Features.CommissionsBar."
+local BarMenus = require(FOLDER .. "BarMenus")
+local BarPieces = require(FOLDER .. "BarPieces")
+local BarSpot = require(FOLDER .. "BarSpot")
+local CommissionOrder = require(FOLDER .. "CommissionOrder")
+local Commissions = require(FOLDER .. "Commissions")
+local Dragging = require("Framework.Dragging")
+local Follow = require("Framework.Follow")
 local Pieces = require("Framework.Pieces")
-local Seats = require("Framework.Seats")
-local Card = require("Features.CommissionsBar.Card")
-local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
-local Commissions = require("Features.CommissionsBar.Commissions")
-local Reservations = require("Features.CommissionsBar.Reservations")
-local Scrolls = require("Features.CommissionsBar.Scrolls")
-local Stones = require("Features.CommissionsBar.Stones")
-local Ticks = require("Features.CommissionsBar.Ticks")
+local Reservations = require(FOLDER .. "Reservations")
+local ReserveButtons = require(FOLDER .. "ReserveButtons")
+local State = require("Framework.State.State")
+local Stones = require(FOLDER .. "Stones")
+local Ticks = require(FOLDER .. "Ticks")
 
 local CommissionsBar = {}
 
-local CUTTING_OPTIONS_CLASS = "/Game/AGCMC/OreAndGem/FacetTable/WBP_Facet_SelectMethod.WBP_Facet_SelectMethod_C"
-local ITEM_PAGE_CLASS = "/Game/AGCMC/CharacterAndItem/Pages/WBP_CharacterPage_Inventory.WBP_CharacterPage_Inventory_C"
-local ORE_BOX_CLASS = "/Game/AGCMC/OreAndGem/OreStorage/BP_OreStorage.BP_OreStorage_C"
-local CONTROLLER_CLASS = "/Game/AGCMC/BP_GCMCPlayerController.BP_GCMCPlayerController_C"
 local QUESTS_CLASS = "/Game/AGCMC/Quest/BP_QuestSubsystem.BP_QuestSubsystem_C"
-local MENU_CLASS = "/Game/AGCMC/CharacterAndItem/WBP_CharacterWindow.WBP_CharacterWindow_C"
 
 -- The full names have a number in them that updates can change.
-local PRESS_FUNCTION = "OnButtonPressedEvent"
-local CLICK_FUNCTION = "OnButtonClickedEvent"
-
-local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
-local ARROW_ICON = TEXTURES .. "T_TriArrow" -- points up; turned over while the list is closed
-local SORT_ICON = TEXTURES .. "T_Icon_Direction_" -- and Up or Down, like the ore box's own Auto-Sort
-local TIME_ICON = TEXTURES .. "T_Icon_SandTime"
-local ROW_PICTURE = TEXTURES .. "T_GFWindow_CenterGradient"
+local PRESS_FUNCTION, CLICK_FUNCTION = "OnButtonPressedEvent", "OnButtonClickedEvent"
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
 local SAVE_FILE = modFolder .. "/commissions_bar.lua"
 
-local Text = Localization.Text
 local IsReal = Pieces.IsReal
 
--- The places the bar shows.
+-- The places the bar shows, by State's names, and what they're called where the bar's spots are saved.
 local STATIONS = {
-    [Stones.ORE_BOX] = true,
-    BP_FacetingTable_C = true,
-    BP_Workbench_C = true,
-    BP_AdornmentWorkbench_C = true,
+    ["Ore Box"] = Stones.ORE_BOX,
+    ["Faceting Table"] = "BP_FacetingTable_C",
+    ["Workbench"] = "BP_Workbench_C",
+    ["Jewelry Station"] = "BP_AdornmentWorkbench_C",
 }
 
--- The menus where the bar stays readable, by the game's own number for each. Other menus blur it.
-local GEM_CASE, CHOOSE_CUT = 7, 8
 local DELIVERING_ORE = 2 -- the game's number for the ore box while you pick an ore to deliver
-local DELIVER = 13 -- the menu for picking what to deliver, which has no bar
-
-local WIDTH = 460 -- so the title fits between the buttons, even at 10/10
-local HEADER_HEIGHT, ROW_HEIGHT = 56, 36
-local TITLE_LIFT = 6 -- the letters sit low in their line, so this evens out the space above and below
-local BUTTON_SIZE, TYPE_SIZE, TIME_SIZE, TICK_SIZE = 40, 24, 20, 22
-local SORT_SIZE = 30 -- the arrow beside the sort button
-local TOGGLE_SIZES = { Small = 50, Medium = 60, Large = 70 } -- like the game's trash can, X and leave buttons
-local MINUS_WIDTH, MINUS_HEIGHT = 16, 3
-local EDGE_GAP = 20 -- from the side of the screen, until it's dragged
-local DRAG_START = 5 -- how far the mouse has to move before it's a drag and not a click
-
-local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
-local CREAM = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 } -- the same as the text
-local DIM = { R = 1.0, G = 1.0, B = 1.0, A = 0.35 } -- nothing reserved for this one yet
-
-local ROW_OPACITY = 0.7 -- what the game uses for its own rows
-local DARK = { R = 0.0, G = 0.0, B = 0.0, A = 0.75 }
-
--- Sitting down and clicking are both still happening when we hear about them, so let them finish.
-local FRAMES_TO_WAIT = 2
-
+local FRAMES_TO_WAIT = 2 -- sitting down and clicking are both still happening when we hear about them
 local FADE_IN, FADE_OUT = 0.2, 0.15 -- in seconds, the same as the game's own menus
-local MOST_WAIT = 1 -- in seconds, how long to wait for a closed menu to finish fading
 
-local listOpen = false
-local minimized = false -- shrunk to a small button
-local smallSize = TOGGLE_SIZES.Large -- how big that button is, from the settings
-local kept = {} -- the parts that stay on the bar while they're hidden, so opening it again is quick
-local openId -- the commission that's open, or nil
-local spots = {} -- where the bar was left, for each place
-
-local bar -- our window on screen, or nil
-local barPlace -- which place it was made for
-local dragButton -- the part you can drag it by
-local clicks = {} -- what each of our buttons does
-local grab -- while the mouse is down on it: where on the bar the mouse is holding it
-local wasDragged = false -- whether the last press moved it, so letting go doesn't count as a click
-local barLayer = 0 -- higher layers are drawn on top; the game keeps most screens on 0
-local openScreen -- the cutting options, Choose Facet Cut or Gem Case while it's open, or nil
-local gemRows = {} -- the rows in the Gem Case's list
-local reserveButton -- ours, under the gem's info in the Gem Case
-local oreButton -- ours, under the picked ore's info at the ore box
-local gemCase -- the Gem Case's window while it's open, or nil
-local pointedOre -- the ore under the mouse at the ore box, or nil
-local lastPreview -- the stone and cut, or the ore, that the ticks were last made for
-local hooked = {}
-local isActive = function() return false end -- whether this is switched on, set when the feature starts
-local note = function() end -- writes to the log, set when the feature starts
-
--- With no icon it's a see-through button, for making a whole row clickable.
-local function MakeButton(controller, icon, click)
-    local button = Pieces.Button(controller, nil, icon)
-    button.EnableFrame = icon ~= nil
-    if click then clicks[button:GetAddress()] = click end
-    return button
-end
-
--- The gem or ore the ticks are for, wherever you are.
-local function GetPreview()
-    if openScreen == "GemCase" then return Stones.PickedGem(gemCase) end
-    if openScreen == "CuttingOptions" or openScreen == "ChooseFacetCut" then return Stones.OnWheel() end
-    return Stones.InOreBox(pointedOre)
-end
-
--- Reserving --------------------------------------------------------------------
-
--- A reservation only counts while you still have the gem or ore.
-local function IsReserved(commissionId)
-    local id = Reservations.Of(commissionId)
-    return id ~= nil and Stones.Owns(id)
-end
-
--- The bar ----------------------------------------------------------------------
-
-local rebuild -- makes the bar again; set when the feature starts
-local refresh -- only shows or hides its parts, if nothing else has changed; also set then
-
-local function Changed(change)
-    return function()
-        change()
-        rebuild()
-    end
-end
+-- What this file and its parts share. The functions are further down.
+local bar = {
+    Window = nil, -- the bar on the screen, or nil
+    Place = nil, -- which place it was made for
+    DragButton = nil, -- the part you can drag it by
+    WasDragged = false, -- whether the last press moved it, so letting go doesn't count as a click
+    Clicks = {}, -- what each of our buttons does, by address
+    Kept = {}, -- the parts that stay on the bar while they're hidden, so opening it again is quick
+    ListOpen = false,
+    IsSmall = false, -- shrunk to a small button
+    SmallSize = 0, -- how big that button is
+    OpenId = nil, -- the commission that's open, or nil
+    Layer = 0, -- higher layers are drawn on top; the game keeps most screens on 0
+    Screen = nil, -- the cutting options, Choose Facet Cut or Gem Case while it's open, or nil
+    GemCase = nil, -- the Gem Case's window while it's open, or nil
+    LastPreview = nil, -- the stone and cut, or the ore, that the ticks were last made for
+}
 
 -- While the bar is shrunk, nothing on it counts as open.
-local function ListShown() return listOpen and not minimized end
+function bar.IsListShown() return bar.ListOpen and not bar.IsSmall end
 
-local function AddHeader(column, controller, held)
-    local header = Pieces.Plain("Overlay", bar)
-    local arrow = MakeButton(controller, ARROW_ICON, function()
-        if openId and listOpen then openId = nil else listOpen = not listOpen end
-        CommissionOrder.HideChoices()
-        refresh()
-    end)
-    kept.Arrow = arrow
-    arrow.Icon:SetRenderTransformAngle(listOpen and 0 or 180)
-    dragButton = MakeButton(controller, nil) -- see-through, behind everything else on the header
-
-    local minus = Pieces.Plain("Overlay", bar)
-    local minusButton = MakeButton(controller, nil, Changed(function() minimized = true end))
-    minusButton.EnableFrame = true
-    Pieces.Layer(minus, minusButton, Pieces.FILL, Pieces.FILL)
-    local dash = Pieces.InBox(bar, Pieces.Block(bar, CREAM), MINUS_WIDTH, MINUS_HEIGHT)
-    Pieces.Layer(minus, dash, Pieces.MIDDLE, Pieces.MIDDLE)
-
-    local buttons = Pieces.Plain("HorizontalBox", bar)
-    Pieces.NextInLine(buttons, Pieces.InBox(bar, arrow, BUTTON_SIZE, BUTTON_SIZE), 0)
-    Pieces.NextInLine(buttons, Pieces.InBox(bar, minus, BUTTON_SIZE, BUTTON_SIZE), 6)
-
-    local title = Pieces.Text(controller, Text("Commissions.Title", { held = held, max = Commissions.MostHeld() }), "L")
-    Pieces.Layer(header, dragButton, Pieces.FILL, Pieces.FILL)
-    Pieces.Layer(header, title, Pieces.MIDDLE, Pieces.MIDDLE, { Bottom = TITLE_LIFT })
-    Pieces.Layer(header, buttons, Pieces.RIGHT, Pieces.MIDDLE, { Right = 10 })
-    if listOpen then
-        kept.SortButton = MakeButton(controller, TEXTURES .. CommissionOrder.Icon(),
-            Changed(CommissionOrder.ToggleChoices))
-        kept.SortButton.TooltipTextGCMC = FText(CommissionOrder.Tooltip())
-        local way = Pieces.Picture(bar, SORT_ICON .. (CommissionOrder.IsDescending() and "Down" or "Up"), CREAM)
-        local pair = Pieces.Plain("HorizontalBox", bar)
-        Pieces.NextInLine(pair, Pieces.InBox(bar, kept.SortButton, BUTTON_SIZE, BUTTON_SIZE), 0)
-        Pieces.NextInLine(pair, Pieces.InBox(bar, way, SORT_SIZE, SORT_SIZE), 6)
-        Pieces.Layer(header, pair, Pieces.LEFT, Pieces.MIDDLE, { Left = 10 })
-        kept.Sorting = pair
+-- For something that changes what's on the bar.
+function bar.Changed(change)
+    return function()
+        change()
+        bar.Rebuild()
     end
-    column:AddChildToVerticalBox(Pieces.InBox(bar, header, nil, HEADER_HEIGHT))
-    if not (listOpen and CommissionOrder.IsChoosing()) then return end
-
-    -- The orders to pick from, in a row under the header. The rest are faded, like the game's Auto-Sort.
-    local row = Pieces.Plain("HorizontalBox", bar)
-    for i, choice in ipairs(CommissionOrder.Choices()) do
-        local button = MakeButton(controller, TEXTURES .. choice.Icon, Changed(choice.Pick))
-        button.TooltipTextGCMC = FText(choice.Tooltip)
-        if not choice.Picked then button:SetRenderOpacity(0.5) end
-        Pieces.NextInLine(row, Pieces.InBox(bar, button, BUTTON_SIZE, BUTTON_SIZE), i > 1 and 6 or 0)
-    end
-    kept.Choices = row
-    local slot = column:AddChildToVerticalBox(row)
-    slot:SetHorizontalAlignment(Pieces.LEFT)
-    slot:SetPadding({ Left = 10, Top = 0, Right = 0, Bottom = 8 })
 end
 
--- What the bar shrinks to. The game's text piece is only used as something to hold it.
-local function MakeSmallButton(controller)
-    smallSize = TOGGLE_SIZES[isActive().ToggleSize] or TOGGLE_SIZES.Large
-    bar = Pieces.Make(Pieces.TEXT_CLASS, controller)
-    dragButton = MakeButton(controller, Scrolls.PICTURE, function()
-        if wasDragged then return end
-        minimized = false
-        rebuild()
-    end)
-    local pieces = Pieces.Plain("Overlay", bar)
-    Pieces.Layer(pieces, Pieces.Block(bar, DARK), Pieces.FILL, Pieces.FILL)
-    Pieces.Layer(pieces, dragButton, Pieces.FILL, Pieces.FILL)
-    bar.WidgetTree.RootWidget = Pieces.InBox(bar, pieces, smallSize, smallSize)
-    bar:SetVisibility(Pieces.ONLY_INSIDE)
+-- Where you are ------------------------------------------------------------------
+
+-- The player, if you're somewhere the bar shows.
+function bar.PlayerAtStation() return STATIONS[State.Place()] and State.Player() or nil end
+
+function bar.CurrentPlace() return bar.Screen or STATIONS[State.Place()] end
+
+-- The ore box is also where you pick an ore to deliver. The game shows that commission itself then, so the bar stays
+-- away.
+function bar.IsDeliveringOre(controller)
+    return State.Place() == "Ore Box" and controller.Pawn.StorageState == DELIVERING_ORE
 end
 
-local function AddRow(list, controller, commission, preview)
-    local name, typeIcon, colour = Commissions.Describe(controller, commission.Quest)
-
-    local text = Pieces.Plain("/Script/GCMC.MarqueeScrollBox", bar) -- long names scroll sideways, like the game's
-    text.ScrollSpeed, text.StartWaitTime, text.EndWaitTime = 25.0, 1.2, 1.2
-    text.bEnableEdgeFade = false
-    text:SetVisibility(Pieces.CLICK_THROUGH)
-    text:SetContent(Pieces.Text(controller, name))
-
-    local line = Pieces.Plain("HorizontalBox", bar)
-    line:SetVisibility(Pieces.CLICK_THROUGH)
-    local typeColour = IsReserved(commission.Id) and Scrolls.GOLD or DIM
-    Pieces.NextInLine(line, Pieces.InBox(bar, Pieces.Picture(bar, typeIcon, typeColour), TYPE_SIZE, TYPE_SIZE), 0)
-    local time = Pieces.Picture(bar, TIME_ICON, Commissions.TimeColour(commission.Quest))
-    Pieces.NextInLine(line, Pieces.InBox(bar, time, TIME_SIZE, TIME_SIZE), 8)
-    Pieces.NextInLine(line, text, 10):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the row
-    local forOre = barPlace == Stones.ORE_BOX and commission.Quest.CustomerRequest.RequestType == Commissions.ORE
-    if forOre or Ticks.GemFits(controller, commission.Quest, preview) then
-        local tick = Pieces.InBox(bar, Pieces.Picture(bar, Ticks.PICTURE, WHITE), TICK_SIZE, TICK_SIZE)
-        Pieces.NextInLine(line, tick, 8)
-        if forOre then
-            tick:SetVisibility(Pieces.HIDDEN)
-            Ticks.AddOnRow(commission.Id, tick)
-        end
-    end
-
-    local row = Pieces.Plain("Overlay", bar)
-    local background = Pieces.Picture(bar, ROW_PICTURE, colour)
-    background:SetRenderOpacity(ROW_OPACITY)
-    Pieces.Layer(row, background, Pieces.FILL, Pieces.FILL)
-    Pieces.Layer(row, MakeButton(controller, nil, function()
-        openId = openId ~= commission.Id and commission.Id or nil
-        refresh()
-    end), Pieces.FILL, Pieces.FILL)
-    Pieces.Layer(row, line, Pieces.FILL, Pieces.FILL, { Left = 14, Right = 14 })
-
-    list:AddChild(Pieces.InBox(bar, row, nil, ROW_HEIGHT))
-    local space = Pieces.Plain("VerticalBox", bar) -- for its card, the first time it's opened
-    list:AddChild(space)
-    kept.Spaces[commission.Id] = { Space = space, Commission = commission }
-end
+-- Showing it -------------------------------------------------------------------------
 
 -- Runs once a frame, and only until the fade is finished.
 local function Fade(window, goal, whenDone)
@@ -306,345 +125,98 @@ local function Fade(window, goal, whenDone)
 end
 
 local function RemoveBar(fadeOut)
-    local old = bar
-    bar, barPlace, dragButton, grab, clicks, kept = nil, nil, nil, nil, {}, {}
+    local old = bar.Window
+    bar.Window, bar.Place, bar.DragButton, bar.Clicks, bar.Kept = nil, nil, nil, {}, {}
     Ticks.Clear()
     if not IsReal(old) then return end
-    if not fadeOut then
-        old:RemoveFromParent()
-        return
-    end
+    if not fadeOut then return old:RemoveFromParent() end
     old:SetVisibility(Pieces.CLICK_THROUGH) -- it's on its way out, so it shouldn't catch clicks
     Fade(old, 0, function() old:RemoveFromParent() end)
 end
 
-local function PlayerAtStation()
-    local controller = FindFirstOf("BP_GCMCPlayerController_C")
-    local seat = IsReal(controller) and controller.Pawn
-    if seat and IsReal(seat) and STATIONS[seat:GetClass():GetFName():ToString()] then return controller end
-    return nil
-end
-
--- The ore box is also where you pick an ore to deliver. The game shows that commission itself then,
--- so the bar stays away.
-local function IsDeliveringOre(controller)
-    local seat = controller.Pawn
-    return seat:GetClass():GetFName():ToString() == Stones.ORE_BOX and seat.StorageState == DELIVERING_ORE
-end
-
-local function CurrentPlace(controller)
-    return openScreen or controller.Pawn:GetClass():GetFName():ToString()
-end
-
-local function ScreenSize(controller)
-    local library = Pieces.LayoutLibrary()
-    local size, scale = library:GetViewportSize(controller), library:GetViewportScale(controller)
-    return size.X / scale, size.Y / scale
-end
-
-local function IsShared() return isActive().SharedLocation ~= false end
-
--- Which saved spot to use here: this place's own, or the one they all share. The first time it's
--- shared, it starts from where the bar is now.
-local function SpotName(place)
-    if not IsShared() then return place end
-    spots.Shared = spots.Shared or spots[place]
-    return "Shared"
-end
-
--- Moves the bar's top left corner there, but never off the screen. When it's shrunk, the small button
--- goes where the bar's top right corner would be, next to where the - button was.
-local function MoveBar(controller, spot)
-    local width, height = ScreenSize(controller)
-    bar:ForceLayoutPrepass()
-    local across = minimized and WIDTH - smallSize or 0
-    local mostX = width - (minimized and smallSize or WIDTH)
-    local mostY = height - (minimized and smallSize or bar:GetDesiredSize().Y)
-    spot = spot or { X = width - WIDTH - EDGE_GAP, Y = height / 6 } -- where it starts: the right side
-    local x = math.max(0.0, math.min(spot.X + across, mostX))
-    local y = math.max(0.0, math.min(spot.Y, mostY))
-    bar:SetPositionInViewport({ X = x, Y = y }, false)
-    return { X = x - across, Y = y }
-end
-
--- Everything the list was made from. If any of it changes, the list has to be made again.
-local function ListKey(commissions)
-    local parts = { FindFirstOf("BP_TimeSubsystem_C"):GetCurrentTotalDays() }
-    for _, commission in ipairs(commissions) do
-        table.insert(parts, commission.Id)
-        table.insert(parts, tostring(IsReserved(commission.Id)))
-    end
-    return table.concat(parts, " ")
-end
-
--- Shows the open commission's card and hides the others. Each one is only made the first time.
-local function ShowCard(controller, preview)
-    for id, row in pairs(kept.Spaces) do
-        if id == openId and not row.IsMade then
-            local inside = Pieces.Plain("VerticalBox", bar)
-            Card.Add(bar, inside, controller, row.Commission, preview, WIDTH, barPlace == Stones.ORE_BOX)
-            row.Space:AddChild(inside)
-            row.IsMade = true
-        end
-        row.Space:SetVisibility(id == openId and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
-    end
-end
-
--- The bar itself, with everything on it.
-local function FillBar(context, controller, place)
-    bar = Pieces.Make(Pieces.WINDOW_CLASS, controller)
-    local _, screenHeight = ScreenSize(controller)
-    local column = Pieces.Plain("VerticalBox", bar)
-    local commissions, held = Commissions.All()
-    local worked, preview = pcall(GetPreview)
-    if not worked then
-        context.Log("Reading the gem or ore didn't work, so there are no ticks: " .. tostring(preview))
-        preview = nil
-    end
-    lastPreview = preview and preview.Name
-    AddHeader(column, controller, held)
-
-    if listOpen then
-        local list = Pieces.Plain("ScrollBox", bar) -- only scrolls if it doesn't fit on the screen
-        kept.Key, kept.Spaces = ListKey(commissions), {}
-        CommissionOrder.Sort(commissions, function(quest) return Commissions.MineralWanted(controller, quest) end)
-        for _, commission in ipairs(commissions) do AddRow(list, controller, commission, preview) end
-        ShowCard(controller, preview)
-        local box = Pieces.InBox(bar, list)
-        box:SetMaxDesiredHeight(screenHeight - HEADER_HEIGHT - 40)
-        column:AddChildToVerticalBox(box)
-        kept.List = box
-    end
-
-    if place == Stones.ORE_BOX then Ticks.ShowForOre(preview and preview.Ore) end
-
-    bar.NamedSlot:SetContent(Pieces.InBox(bar, column, WIDTH))
-end
-
--- Makes the bar again from scratch, so it always matches what you have and what's open.
--- It fades when it comes or goes, but not when you're just clicking on it. Changing place only fades
--- if each place has its own spot.
-local function BuildBar(context)
-    local controller = context.Active() and PlayerAtStation()
-    if not controller or IsDeliveringOre(controller) then
-        RemoveBar(true)
-        return
-    end
-    local place = CurrentPlace(controller)
-    local isStaying = IsReal(bar) and (barPlace == place or IsShared())
-    local opacity = isStaying and bar:GetRenderOpacity() or 0
+-- Makes the bar again from scratch, so it always matches what you have and what's open. It fades when it comes or
+-- goes, but not when you're just clicking on it. Changing place only fades if each place has its own spot.
+local function BuildBar()
+    local controller = bar.Settings() and bar.PlayerAtStation()
+    if not controller or bar.IsDeliveringOre(controller) then return RemoveBar(true) end
+    local place = bar.CurrentPlace()
+    local isStaying = IsReal(bar.Window) and (bar.Place == place or BarSpot.IsShared())
+    local opacity = isStaying and bar.Window:GetRenderOpacity() or 0
     RemoveBar(not isStaying)
 
-    barPlace, lastPreview = place, nil
-    if minimized then MakeSmallButton(controller) else FillBar(context, controller, place) end
-    bar:SetRenderOpacity(opacity)
-    bar:AddToViewport(barLayer)
-    bar:SetDesiredSizeInViewport({ X = 0, Y = 0 }) -- zero means as big as it needs to be
-    MoveBar(controller, spots[SpotName(place)])
-    if opacity < 1 then Fade(bar, 1) end
+    bar.Place, bar.LastPreview = place, nil
+    if bar.IsSmall then
+        BarPieces.MakeSmall(controller)
+    else
+        local worked, preview = pcall(BarMenus.Preview)
+        if not worked then
+            bar.Log("Reading the gem or ore didn't work, so there are no ticks: " .. tostring(preview))
+            preview = nil
+        end
+        local _, screenHeight = Dragging.ScreenSize(controller)
+        BarPieces.Fill(controller, screenHeight, preview)
+    end
+    bar.Window:SetRenderOpacity(opacity)
+    bar.Window:AddToViewport(bar.Layer)
+    BarSpot.Move(controller)
+    if opacity < 1 then Fade(bar.Window, 1) end
 end
 
--- Opens or closes the list and the cards on the bar that's already there. Gives back false if the bar has to
--- be made again instead, because it was never open or something on it has changed.
+-- Opens or closes the list and the cards on the bar that's already there. Gives back false if the bar has to be made
+-- again instead, because it was never open or something on it has changed.
 local function ShowParts()
-    if minimized or not (IsReal(bar) and IsReal(kept.List)) then return false end
-    local controller = PlayerAtStation()
-    if not controller or CurrentPlace(controller) ~= barPlace or IsDeliveringOre(controller) then return false end
-    if ListKey((Commissions.All())) ~= kept.Key then return false end
-    local preview = GetPreview()
-    local isOreBox = barPlace == Stones.ORE_BOX
-    if not isOreBox and (preview and preview.Name) ~= lastPreview then return false end
+    local kept = bar.Kept
+    if bar.IsSmall or not (IsReal(bar.Window) and IsReal(kept.List)) then return false end
+    local controller = bar.PlayerAtStation()
+    if not controller or bar.CurrentPlace() ~= bar.Place then return false end
+    if bar.IsDeliveringOre(controller) then return false end
+    if BarPieces.ListKey((Commissions.All())) ~= kept.Key then return false end
+    local preview = BarMenus.Preview()
+    local isOreBox = bar.Place == Stones.ORE_BOX
+    if not isOreBox and (preview and preview.Name) ~= bar.LastPreview then return false end
 
-    local visibility = listOpen and Pieces.ONLY_INSIDE or Pieces.HIDDEN
+    local visibility = bar.ListOpen and Pieces.ONLY_INSIDE or Pieces.HIDDEN
     kept.List:SetVisibility(visibility)
     kept.Sorting:SetVisibility(visibility)
     if IsReal(kept.Choices) then kept.Choices:SetVisibility(Pieces.HIDDEN) end
-    kept.Arrow.Icon:SetRenderTransformAngle(listOpen and 0 or 180)
-    ShowCard(controller, preview)
+    kept.Arrow.Icon:SetRenderTransformAngle(bar.ListOpen and 0 or 180)
+    BarPieces.ShowCard(controller, preview)
     if isOreBox then -- its marks don't change while the list is closed
-        lastPreview = preview and preview.Name
+        bar.LastPreview = preview and preview.Name
         Ticks.ShowForOre(preview and preview.Ore)
     end
-    MoveBar(controller, spots[SpotName(barPlace)])
+    BarSpot.Move(controller)
     return true
 end
 
--- Puts Reserve under the gem's info, where tools have Take Out. The game clears that spot whenever
--- it shows another item, so this puts it back each time.
-local function UpdateReserveButton()
-    if reserveButton and IsReal(reserveButton.Row) then reserveButton.Row:RemoveFromParent() end
-    reserveButton = nil
-    local gem = openScreen == "GemCase" and ListShown() and openId and Stones.PickedGem(gemCase)
-    if not gem then return end
-
-    local page = gemCase.Page_Inventory
-    local controller = page:GetOwningPlayer()
-    for _, commission in ipairs((Commissions.All())) do
-        if commission.Id == openId and Ticks.GemFits(controller, commission.Quest, gem) then
-            local isKept = Reservations.Of(openId) == gem.Name
-            local made = {}
-            page:AddItemFunctionButton_Public(FText(Text(isKept and "Commissions.Unreserve" or "Commissions.Reserve")), false, false, made)
-            local buttons = page.VerticalBox_ItemButtons
-            reserveButton = {
-                Row = buttons:GetChildAt(buttons:GetChildrenCount() - 1),
-                Address = made.WBP_Button:GetAddress(),
-                Click = Changed(function()
-                    if isKept then Reservations.LetGo(commission.Id) else Reservations.Keep(commission.Id, gem.Name) end
-                end),
-            }
-        end
-    end
-end
-
--- Puts Reserve above Discard for the ore you've picked, if it fits the open commission.
-local function UpdateOreButton()
-    local info, ore, quest, isKept
-    if IsReal(bar) and barPlace == Stones.ORE_BOX and ListShown() and openId then
-        local box = bar:GetOwningPlayer().Pawn
-        ore, info = box.VoxelWorldCtlCLicked, box["WBP Storage Click Ore"]
-        if not (IsReal(ore) and IsReal(info)) then ore = nil end
-        for _, commission in ipairs((Commissions.All())) do
-            if ore and commission.Id == openId then quest = commission.Quest end
-        end
-    end
-    if quest and quest.CustomerRequest.RequestType == Commissions.ORE and Stones.IdText(ore.Guid) ~= "0,0,0,0" then
-        isKept = Reservations.Of(openId) == Stones.IdText(ore.Guid)
-        if not isKept and not Ticks.OreFits(quest, CommissionChecks.Read(ore)) then quest = nil end
-    else
-        quest = nil
-    end
-
-    -- The game makes the info again for each ore, so only leave ours if it's still the right one.
-    local wanted = quest and table.concat({ openId, Stones.IdText(ore.Guid), tostring(isKept), info:GetAddress() }, " ")
-    if oreButton and wanted == oreButton.For and IsReal(oreButton.Box) then return end
-    if oreButton and IsReal(oreButton.Box) then oreButton.Box:RemoveFromParent() end
-    oreButton = nil
-    if not wanted then return end
-
-    local commissionId, oreId = openId, Stones.IdText(ore.Guid)
-    local discard = info.Button_Discard:GetParent() -- so ours is the same size
-    local button = Pieces.Make(Pieces.BUTTON_CLASS, bar:GetOwningPlayer())
-    button.Text = FText(Text(isKept and "Commissions.Unreserve" or "Commissions.Reserve"))
-    button.EnableIcon = false
-    local box = Pieces.Plain("SizeBox", info)
-    box:SetWidthOverride(discard.WidthOverride)
-    box:SetHeightOverride(discard.HeightOverride)
-    box:SetContent(button)
-    button.Slot:SetPadding({ Left = 2, Top = 2, Right = 2, Bottom = 2 })
-
-    -- New things can only go at the end, so then put Discard and everything after it back behind ours.
-    local buttons = info.VerticalBox_Buttons
-    local after = {}
-    for i = 0, buttons:GetChildrenCount() - 1 do
-        local child = buttons:GetChildAt(i)
-        if #after > 0 or child:GetAddress() == discard:GetAddress() then table.insert(after, child) end
-    end
-    table.insert(after, 1, box)
-    for _, child in ipairs(after) do buttons:AddChildToVerticalBox(child):SetHorizontalAlignment(Pieces.MIDDLE) end
-    oreButton = {
-        For = wanted,
-        Box = box,
-        Address = button:GetAddress(),
-        Click = Changed(function()
-            if isKept then Reservations.LetGo(commissionId) else Reservations.Keep(commissionId, oreId) end
-        end),
-    }
-end
-
--- Which colour of scroll this gem gets, if any: gold for the commission you're looking at.
-local function MarkColour(gemId, currentId)
-    for _, commission in ipairs((Commissions.All())) do
-        if Reservations.Of(commission.Id) == gemId then
-            return commission.Id == currentId and Scrolls.GOLD or Scrolls.SILVER
-        end
-    end
-end
-
--- Gold for the open commission, or the one you're delivering, and silver for another. Only at the ore box.
-local function UpdateOreScrolls()
-    Scrolls.ClearOres()
-    local controller = isActive() and PlayerAtStation()
-    if not controller or CurrentPlace(controller) ~= Stones.ORE_BOX then return end
-    local currentId = ListShown() and openId
-    if IsDeliveringOre(controller) then
-        currentId = Commissions.IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
-    end
-    local colours = {} -- by ore
-    for _, commission in ipairs((Commissions.All())) do
-        local id = Reservations.Of(commission.Id)
-        if id then colours[id] = commission.Id == currentId and Scrolls.GOLD or Scrolls.SILVER end
-    end
-    if not next(colours) then return end
-
-    local list = {}
-    for _, ore in ipairs(FindAllOf("BP_VoxelWorldCtl_C") or {}) do
-        local colour = IsReal(ore) and not ore.AsGood and colours[Stones.IdText(ore.Guid)] -- AsGood is for sale
-        if colour then table.insert(list, { Ore = ore, Colour = colour }) end
-    end
-    Scrolls.OnOres(controller, list, note)
-end
-
-local function UpdateMark(row)
-    local colour
-    if IsReal(bar) then colour = MarkColour(Stones.IdOf(row.ItemData), ListShown() and openId) end
-    Scrolls.OnGem(row, colour)
-end
-
-local function UpdateDeliveryMark(row)
-    local colour
-    if isActive() then
-        local current = Commissions.IdOf(FindFirstOf("BP_QuestSubsystem_C").CurrentSelectedQuest)
-        colour = MarkColour(Stones.IdOf(row.ItemData), current)
-    end
-    Scrolls.OnGem(row, colour)
-end
-
--- On a commission in the game's own list, if something is kept for it.
-local function MarkInGameList(row, quest)
-    local id = isActive() and Commissions.IdOf(quest)
-    Scrolls.OnCommission(row, id and IsReserved(id) and Scrolls.GOLD or nil)
-end
-
-local function UpdateMarks()
-    for _, row in pairs(gemRows) do
-        if IsReal(row) then UpdateMark(row) end
-    end
-end
-
--- Saving -----------------------------------------------------------------------
+-- Saving -----------------------------------------------------------------------------
 
 local function LoadSaved()
     local ok, saved = pcall(dofile, SAVE_FILE)
     if not ok or type(saved) ~= "table" then return end
-    listOpen = saved.ListOpen == true
-    minimized = saved.Minimized == true
-    openId = saved.OpenCommission
+    bar.ListOpen, bar.IsSmall, bar.OpenId = saved.ListOpen == true, saved.Minimized == true, saved.OpenCommission
     CommissionOrder.Load(saved)
     Reservations.Load(saved)
-    spots = saved.Spots or {}
+    BarSpot.Load(saved)
 end
 
 local function Save()
-    local lines = {}
-    for place, spot in pairs(spots) do
-        table.insert(lines, ("        %s = { X = %d, Y = %d },\n"):format(place, spot.X // 1, spot.Y // 1))
-    end
-    table.sort(lines)
     local file, problem = io.open(SAVE_FILE, "w")
     if not file then error(problem) end
     file:write("-- What's open on the commissions bar, what's reserved, and where it was left in each place.\n",
         "-- Delete this file to start fresh.\n",
         "return {\n",
-        ("    ListOpen = %s,\n"):format(listOpen),
-        ("    Minimized = %s,\n"):format(minimized),
+        ("    ListOpen = %s,\n"):format(bar.ListOpen),
+        ("    Minimized = %s,\n"):format(bar.IsSmall),
         CommissionOrder.Saved(),
-        openId and ("    OpenCommission = %q,\n"):format(openId) or "",
+        bar.OpenId and ("    OpenCommission = %q,\n"):format(bar.OpenId) or "",
         Reservations.Saved(),
-        "    Spots = {\n", table.concat(lines), "    },\n}\n")
+        BarSpot.Saved(),
+        "}\n")
     file:close()
 end
 
--- Starting ---------------------------------------------------------------------
+-- Starting ---------------------------------------------------------------------------
 
 function CommissionsBar.Start(context)
     local function Attempt(what, fn)
@@ -652,298 +224,94 @@ function CommissionsBar.Start(context)
         if not ok then context.Log(what .. " didn't work: " .. tostring(err)) end
         return ok
     end
+    local function SaveBar() Attempt("Saving the commissions bar", Save) end
 
-    local function UpdateTheRest()
-        Attempt("Updating the Reserve button", UpdateReserveButton)
-        Attempt("Updating the ore's Reserve button", UpdateOreButton)
-        Attempt("Marking reserved gems", UpdateMarks)
-        Attempt("Marking reserved ores", UpdateOreScrolls)
-    end
+    bar.Log, bar.Settings, Ticks.Log = context.Log, context.Active, context.Log
 
-    local function Build()
-        if not Attempt("Making the commissions bar", function() BuildBar(context) end) then
-            Attempt("Removing the commissions bar", function() RemoveBar() end)
+    function bar.Build()
+        if not Attempt("Making the commissions bar", BuildBar) then
+            Attempt("Removing the commissions bar", RemoveBar)
         end
-        UpdateTheRest()
+        ReserveButtons.UpdateAll(Attempt)
     end
 
-    local function BuildSoon()
-        ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, Build)
+    function bar.BuildSoon() ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, bar.Build) end
+
+    -- Makes the bar again.
+    function bar.Rebuild()
+        SaveBar()
+        bar.BuildSoon()
     end
 
-    note, isActive, Ticks.Log = context.Log, context.Active, context.Log
-
-    rebuild = function()
-        Attempt("Saving the commissions bar", Save)
-        BuildSoon()
-    end
-
-    refresh = function()
-        Attempt("Saving the commissions bar", Save)
+    -- Only shows or hides its parts, if nothing else has changed.
+    function bar.Refresh()
+        SaveBar()
         ExecuteInGameThreadAfterFrames(1, function()
             local isDone = false
             Attempt("Opening the commissions bar", function() isDone = ShowParts() end)
-            if isDone then UpdateTheRest() else Build() end
+            if isDone then ReserveButtons.UpdateAll(Attempt) else bar.Build() end
         end)
-    end
-
-    -- Runs once a frame, and only while the mouse is held down on the header or the small button.
-    local function FollowMouse()
-        local worked = Attempt("Dragging the commissions bar", function()
-            if not (grab and IsReal(bar) and IsReal(dragButton)) then return end
-            local controller = bar:GetOwningPlayer()
-            if dragButton.Button:IsPressed() then
-                local mouse = Pieces.LayoutLibrary():GetMousePositionOnViewport(controller)
-                local moved = math.max(math.abs(mouse.X - grab.StartX), math.abs(mouse.Y - grab.StartY))
-                wasDragged = wasDragged or moved > DRAG_START
-                if wasDragged then
-                    grab.Spot = MoveBar(controller, { X = mouse.X - grab.X, Y = mouse.Y - grab.Y })
-                end
-                ExecuteInGameThreadAfterFrames(1, FollowMouse)
-                return
-            end
-            if grab.Spot then
-                spots[grab.SpotName] = grab.Spot
-                Attempt("Saving the commissions bar", Save)
-            end
-            grab = nil
-        end)
-        if not worked then grab = nil end
     end
 
     local function OnPress(button)
-        if grab or not (IsReal(dragButton) and button:GetAddress() == dragButton:GetAddress()) then return end
-        wasDragged = false
-        local controller = bar:GetOwningPlayer()
-        local mouse = Pieces.LayoutLibrary():GetMousePositionOnViewport(controller)
-        local spotName = SpotName(CurrentPlace(controller))
-        local corner = MoveBar(controller, spots[spotName])
-        grab = {
-            SpotName = spotName,
-            X = mouse.X - corner.X, Y = mouse.Y - corner.Y,
-            StartX = mouse.X, StartY = mouse.Y,
-        }
-        ExecuteInGameThreadAfterFrames(1, FollowMouse)
+        if not IsReal(bar.DragButton) or button:GetAddress() ~= bar.DragButton:GetAddress() then return end
+        BarSpot.Drag(SaveBar, Attempt)
     end
 
     local function OnClick(button)
         local address = button:GetAddress()
-        local click = clicks[address] or reserveButton and reserveButton.Address == address and reserveButton.Click
-            or oreButton and oreButton.Address == address and oreButton.Click
+        local click = bar.Clicks[address] or ReserveButtons.ClickFor(address)
         if click then click() end
-    end
-
-    local menuIsOpen = false -- the Gem Case or Choose Facet Cut
-    local justOpened -- the menu that's opening, until the bar is in front of it
-    local menuCount = 0 -- goes up with each one, so an old one can tell it's been replaced
-    local screenBehind -- Choose Facet Cut opens over the cutting options, so remember to go back to them
-
-    -- The menu is on a higher layer than the bar, so go one above it.
-    local function GoAbove(menu)
-        Attempt("Finding the menu's layer", function()
-            barLayer = FindFirstOf("GameViewportSubsystem"):GetWidgetSlot(menu).ZOrder + 1
-            Build()
-        end)
-    end
-
-    local function OnMenuOpened(menu)
-        if menu.WindowState ~= GEM_CASE and menu.WindowState ~= CHOOSE_CUT then return end
-        gemCase = menu.WindowState == GEM_CASE and menu or nil
-        menuIsOpen, menuCount = true, menuCount + 1
-        screenBehind = openScreen
-        openScreen = menu.WindowState == GEM_CASE and "GemCase" or "ChooseFacetCut"
-        -- The gem's numbers arrive a moment later, so make the bar again then.
-        justOpened = menu
-        ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
-            if menuIsOpen and IsReal(menu) then GoAbove(menu) end
-        end)
-    end
-
-    -- The game has just finished opening a menu. It blurs everything behind it right away, so go in
-    -- front before the next frame is drawn. It's too early for that while the menu is still being made.
-    local function OnMenuReady()
-        local menu = justOpened
-        justOpened = nil
-        if menuIsOpen and IsReal(menu) and menu:IsInViewport() then GoAbove(menu) end
-    end
-
-    -- Back to the normal layer, so the pause menu and everything else can cover the bar again. A closed
-    -- menu takes a moment to fade away, and would cover the bar while it does, so wait until it's gone.
-    -- Runs once a frame, and only until then.
-    local function LowerWhenGone(menu)
-        local count, began = menuCount, os.clock()
-        local function Check()
-            if menuCount ~= count then return end -- another one has opened since, or you've changed station
-            if IsReal(menu) and menu:IsInViewport() and os.clock() - began < MOST_WAIT then
-                ExecuteInGameThreadAfterFrames(1, function() Attempt("Waiting for the menu to close", Check) end)
-                return
-            end
-            barLayer = 0
-            Build()
-        end
-        Check()
-    end
-
-    -- Deeds is one of these menus too, so this also catches a commission being abandoned there.
-    local function OnMenuClosed(menu)
-        gemCase, gemRows = nil, {}
-        if menuIsOpen then
-            menuIsOpen, openScreen, screenBehind = false, screenBehind, nil
-            LowerWhenGone(menu)
-        end
-        BuildSoon()
-    end
-
-    -- On the same layer, whatever was added last is on top. So making the bar again puts it in front.
-    local function OnCuttingOptionsOpened()
-        openScreen = "CuttingOptions"
-        BuildSoon()
-    end
-
-    -- The stone's numbers arrive a moment after the screen opens, and change with the cut. In the
-    -- Gem Case they change with the gem you pick.
-    local function OnPreviewChanged()
-        if minimized or not IsReal(bar) then return end
-        ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
-            Attempt("Checking the gem", function()
-                local preview = GetPreview()
-                if (preview and preview.Name) ~= lastPreview then Build() else UpdateReserveButton() end
-            end)
-        end)
-    end
-
-    -- Moving from one ore to the next stops pointing at the first, then points at the second. So
-    -- wait for both, and only change the marks if it ended up on a different ore.
-    local checkingOre = false
-    local function OnOreChanged()
-        if checkingOre or not (ListShown() and IsReal(bar)) then return end
-        checkingOre = true
-        ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
-            checkingOre = false
-            if not IsReal(bar) or barPlace ~= Stones.ORE_BOX then return end
-            local worked = Attempt("Checking the ore", function()
-                local preview = GetPreview()
-                if (preview and preview.Name) == lastPreview then return end
-                lastPreview = preview and preview.Name
-                Ticks.ShowForOre(preview and preview.Ore)
-            end)
-            if not worked then
-                lastPreview = nil
-                Attempt("Hiding the ore's marks", function() Ticks.ShowForOre(nil) end)
-            end
-            Attempt("Updating the ore's Reserve button", UpdateOreButton)
-        end)
-    end
-
-    local function OnOrePointedAt(_, ore)
-        pointedOre = ore:get()
-        OnOreChanged()
-    end
-
-    local function OnOreLeft()
-        pointedOre = nil
-        OnOreChanged()
-    end
-
-    -- The game fills in a row whenever it scrolls into view.
-    local function OnRowFilled(page, rowParam)
-        if page.WindowState == DELIVER then UpdateDeliveryMark(rowParam:get()) end
-        if page.WindowState ~= GEM_CASE then return end
-        local row = rowParam:get()
-        gemRows[row:GetAddress()] = row
-        UpdateMark(row)
-    end
-
-    local function OnListRowFilled(row, quest)
-        MarkInGameList(row, quest:get())
-    end
-
-    local function OnCuttingOptionsClosed()
-        screenBehind = nil
-        if openScreen == "CuttingOptions" then openScreen = nil end
-        BuildSoon()
-    end
-
-    -- Runs the callback after the function on that class. Safe to call again; it only connects once.
-    local function Follow(classPath, partOfName, callback)
-        local class = StaticFindObject(classPath)
-        if not IsReal(class) then return end
-        class:ForEachFunction(function(fn)
-            local name = fn:GetFName():ToString()
-            if name ~= partOfName and not (name:find("^BndEvt") and name:find(partOfName, 1, true)) then return end
-            local path = fn:GetFullName():match("^%S+%s+(.+)$")
-            if hooked[path] == fn:GetAddress() then return end
-            RegisterHook(path, function(self, first)
-                Attempt("Following the game's menus", function() callback(self:get(), first) end)
-            end)
-            hooked[path] = fn:GetAddress()
-        end)
     end
 
     -- The quests are saved and loaded along with everything else in the game.
     local function OnGameSaved()
         Reservations.OnGameSaved()
-        Attempt("Saving the commissions bar", Save)
+        SaveBar()
         context.Log("The game saved, so what's reserved is kept.")
     end
 
     local function OnGameLoaded()
         Reservations.OnGameLoaded()
-        BuildSoon()
+        bar.BuildSoon()
         context.Log("A save was loaded, so what's reserved is back to the last save.")
     end
 
     local function Connect()
-        Attempt("Following the game's menus", function()
-            Follow(QUESTS_CLASS, "SaveGame", OnGameSaved)
-            Follow(QUESTS_CLASS, "LoadGame", OnGameLoaded)
-            Follow(Pieces.BUTTON_CLASS, CLICK_FUNCTION, OnClick)
-            Follow(Pieces.BUTTON_CLASS, PRESS_FUNCTION, OnPress)
-            Follow(CUTTING_OPTIONS_CLASS, "Construct", OnCuttingOptionsOpened)
-            Follow(CUTTING_OPTIONS_CLASS, "CustomDestroy", OnCuttingOptionsClosed)
-            Follow(CUTTING_OPTIONS_CLASS, "Update", OnPreviewChanged)
-            Follow(CUTTING_OPTIONS_CLASS, "UpdateEstimate", OnPreviewChanged)
-            Follow(ITEM_PAGE_CLASS, "ItemLine_Click", OnPreviewChanged)
-            Follow(ITEM_PAGE_CLASS, "ShowItem3D", OnPreviewChanged)
-            Follow(ITEM_PAGE_CLASS, "BindVirtualRow", OnRowFilled)
-            local gameRow = Commissions.GAME_ROW_CLASS
-            if not IsReal(StaticFindObject(gameRow)) then LoadAsset(gameRow:match("^[^.]+")) end
-            Follow(gameRow, "Init", OnListRowFilled)
-            Follow(ORE_BOX_CLASS, "ShowHoverInfo", OnOrePointedAt)
-            Follow(ORE_BOX_CLASS, "HideHoverInfo", OnOreLeft)
-            Follow(ORE_BOX_CLASS, "LMBReleased", OnOreChanged) -- this is when it's picked
-            Follow(ORE_BOX_CLASS, "ClearClick", OnOreChanged)
-            Follow(ORE_BOX_CLASS, "InteractParentEvent", BuildSoon) -- opening it, to deliver or not
-            Follow(ORE_BOX_CLASS, "SetStoragePlaneStyle_DeliverRequest", BuildSoon)
-            Follow(MENU_CLASS, "Construct", OnMenuOpened)
-            Follow(CONTROLLER_CLASS, "OpenCharacterWindow", OnMenuReady)
-            Follow(MENU_CLASS, "CustomDestroy", OnMenuClosed)
+        Attempt("Following the game", function()
+            Follow(QUESTS_CLASS, "SaveGame", OnGameSaved, Attempt)
+            Follow(QUESTS_CLASS, "LoadGame", OnGameLoaded, Attempt)
+            Follow(Pieces.BUTTON_CLASS, CLICK_FUNCTION, OnClick, Attempt)
+            Follow(Pieces.BUTTON_CLASS, PRESS_FUNCTION, OnPress, Attempt)
+            BarMenus.Connect()
         end)
-        openScreen, screenBehind, barLayer, gemCase, gemRows = nil, nil, 0, nil, {}
-        menuIsOpen, menuCount, justOpened = false, menuCount + 1, nil
-        pointedOre = nil
-        BuildSoon()
+        bar.BuildSoon()
     end
 
     -- The game's buttons only hear left clicks, so this checks if the mouse is on the sort button.
     local function OnRightClick()
         Attempt("Flipping the order", function()
-            if not (IsReal(kept.SortButton) and kept.SortButton.Button:IsHovered()) then return end
+            local sort = bar.Kept.SortButton
+            if not (IsReal(sort) and sort.Button:IsHovered()) then return end
             CommissionOrder.Flip()
-            rebuild()
+            bar.Rebuild()
         end)
     end
 
+    BarPieces.Start(bar)
+    BarSpot.Start(bar)
+    BarMenus.Start(bar, Attempt)
+    ReserveButtons.Start(bar)
     LoadSaved()
     RegisterKeyBind(Key.RIGHT_MOUSE_BUTTON, function()
-        if kept.SortButton then ExecuteInGameThread(OnRightClick) end
+        if bar.Kept.SortButton then ExecuteInGameThread(OnRightClick) end
     end)
 
     -- The game does this when a save loads, and when you sit down at or leave a station.
-    Seats.Follow(Connect)
+    State.OnArrive(Connect)
     ExecuteInGameThread(Connect)
 
-    CommissionsBar.OnSettingsChanged = BuildSoon
+    CommissionsBar.OnSettingsChanged = bar.BuildSoon
 end
 
 return CommissionsBar
