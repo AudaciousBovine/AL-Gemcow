@@ -18,14 +18,18 @@ local CONTROLLER = "/Game/AGCMC/BP_GCMCPlayerController.BP_GCMCPlayerController_
 local ANY_CONTROLLER = "/Script/Engine.PlayerController"
 local LOADING_SCREEN = "WBP_LoadingScreen_C"
 local ENGINE_LIBRARY = "/Script/Engine.Default__GameplayStatics"
+local FACETING_TABLE = "/Game/AGCMC/WorkPawns/BP_FacetingTable.BP_FacetingTable_C"
+local FACETING_OPTIONS = "/Game/AGCMC/OreAndGem/FacetTable/WBP_Facet_SelectMethod.WBP_Facet_SelectMethod_C"
+local STONE_SELECTED = 2 -- the table's state from when you've picked an ore
 local TOOL_CURSOR = "WorkBenchToolCursor" -- the mouse is hidden with this name while there's a tool in your hand
 
 local LOADING, CUTSCENE = { TurnsOn = { "Loading" } }, { TurnsOn = { "Cutscene" } }
 local HOLDING_TOOL = { TurnsOn = { "Holding Tool" } }
-local MOVING, SLEEPING = "Moving", "Sleeping" -- the keys for changing seats and for sleeping
+local MOVING, SLEEPING, ZOOMING = "Moving", "Sleeping", "Zooming" -- the keys for the times that count as Loading
 
 local MOST_SEATS = 4 -- how many seats deep to look, so it can't go around forever
 local FRAMES_BETWEEN_LOOKS = 3 -- while a silent window is open
+local MOST_ZOOM = 300 -- in frames, so it can't count as Loading forever if the options never show up
 local LOOKS_TO_APPEAR = 20 -- how long a silent window gets to show up after it's made
 
 local log
@@ -116,6 +120,21 @@ local function OnMoveEnds(controller)
     end)
 end
 
+-- The view zooms in on the stone for about a second before the faceting options show up.
+local zooms = 0
+
+local function OnZoomEnds() State.Close(ZOOMING) end
+
+local function OnFacetingStep(facetingTable)
+    if facetingTable.State ~= STONE_SELECTED or State.IsIn("Faceting Options") then return OnZoomEnds() end
+    zooms = zooms + 1
+    local thisZoom = zooms
+    State.Open(ZOOMING, LOADING)
+    After(MOST_ZOOM, "Ending the zoom", function()
+        if thisZoom == zooms then OnZoomEnds() end
+    end)
+end
+
 local SIGNALS = {
     { Class = CONTROLLER, Function = "SetCursorCase", Run = OnMouse },
     { Class = CONTROLLER, Function = "SetCinematicUIHideCase", Run = OnCutscene },
@@ -123,6 +142,8 @@ local SIGNALS = {
     { Class = CONTROLLER, Function = "SetHardwareCursorHiddenCase", Run = OnMouseHidden },
     { Class = CONTROLLER, Function = "BeginWorkPawnSwitch", Run = OnMoveBegins },
     { Class = CONTROLLER, Function = "EndWorkPawnSwitch", Run = OnMoveEnds },
+    { Class = FACETING_TABLE, Function = "SetFacetState", Run = OnFacetingStep },
+    { Class = FACETING_OPTIONS, Function = "Construct", Run = OnZoomEnds },
 }
 
 for _, menu in ipairs(Menus.BY_FUNCTION) do

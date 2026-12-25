@@ -42,6 +42,9 @@ end
 
 local function IsTable(thing) return IsReal(thing) and thing:GetClass():GetFName():ToString() == TABLE_NAME end
 
+-- The table keeps its last options screen until the new one appears, so it can be there without showing.
+local function IsShowing(screen) return IsReal(screen) and screen:IsInViewport() end
+
 -- The ore box and the table that's waiting for an ore, or nil if you're not picking one.
 local function OrePick()
     local box = Seat()
@@ -90,10 +93,12 @@ local function SetUpScreen()
     if box then
         screen, owner = seatScreen, seatScreen
         functionName = seatScreen and EscapeAndLeave.ClickName(seatScreen)
-    elseif optionsTable then
+    elseif optionsTable and IsShowing(optionsTable.WBP_Facet_SelectMethod) then
         screen, owner, functionName = optionsTable.WBP_Facet_SelectMethod, optionsTable, BACK_TO_ORE_BOX
+    elseif optionsTable then -- still zooming in, and nothing should pause that
+        screen, owner = seatScreen, seatScreen
+        functionName = seatScreen and EscapeAndLeave.NothingName(seatScreen)
     end
-    -- The table keeps its last options screen until the new one appears, so check it's really showing.
     if not (screen and IsReal(screen) and screen:IsInViewport() and functionName) then
         uses.Log("The screen isn't up yet, so Escape wasn't set.")
         return

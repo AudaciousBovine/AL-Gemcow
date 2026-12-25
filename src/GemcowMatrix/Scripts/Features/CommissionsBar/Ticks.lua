@@ -26,13 +26,13 @@ local onOres = {} -- the ones for ores that are on the bar, so they can change b
 -- Gems -------------------------------------------------------------------------
 
 -- The game's commission card adds the ticks itself while Compare Commissions is open, using what's
--- in its preview. So say it's open just while the card is being filled in.
+-- in its preview. So say it's open just while the card is being filled in. Gives back whether it added them.
 function Ticks.FillCard(card, quest, preview)
     local quests = FindFirstOf("BP_QuestSubsystem_C")
     local wantsGem = quest.CustomerRequest.RequestType == Commissions.GEM
     if not preview or preview.Ore or not wantsGem or quests.bProductionReference then
         card:Update(quest, Commissions.CARD_VIEW)
-        return
+        return wantsGem and quests.bProductionReference
     end
     local wanted = quests.ProductionPreview
     wanted.Type = Commissions.GEM
@@ -47,6 +47,7 @@ function Ticks.FillCard(card, quest, preview)
     local ok, problem = pcall(function() card:Update(quest, Commissions.CARD_VIEW) end)
     quests.bProductionReference = false
     if not ok then error(problem) end
+    return true
 end
 
 local PANELS = { HorizontalBox = true, VerticalBox = true, Overlay = true, SizeBox = true }
@@ -89,12 +90,11 @@ end
 
 -- Ores -------------------------------------------------------------------------
 
--- Makes room for a tick or cross at the end of each condition, the same way the game does for gems.
--- The card lists the conditions in the same order. They start out invisible but still take up their
--- space, so nothing moves when they come and go.
-function Ticks.AddForOre(owner, card, quest)
+-- Makes room for a tick or cross at the end of each condition, the same way the game does for gems. They start out
+-- invisible. Gives back the marks, in the same order as the conditions.
+function Ticks.AddRoom(owner, card)
     local list = card.VerticalBox_Conditions
-    local rows = {}
+    local rows, marks = {}, {}
     for i = 1, list:GetChildrenCount() do rows[i] = list:GetChildAt(i - 1) end
     list:ClearChildren()
     for i, row in ipairs(rows) do
@@ -108,6 +108,13 @@ function Ticks.AddForOre(owner, card, quest)
         mark.Slot:SetHorizontalAlignment(Pieces.MIDDLE)
         mark.Slot:SetVerticalAlignment(Pieces.MIDDLE)
         Pieces.NextInLine(line, space, 0)
+        marks[i] = mark
+    end
+    return marks
+end
+
+function Ticks.AddForOre(owner, card, quest)
+    for i, mark in ipairs(Ticks.AddRoom(owner, card)) do
         table.insert(onOres, { Id = Commissions.IdOf(quest), Condition = i, Mark = mark })
     end
 end

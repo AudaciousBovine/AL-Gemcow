@@ -253,6 +253,16 @@ function CommissionsBar.Start(context)
         end)
     end
 
+    -- For when only what's reserved has changed.
+    function bar.RefreshReserved()
+        SaveBar()
+        ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
+            if not (IsReal(bar.Window) and bar.Kept.Spaces) then return bar.Build() end
+            Attempt("Showing what's reserved", BarPieces.ShowReserved)
+            ReserveButtons.UpdateAll(Attempt)
+        end)
+    end
+
     local function OnPress(button)
         if not IsReal(bar.DragButton) or button:GetAddress() ~= bar.DragButton:GetAddress() then return end
         BarSpot.Drag(SaveBar, Attempt)

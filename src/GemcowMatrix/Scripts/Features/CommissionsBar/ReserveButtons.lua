@@ -35,6 +35,18 @@ function ReserveButtons.IsReserved(commissionId)
     return id ~= nil and Stones.Owns(id)
 end
 
+local function Reserving(change)
+    return function()
+        change()
+        bar.RefreshReserved()
+    end
+end
+
+-- Whether the mouse is on the ore's Reserve button. There can be another ore behind it, which doesn't count.
+function ReserveButtons.IsOnOreButton()
+    return oreButton ~= nil and IsReal(oreButton.Button) and oreButton.Button.Button:IsHovered()
+end
+
 local function ReserveText(isKept) return Text(isKept and "Commissions.Unreserve" or "Commissions.Reserve") end
 
 -- Puts Reserve under the gem's info, where tools have Take Out. The game clears that spot whenever
@@ -56,7 +68,7 @@ function ReserveButtons.UpdateForGem()
             reserveButton = {
                 Row = buttons:GetChildAt(buttons:GetChildrenCount() - 1),
                 Address = made.WBP_Button:GetAddress(),
-                Click = bar.Changed(function()
+                Click = Reserving(function()
                     if isKept then Reservations.LetGo(commission.Id) else Reservations.Keep(commission.Id, gem.Name) end
                 end),
             }
@@ -82,10 +94,17 @@ function ReserveButtons.UpdateForOre()
         quest = nil
     end
 
-    -- The game makes the info again for each ore, so only leave ours if it's still the right one.
-    local wanted = quest
-        and table.concat({ bar.OpenId, Stones.IdText(ore.Guid), tostring(isKept), info:GetAddress() }, " ")
-    if oreButton and wanted == oreButton.For and IsReal(oreButton.Box) then return end
+    -- The game makes the info again for each ore, so only leave ours if it's still the right one. After a click, only
+    -- its words change. Taking it away would leave the mouse on whatever ore is behind it.
+    local wanted = quest and table.concat({ bar.OpenId, Stones.IdText(ore.Guid), info:GetAddress() }, " ")
+    if oreButton and wanted == oreButton.For and IsReal(oreButton.Box) then
+        if oreButton.IsKept ~= isKept then
+            oreButton.Button.Text = FText(ReserveText(isKept)) -- so the game keeps it if it draws the button again
+            Pieces.ChangeText(oreButton.Button.WBP_GCMCText_1, ReserveText(isKept))
+            oreButton.IsKept = isKept
+        end
+        return
+    end
     if oreButton and IsReal(oreButton.Box) then oreButton.Box:RemoveFromParent() end
     oreButton = nil
     if not wanted then return end
@@ -113,9 +132,12 @@ function ReserveButtons.UpdateForOre()
     oreButton = {
         For = wanted,
         Box = box,
+        Button = button,
+        IsKept = isKept,
         Address = button:GetAddress(),
-        Click = bar.Changed(function()
-            if isKept then Reservations.LetGo(commissionId) else Reservations.Keep(commissionId, oreId) end
+        Click = Reserving(function()
+            local isNowKept = Reservations.Of(commissionId) == oreId
+            if isNowKept then Reservations.LetGo(commissionId) else Reservations.Keep(commissionId, oreId) end
         end),
     }
 end

@@ -5,8 +5,8 @@
 
     With a stone ready to cut, or a gem picked in the Gem Case, an open gem commission gets the same ticks and crosses
     as the game's Compare Commissions. A closed one gets a tick if everything fits. At the ore box, an open ore
-    commission gets them for the ore you're pointing at, or else the one you've picked. Anything you haven't identified
-    yet gets a cross, so it doesn't give away what the ore is.
+    commission gets them for the ore you're pointing at, or else the one you've picked. An ore behind the Reserve
+    button doesn't count. Anything you haven't identified yet gets a cross, so it doesn't give away what the ore is.
 
     The game blurs everything behind the Gem Case and Choose Facet Cut, so the bar goes in front of those while they're
     open. Everything else can cover it. State says what's open. The game announces a menu just before it's done opening
@@ -56,7 +56,7 @@ local checkingOre = false
 function BarMenus.Preview()
     if bar.Screen == "GemCase" then return Stones.PickedGem(bar.GemCase) end
     if bar.Screen == "CuttingOptions" or bar.Screen == "ChooseFacetCut" then return Stones.OnWheel() end
-    return Stones.InOreBox(pointedOre)
+    return Stones.InOreBox(not ReserveButtons.IsOnOreButton() and pointedOre or nil)
 end
 
 -- Menus --------------------------------------------------------------------------
@@ -146,6 +146,8 @@ local function OnOreChanged()
     ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
         checkingOre = false
         if not IsReal(bar.Window) or bar.Place ~= Stones.ORE_BOX then return end
+        -- The button first, since the marks depend on whether the mouse is on it.
+        Attempt("Updating the ore's Reserve button", ReserveButtons.UpdateForOre)
         local worked = Attempt("Checking the ore", function()
             local preview = BarMenus.Preview()
             if (preview and preview.Name) == bar.LastPreview then return end
@@ -156,7 +158,6 @@ local function OnOreChanged()
             bar.LastPreview = nil
             Attempt("Hiding the ore's marks", function() Ticks.ShowForOre(nil) end)
         end
-        Attempt("Updating the ore's Reserve button", ReserveButtons.UpdateForOre)
     end)
 end
 

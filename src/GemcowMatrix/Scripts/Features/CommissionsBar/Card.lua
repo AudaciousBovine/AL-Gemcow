@@ -38,9 +38,11 @@ end
 function Card.Add(owner, list, controller, commission, preview, width, isAtOreBox)
     local card = Pieces.Make(Commissions.CARD_CLASS, controller)
     list:AddChild(card)
-    Ticks.FillCard(card, commission.Quest, preview)
+    local hasTicks = Ticks.FillCard(card, commission.Quest, preview)
     if isAtOreBox and commission.Quest.CustomerRequest.RequestType == Commissions.ORE then
         Ticks.AddForOre(owner, card, commission.Quest)
+    elseif not hasTicks then
+        Ticks.AddRoom(owner, card)
     end
     card:HideButtons(true) -- so Deliver and Abandon can't be clicked from here
 
@@ -85,9 +87,16 @@ function Card.Add(owner, list, controller, commission, preview, width, isAtOreBo
     card.Text_OfferState_0:SetVisibility(Pieces.HIDDEN)
     card.Deco_HasDeliverable_0:GetParent():SetVisibility(Pieces.HIDDEN)
 
-    -- The frame around the text, with the same gap under it as at its sides.
+    -- The frame around the text, with the same gap under it as at its sides. The game only makes it as wide as its
+    -- text, so fill the bar instead, and every commission's is the same.
     local frame = card.WBP_GCMCScrollBox_126:GetParent():GetParent()
+    frame.Slot:SetHorizontalAlignment(Pieces.FILL)
     frame.Slot:SetPadding({ Left = 12, Top = 15, Right = 12, Bottom = 16 })
+
+    -- What's in it too, so the two headers are in the middle. The lines under them stay on the left.
+    card.WBP_GCMCScrollBox_126.Slot:SetHorizontalAlignment(Pieces.FILL)
+    card.SizeBox_Conditions.Slot:SetHorizontalAlignment(Pieces.LEFT)
+    card.VerticalBox_Rewards.Slot:SetHorizontalAlignment(Pieces.LEFT)
 end
 
 return Card

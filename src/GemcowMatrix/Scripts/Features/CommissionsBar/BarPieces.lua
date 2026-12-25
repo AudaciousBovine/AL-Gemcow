@@ -125,6 +125,9 @@ function BarPieces.MakeSmall(controller)
     window:SetVisibility(Pieces.ONLY_INSIDE)
 end
 
+-- The picture for what type it is, which is coloured in while something's reserved for it.
+local function TypeColour(id) return ReserveButtons.IsReserved(id) and Scrolls.GOLD or DIM end
+
 local function AddRow(list, controller, commission, preview)
     local window = bar.Window
     local name, typeIcon, colour = Commissions.Describe(controller, commission.Quest)
@@ -137,8 +140,8 @@ local function AddRow(list, controller, commission, preview)
 
     local line = Pieces.Plain("HorizontalBox", window)
     line:SetVisibility(Pieces.CLICK_THROUGH)
-    local typeColour = ReserveButtons.IsReserved(commission.Id) and Scrolls.GOLD or DIM
-    Pieces.NextInLine(line, Pieces.InBox(window, Pieces.Picture(window, typeIcon, typeColour), TYPE_SIZE, TYPE_SIZE), 0)
+    local typePicture = Pieces.Picture(window, typeIcon, TypeColour(commission.Id))
+    Pieces.NextInLine(line, Pieces.InBox(window, typePicture, TYPE_SIZE, TYPE_SIZE), 0)
     local time = Pieces.Picture(window, TIME_ICON, Commissions.TimeColour(commission.Quest))
     Pieces.NextInLine(line, Pieces.InBox(window, time, TIME_SIZE, TIME_SIZE), 8)
     Pieces.NextInLine(line, text, 10):SetSize({ Value = 1.0, SizeRule = 1 }) -- the rest of the row
@@ -165,7 +168,7 @@ local function AddRow(list, controller, commission, preview)
     list:AddChild(Pieces.InBox(window, row, nil, ROW_HEIGHT))
     local space = Pieces.Plain("VerticalBox", window) -- for its card, the first time it's opened
     list:AddChild(space)
-    bar.Kept.Spaces[commission.Id] = { Space = space, Commission = commission }
+    bar.Kept.Spaces[commission.Id] = { Space = space, Commission = commission, TypePicture = typePicture }
 end
 
 -- Everything the list was made from. If any of it changes, the list has to be made again.
@@ -189,6 +192,12 @@ function BarPieces.ShowCard(controller, preview)
         end
         row.Space:SetVisibility(id == bar.OpenId and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
     end
+end
+
+-- Only changes what shows that something's reserved, so nothing else on the bar flickers.
+function BarPieces.ShowReserved()
+    for id, row in pairs(bar.Kept.Spaces) do row.TypePicture:SetColorAndOpacity(TypeColour(id)) end
+    bar.Kept.Key = BarPieces.ListKey((Commissions.All()))
 end
 
 -- The bar itself, with everything on it.
