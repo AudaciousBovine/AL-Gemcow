@@ -10,20 +10,29 @@
     Your character stays where you first sat down, so it's moved along too, to right behind the station you're
     at. You face the way the station's camera does, so your view doesn't turn when you get up.
 
+    The camera glides to stations in the same room. For ones that are farther, the screen fades to black, so it
+    doesn't go through walls.
+
     Nothing happens while you're holding a tool, typing, or the game won't let you get up.
 ]]
 
 local SwitchStations = {}
 
--- From left to right.
+-- From left to right. Locked ones are skipped. The game's Quick Move map knows which doors are on the way to a
+-- place, so Behind is the name of that place on it. IsFar is for the ones that need the fade.
 local STATIONS = {
+    { Name = "Jewelry Station", Class = "BP_AdornmentWorkbench_C", Behind = "Jewelry", IsFar = true },
+    { Name = "Faceting Table", Class = "BP_FacetingTable_C" },
     { Name = "Workbench", Class = "BP_Workbench_C" },
     { Name = "Toolbench", Class = "BP_ToolStation_C" },
+    { Name = "Ore Crusher", Class = "BP_OreCrusher_C" },
+    { Name = "Reception", Class = "BP_ReceptionTable_C", IsFar = true },
 }
 
 local CONTROLLER_CLASS = "BP_GCMCPlayerController_C"
 local CHARACTER_CLASS = "BP_GCMCCharacter_C"
 local ENGINE_LIBRARY = "/Script/Engine.Default__GameplayStatics"
+local GAME_LIBRARY = "/Game/AGCMC/Misc/FunctionLibraryGCMC.Default__FunctionLibraryGCMC_C"
 local TEXT_BOXES = { "EditableText", "EditableTextBox", "MultiLineEditableText", "MultiLineEditableTextBox" }
 
 -- The key can reach the script before the game has dealt with it, so the game goes first.
@@ -35,6 +44,10 @@ local FRAMES_BETWEEN_LOOKS, MOST_LOOKS = 5, 80
 -- For finding room behind a station, in the game's units, which are centimetres: how far back to look, how far
 -- each step is, and how far the game can nudge you before it counts as something being in the way.
 local FARTHEST, STEP, NUDGED = 200, 10, 5
+
+-- For the fade, in seconds: how long it takes to go black and to come back, how long it stays black, and how
+-- long the glide behind it takes compared to normal. It goes over everything else on the screen.
+local FADE, STAY_BLACK, QUICK_GLIDE, FADE_LAYER = 0.25, 0.5, 0.05, 2000
 
 local isMoving = false
 
@@ -79,6 +92,22 @@ local function WhatStops(controller, seat)
     return nil
 end
 
+-- Whether every door on the way to a station is unlocked. The jewellery room's is unlocked by a quest.
+local function DoorsAreUnlocked(placeName, log)
+    for _, spot in ipairs(FindAllOf("QuickMovePoint") or {}) do
+        if IsReal(spot) and spot.PointId:ToString() == placeName then
+            local allUnlocked = true
+            spot.AccessGates:ForEach(function(_, entry)
+                local door = entry:get()
+                if IsReal(door) and not (door.CanToggleDoor or door.Opened) then allUnlocked = false end
+            end)
+            return allUnlocked
+        end
+    end
+    log("The way to " .. placeName .. " couldn't be checked, so it counts as locked.")
+    return false
+end
+
 -- The nearest station that way that you can use, or nil.
 local function FindNext(number, direction, log)
     local last = direction > 0 and #STATIONS or 1
@@ -88,9 +117,9 @@ local function FindNext(number, direction, log)
         if IsReal(seat) then
             local allowed = Ask(seat, "CanEnterWorkPawn", "Allowed", {}) -- the other one is the reason
             local forbidden = Ask(seat, "IsForbidden", "IsForbidden")
-            log(("%s: allowed %s, forbidden %s, hidden %s."):format(
-                station.Name, tostring(allowed), tostring(forbidden), tostring(seat.bHidden)))
-            if allowed ~= false and not forbidden and not seat.bHidden then return seat, station.Name end
+            local canReach = not station.Behind or DoorsAreUnlocked(station.Behind, log)
+            if allowed ~= false and not forbidden and not seat.bHidden and canReach then return seat, i end
+            log("Skipping the " .. station.Name .. (canReach and ", you can't use it yet." or ", its door is locked."))
         else
             log(station.Name .. " isn't here.")
         end
@@ -135,16 +164,17 @@ local function BringCharacter(context, seat, name)
 end
 
 -- Waits until you've arrived, then makes sure getting up from there stands you up.
-local function WaitToArrive(context, controller, from, to, name, looksLeft)
+local function WaitToArrive(context, controller, from, to, name, putBack, looksLeft)
     ExecuteInGameThreadAfterFrames(FRAMES_BETWEEN_LOOKS, function()
         local worked, problem = pcall(function()
             local isThere = IsReal(controller) and IsReal(to) and IsSame(controller.Pawn, to)
             if not isThere and looksLeft > 0 then
-                WaitToArrive(context, controller, from, to, name, looksLeft - 1)
+                WaitToArrive(context, controller, from, to, name, putBack, looksLeft - 1)
                 return
             end
             isMoving = false
             Clear(from, to)
+            putBack()
             if not isThere then
                 context.Log("Didn't get to the " .. name .. ".")
                 return
@@ -159,7 +189,59 @@ local function WaitToArrive(context, controller, from, to, name, looksLeft)
         if not worked then
             isMoving = false
             pcall(Clear, from, to)
+            pcall(putBack)
             context.Log("Arriving didn't work: " .. tostring(problem))
+        end
+    end)
+end
+
+-- Makes the glide quick for the seats you're leaving and going to. Gives back what puts them back to normal.
+local function MakeQuick(...)
+    local before = {}
+    for _, seat in ipairs({ ... }) do
+        before[#before + 1] = { Seat = seat, Glide = seat.BlendDuration }
+        seat.BlendDuration = seat.BlendDuration * QUICK_GLIDE
+    end
+    return function()
+        for _, was in ipairs(before) do if IsReal(was.Seat) then was.Seat.BlendDuration = was.Glide end end
+    end
+end
+
+local function Go(context, controller, seat, place, name, isFar)
+    local putBack = function() end
+    local worked, problem = pcall(function()
+        if isFar then putBack = MakeQuick(seat, place) end
+        seat.WorkPawnReturnTo = place
+        seat:LeaveWorkPawn(false)
+    end)
+    if not worked then
+        isMoving = false
+        Clear(seat, place)
+        putBack()
+        error(problem, 0)
+    end
+    WaitToArrive(context, controller, seat, place, name, putBack, MOST_LOOKS)
+end
+
+-- Waits until the screen's black. You could have got up or opened something by then, so it checks again.
+local function GoWhenBlack(context, controller, seat, place, name, startedAt)
+    ExecuteInGameThreadAfterFrames(1, function()
+        local worked, problem = pcall(function()
+            if os.clock() - startedAt < FADE then
+                GoWhenBlack(context, controller, seat, place, name, startedAt)
+                return
+            end
+            if not (IsReal(controller) and IsReal(seat) and IsReal(place) and IsSame(controller.Pawn, seat))
+                or WhatStops(controller, seat) then
+                isMoving = false
+                context.Log("Something changed during the fade, so staying here.")
+                return
+            end
+            Go(context, controller, seat, place, name, true)
+        end)
+        if not worked then
+            isMoving = false
+            context.Log("Going there didn't work: " .. tostring(problem))
         end
     end)
 end
@@ -176,21 +258,21 @@ local function Move(context, direction)
         context.Log("Staying here, because " .. reason .. ".")
         return
     end
-    local place, name = FindNext(number, direction, context.Log)
+    local place, placeNumber = FindNext(number, direction, context.Log)
     if not place then return end
 
-    context.Log(("Going from the %s to the %s."):format(STATIONS[number].Name, name))
+    local from, to = STATIONS[number], STATIONS[placeNumber]
+    context.Log(("Going from the %s to the %s."):format(from.Name, to.Name))
     isMoving = true
-    local worked, problem = pcall(function()
-        seat.WorkPawnReturnTo = place
-        seat:LeaveWorkPawn(false)
-    end)
-    if not worked then
-        isMoving = false
-        Clear(seat, place)
-        error(problem, 0)
+    if not (from.IsFar or to.IsFar) then
+        Go(context, controller, seat, place, to.Name, false)
+        return
     end
-    WaitToArrive(context, controller, seat, place, name, MOST_LOOKS)
+    local worked, problem = pcall(function()
+        StaticFindObject(GAME_LIBRARY):BlackFadeInOut(FADE_LAYER, FADE, FADE, STAY_BLACK, controller)
+    end)
+    if not worked then context.Log("The fade didn't work: " .. tostring(problem)) end
+    GoWhenBlack(context, controller, seat, place, to.Name, os.clock())
 end
 
 function SwitchStations.Start(context)
