@@ -3,6 +3,7 @@
     Adds a "Mod Configuration Menu" button to the main menu and the pause menu. It opens a page with a tab
     for every installed mod, and that mod's settings as rows. ModList.lua finds the mods.
     Flipping a switch changes that setting in the mod's own config.lua (Config.lua does that).
+    Picking a key does too (KeyRow.lua makes those).
     Mods see it when they next read their config. "Load Mod" turns a whole mod on or off (Loading.lua).
 
     The page is the game's own Settings page with our tabs and rows showing instead of the game's.
@@ -11,6 +12,7 @@
       Main menu:  it has no Settings page of its own, so ours is a separate copy.
 ]]
 
+local KeyRow = require("KeyRow")
 local Localization = require("Localization")
 local ModList = require("ModList")
 
@@ -93,11 +95,13 @@ local function MakeAnother(class, controller)
 end
 
 local function FindFunction(class, partOfName)
-    local found
+    local found, exact
     class:ForEachFunction(function(fn)
-        if fn:GetFName():ToString():find(partOfName, 1, true) then found = fn end
+        local name = fn:GetFName():ToString()
+        if name == partOfName then exact = fn end
+        if name:find(partOfName, 1, true) then found = fn end
     end)
-    return found
+    return exact or found
 end
 
 -- Runs the callback after the function on that class with partOfName in its name.
@@ -252,6 +256,23 @@ local function MakeRow(ours, controller, name, description, control)
     return row
 end
 
+-- The game takes a row's name from its own list of keys if there's a key box in it, so ours came out blank.
+local function KeepName(ours, row, name, description)
+    ours.KeyNames[row:GetAddress()] = function()
+        row.Text, row.DetailText = FText(name), FText(description)
+        row.Text_Name.Text = FText(name)
+        row.Text_Name:Refresh()
+    end
+    ours.KeyNames[row:GetAddress()]()
+end
+
+local function OnRowDrawn(row)
+    local address = row:GetAddress()
+    for _, ours in pairs(pages) do
+        if IsReal(ours.Menu) and ours.KeyNames[address] then return ours.KeyNames[address]() end
+    end
+end
+
 -- This control is only the arrows and the text. Unlike the ones in Settings, it isn't tied to a game setting.
 local function MakeSwitch(menu, controller, choices)
     local control = MakeAnother(menu.DefaultSpinner_QualityPreset:GetClass(), controller)
@@ -266,6 +287,22 @@ local function MakeSwitch(menu, controller, choices)
         control.Options = menu.Gameplay_QuickMove_Content.Options -- the game's own Disabled and Enabled
     end
     return control
+end
+
+-- For picking a key.
+local function MakeKeyBox(ours, controller, mod, setting)
+    local box = MakeAnother(KeyRow.Class(ours.Menu), controller)
+    KeyRow.Connect(box, setting.Value, Follow, function(key)
+        local saved, problem = setting.Save(key)
+        if saved then
+            setting.Value = key
+        else
+            SetInfo(ours.Menu, problem)
+        end
+        Log(mod.Name .. ": " .. (saved and setting.Name .. " is now " .. key .. "." or problem))
+        return saved
+    end, function(name) SetInfo(ours.Menu, Say("Problem.CantUseKey", { key = name })) end)
+    return box, KeyRow.Dress(box, controller, ours.Menu)
 end
 
 local function OnPressed(button)
@@ -359,6 +396,15 @@ local function AddMod(ours, controller, mod)
         elseif setting.Press then
             local button = MakePressButton(ours, controller, setting.ButtonText, setting.Press)
             table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Description, button))
+        elseif setting.IsKey then
+            Attempt("Adding a key", function()
+                local box, content = MakeKeyBox(ours, controller, mod, setting)
+                local row = MakeRow(ours, controller, setting.Name, setting.Description, content)
+                table.insert(entry.Rows, row)
+                Follow(row:GetClass():GetFullName():match("^%S+%s+(.+)$"), "Construct", OnRowDrawn)
+                KeepName(ours, row, setting.Name, setting.Description)
+                KeyRow.Show(box)
+            end)
         else
             local control = MakeSwitch(menu, controller, setting.Choices)
             local row = MakeRow(ours, controller, setting.Name, setting.Description, control)
@@ -410,7 +456,8 @@ end
 -- Adds our tabs and rows to a Settings page. They start hidden.
 local function AddOurs(menu, controller)
     local tabs = menu.Button_Setting_GamePlay:GetParent()
-    local ours = { Menu = menu, Entries = {}, Controls = {}, Presses = {}, RowAddresses = {}, Games = {}, Showing = false }
+    local ours = { Menu = menu, Entries = {}, Controls = {}, Presses = {}, RowAddresses = {}, KeyNames = {},
+        Games = {}, Showing = false }
     for _, list in ipairs({ tabs, menu.VerticalBox_Others }) do
         for i = 0, list:GetChildrenCount() - 1 do table.insert(ours.Games, { Piece = list:GetChildAt(i) }) end
     end

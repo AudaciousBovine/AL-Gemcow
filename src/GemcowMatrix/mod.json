@@ -16,16 +16,40 @@
             "description": "Mod.Hotkeys.Info"
         },
         {
+            "type": "key",
+            "name": "Mod.HotkeysKey",
+            "setting": "Features.ActionHotkeys.Key",
+            "description": "Mod.HotkeysKey.Info"
+        },
+        {
             "type": "toggle",
             "name": "Mod.Stations",
             "setting": "Features.SwitchStations.Enabled",
             "description": "Mod.Stations.Info"
         },
         {
+            "type": "key",
+            "name": "Mod.LeftKey",
+            "setting": "Features.SwitchStations.LeftKey",
+            "description": "Mod.LeftKey.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.RightKey",
+            "setting": "Features.SwitchStations.RightKey",
+            "description": "Mod.RightKey.Info"
+        },
+        {
             "type": "toggle",
             "name": "Mod.PutDown",
             "setting": "Features.PutToolDown.Enabled",
             "description": "Mod.PutDown.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.PutDownKey",
+            "setting": "Features.PutToolDown.Key",
+            "description": "Mod.PutDownKey.Info"
         },
         {
             "type": "toggle",

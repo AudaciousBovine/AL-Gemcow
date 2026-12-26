@@ -20,12 +20,17 @@ local GameKeys = {}
 local QUICK_NAME = "ShiftQuick" -- what the game calls Quick Action
 local QUICK_DEFAULT = "LEFT_SHIFT" -- the game's default, used until the real setting has been read
 
--- UE4SS's names for the ones that differ.
+-- UE4SS's names for the ones that differ. Gemcow Settings has its own list in KeyRow, since it works without Matrix.
 local NAMES = {
     SpaceBar = "SPACE", BackSpace = "BACKSPACE", Enter = "RETURN", CapsLock = "CAPS_LOCK",
     LeftShift = "LEFT_SHIFT", RightShift = "RIGHT_SHIFT",
     LeftControl = "LEFT_CONTROL", RightControl = "RIGHT_CONTROL",
     LeftAlt = "LEFT_ALT", RightAlt = "RIGHT_ALT",
+    Insert = "INS", Delete = "DEL", PageUp = "PAGE_UP", PageDown = "PAGE_DOWN",
+    Left = "LEFT_ARROW", Right = "RIGHT_ARROW", Up = "UP_ARROW", Down = "DOWN_ARROW",
+    NumPadZero = "NUM_ZERO", NumPadOne = "NUM_ONE", NumPadTwo = "NUM_TWO", NumPadThree = "NUM_THREE",
+    NumPadFour = "NUM_FOUR", NumPadFive = "NUM_FIVE", NumPadSix = "NUM_SIX", NumPadSeven = "NUM_SEVEN",
+    NumPadEight = "NUM_EIGHT", NumPadNine = "NUM_NINE",
     MiddleMouseButton = "MIDDLE_MOUSE_BUTTON",
     ThumbMouseButton = "XBUTTON_ONE", ThumbMouseButton2 = "XBUTTON_TWO",
 }

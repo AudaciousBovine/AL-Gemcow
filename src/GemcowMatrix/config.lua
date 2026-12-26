@@ -69,14 +69,13 @@ return {
         },
 
         -- While you're sitting at a station, moves you to the one on the left or right.
-        -- Changing a key needs a game restart.
         SwitchStations = {
             Enabled = true,
             LeftKey = "A",
             RightKey = "D",
         },
 
-        -- Puts the tool you're holding back, at the Workbench or Reception. Changing the key needs a game restart.
+        -- Puts the tool you're holding back, at the Workbench or Reception.
         PutToolDown = {
             Enabled = true,
             Key = "W",

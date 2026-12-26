@@ -1,0 +1,122 @@
+--[[
+    Key Row
+    A box for picking a key, for settings of the "key" type. It's the one the game uses for its own keys. Click it,
+    then press the new key.
+
+    - KeyRow.Class(menu) is the class to make one from.
+    - KeyRow.Connect(box, key, follow, onPick, onCant) sets one up. Key is what it's set to now, by its name in UE4SS,
+      which is also how it's saved. onPick gets the new one, and gives back whether it was saved. onCant gets the
+      game's name for a key that UE4SS can't use.
+    - KeyRow.Dress(box, controller, owner) gives back what to put in the row: the box with a keycap over it. The keycap
+      is Gemcow Matrix's. Without that mod it's only the box, which shows the key as plain text.
+    - KeyRow.Show(box) shows the key it's set to. Do this once it's on the page.
+]]
+
+local KeyRow = {}
+
+-- What UE4SS calls the ones the game has another name for.
+local NAMES = {
+    SpaceBar = "SPACE", BackSpace = "BACKSPACE", Enter = "RETURN", CapsLock = "CAPS_LOCK",
+    Insert = "INS", Delete = "DEL", PageUp = "PAGE_UP", PageDown = "PAGE_DOWN",
+    Left = "LEFT_ARROW", Right = "RIGHT_ARROW", Up = "UP_ARROW", Down = "DOWN_ARROW",
+    MiddleMouseButton = "MIDDLE_MOUSE_BUTTON",
+    ThumbMouseButton = "XBUTTON_ONE", ThumbMouseButton2 = "XBUTTON_TWO",
+    NumPadZero = "NUM_ZERO", NumPadOne = "NUM_ONE", NumPadTwo = "NUM_TWO", NumPadThree = "NUM_THREE",
+    NumPadFour = "NUM_FOUR", NumPadFive = "NUM_FIVE", NumPadSix = "NUM_SIX", NumPadSeven = "NUM_SEVEN",
+    NumPadEight = "NUM_EIGHT", NumPadNine = "NUM_NINE",
+}
+local GAME_NAMES = {}
+for game, ours in pairs(NAMES) do GAME_NAMES[ours] = game end
+
+local VISIBLE, HIDDEN, CLICK_THROUGH = 0, 1, 3
+local CAP_SCALE = 1.5 -- how much bigger the keycaps are than on the game's small buttons
+local SEE_THROUGH = 2 -- hidden, but keeps its room, so there's still something to click
+
+-- Look in Gemcow Matrix too, after our own files. It's in the folder beside this one.
+local MODS_FOLDER = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][^/\\]+[/\\][^/\\]+[/\\][^/\\]+$")
+package.path = package.path .. ";" .. (MODS_FOLDER or "Mods") .. "/GemcowMatrix/Scripts/?.lua"
+local hasCaps, Cap = pcall(require, "Framework.Cap")
+local Pieces = hasCaps and require("Framework.Pieces")
+if not hasCaps then print("[GemcowSettings] Keys are plain text, since Gemcow Matrix's keycaps weren't found.\n") end
+
+local boxes = {} -- by address
+local isShowing = false -- the box also says a key was picked when this sets it
+
+local function IsReal(object) return object ~= nil and object:IsValid() end
+
+local function GameNameOf(box) return box.InputKeySelector.SelectedKey.Key.KeyName:ToString() end
+
+function KeyRow.Class(menu) return menu.WBP_SettingBar_QuickMove_0_Content:GetClass() end
+
+-- Puts the right key on the keycap.
+local function DrawCap(known)
+    if not known.Holder or known.Drawn == known.Key then return end
+    local cap = Cap.Make(known.Controller, known.Owner, known.Key, CAP_SCALE)
+    if known.Cap then known.Cap:RemoveFromParent() end
+    Pieces.Layer(known.Holder, cap, Pieces.MIDDLE, Pieces.MIDDLE)
+    known.Cap, known.Drawn = cap, known.Key
+end
+
+-- The box's own text only shows while it's waiting for a key, since that's where the game says so.
+local function ShowCap(box)
+    local known = boxes[box:GetAddress()]
+    if not (known and known.Cap) then return end
+    local isWaiting = box.InputKeySelector:GetIsSelectingKey() == true
+    known.Cap:SetVisibility(isWaiting and HIDDEN or CLICK_THROUGH)
+    box.InputKeySelector:SetTextBlockVisibility(isWaiting and VISIBLE or SEE_THROUGH)
+end
+
+function KeyRow.Dress(box, controller, owner)
+    if not hasCaps then return box end
+    local known = boxes[box:GetAddress()]
+    known.Controller, known.Owner = controller, owner
+    known.Holder = Pieces.Plain("Overlay", owner)
+    Pieces.Layer(known.Holder, box, Pieces.FILL, Pieces.FILL)
+    DrawCap(known)
+    return known.Holder
+end
+
+function KeyRow.Show(box)
+    local known = boxes[box:GetAddress()]
+    if not known or isShowing then return end
+    isShowing = true
+    local worked, problem = pcall(function()
+        local name = GAME_NAMES[known.Key] or known.Key
+        box.InputKeySelector:SetSelectedKey({ Key = { KeyName = FName(name) } })
+    end)
+    isShowing = false
+    if not worked then error(problem) end
+    ShowCap(box)
+end
+
+local function OnPicked(box)
+    local known = boxes[box:GetAddress()]
+    if not known or isShowing then return end
+    local gameName = GameNameOf(box)
+    local key = NAMES[gameName] or gameName:upper()
+    if key == known.Key then return end
+    if gameName == "None" then return KeyRow.Show(box) end
+    if not Key[key] then
+        known.OnCant(gameName)
+    elseif known.OnPick(key) then
+        known.Key = key
+        DrawCap(known)
+        return ShowCap(box)
+    end
+    KeyRow.Show(box) -- back to how it was
+end
+
+function KeyRow.Connect(box, key, follow, onPick, onCant)
+    for address, known in pairs(boxes) do
+        if not IsReal(known.Box) then boxes[address] = nil end
+    end
+    boxes[box:GetAddress()] = { Box = box, Key = key:upper(), OnPick = onPick, OnCant = onCant }
+    box.InputKeySelector:SetAllowModifierKeys(false)
+    box.InputKeySelector:SetAllowGamepadKeys(false)
+    local path = box:GetClass():GetFullName():match("^%S+%s+(.+)$")
+    follow(path, "OnKeySelected", OnPicked)
+    follow(path, "OnIsSelectingKeyChanged", ShowCap)
+    follow(path, "Construct", KeyRow.Show) -- the game's own step clears it, since it isn't one of the game's keys
+end
+
+return KeyRow

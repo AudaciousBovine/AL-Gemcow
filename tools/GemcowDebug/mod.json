@@ -40,6 +40,13 @@
             "name": "Menu Logger",
             "setting": "Features.MenuLogger.Enabled",
             "description": "Writes each window that opens or closes, and if it didn't announce it."
+        },
+        {
+            "type": "button",
+            "name": "Keycaps",
+            "button": "Show All Keycaps",
+            "script": "Scripts/KeycapSheet.lua",
+            "description": "Fills the screen with every key Gemcow can draw. Click anywhere to close it."
         }
     ]
 }

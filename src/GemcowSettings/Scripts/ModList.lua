@@ -73,6 +73,24 @@ local function AddChoice(mod, name, description, path, choices)
     })
 end
 
+-- The same, but for a key. The config holds its name in UE4SS as text.
+local function AddKey(mod, name, description, path)
+    local file = MODS_FOLDER .. "/" .. mod.Folder .. "/config.lua"
+    local value, problem = Config.Read(file, path, "string")
+    table.insert(mod.Settings, {
+        Name = name, Description = description, Value = value, IsKey = true, Problem = problem,
+        Save = function(key) return Config.Write(file, path, key) end,
+    })
+end
+
+-- A button that runs one of the mod's own files. It runs inside this mod, and is read again for each press.
+local function AddButton(mod, name, description, words, script)
+    table.insert(mod.Settings, {
+        Name = name, Description = description, ButtonText = words,
+        Press = function() dofile(MODS_FOLDER .. "/" .. mod.Folder .. "/" .. script) end,
+    })
+end
+
 -- A heading. Everything after it goes under it, until the next one.
 local function AddHeader(mod, name)
     table.insert(mod.Settings, { Header = name })
@@ -192,10 +210,19 @@ local function ReadInfo(mod, text)
         if isTable and setting.type == "header" then
             local name = Words(setting.name)
             if name then AddHeader(mod, name) else mod.Skipped = "Header " .. i .. " doesn't have a name." end
+        elseif isTable and setting.type == "button" then
+            local script, name = Text(setting.script), Words(setting.name)
+            if script and name then
+                AddButton(mod, name, Words(setting.description) or "", Words(setting.button) or name, script)
+            else
+                mod.Skipped = "Button " .. i .. " needs a name and a script."
+            end
         elseif not path then
             mod.Skipped = "Setting " .. i .. " doesn't say which setting it is."
         elseif setting.type == "toggle" then
             AddSetting(mod, Words(setting.name) or path, Words(setting.description) or "", path)
+        elseif setting.type == "key" then
+            AddKey(mod, Words(setting.name) or path, Words(setting.description) or "", path)
         elseif setting.type == "choice" then
             local choices = {}
             for _, choice in ipairs(type(setting.choices) == "table" and setting.choices or {}) do

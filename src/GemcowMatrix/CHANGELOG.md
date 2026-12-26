@@ -13,10 +13,10 @@
 #### Switch Stations
 - While sitting at a station, "A" and "D" move you to the one on the left or right without standing up: Jewelry Station, Faceting Table, Workbench, Toolbench, Ore Crusher and Reception.
 - Skips the ones you haven't unlocked yet. When you get up, you're standing behind the station you moved to.
-- Does nothing while you're holding a tool or a menu is open. Both keys can be changed in `config.lua`.
+- Does nothing while you're holding a tool or a menu is open. Both keys can be changed in the mod's settings.
 
 #### Put Tool Down
-- "W" puts the tool you're holding at the Workbench or Reception back where it was, on the table or in the toolbox. The key can be changed in `config.lua`.
+- "W" puts the tool you're holding at the Workbench or Reception back where it was, on the table or in the toolbox. The key can be changed in the mod's settings.
 
 #### Action Hotkeys
 - At the Workbench, "Space" stores the ore and "Shift + Space" stores only the small ones, without clicking the ore first. Works while you're holding a tool.
@@ -25,7 +25,7 @@
 - At an Ore Seller, "Space" inspects an Ore, then puts it back.
 - At a Display Cabinet, "Space" chooses an Exhibit for the slot you're pointing at, or replaces the one that's there, and displays the item you've selected.
 - "Shift + Space" delivers, sells, buys, places a gem in a Stele, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
-- They use what you're pointing at, or else what you've selected. The key can be changed in `config.lua`.
+- They use what you're pointing at, or else what you've selected. The key can be changed in the mod's settings.
 - Buttons show the key that presses them, like Space or Shift + Space, in the menus with a list of items and on the window for an Ore. The Ore window's buttons are wider, so there's room for them, and its longest names are shorter: "Store" and "Store Pieces".
 
 #### Vendors Show Owned

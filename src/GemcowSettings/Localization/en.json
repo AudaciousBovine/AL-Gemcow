@@ -36,6 +36,7 @@
     "Problem.Missing": "There's no on/off setting called {setting} in the config.",
     "Problem.MissingChoice": "There's no text setting called {setting} in the config.",
     "Problem.NotAChoice": "{setting} is set to {value} in the config, which isn't one of its choices.",
+    "Problem.CantUseKey": "Mods can't use {key} as a key. Pick another one.",
     "Problem.NoBackup": "A backup couldn't be made, so nothing was changed.",
     "Problem.NotSaved": "The change couldn't be saved.",
     "Problem.NotSafe": "The config couldn't be changed safely, so it was left alone.",

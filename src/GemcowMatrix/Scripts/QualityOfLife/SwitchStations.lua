@@ -263,16 +263,16 @@ local function Move(context, direction, stationName)
 end
 
 function SwitchStations.Start(context)
-    local settings, names = context.Active() or {}, {}
+    local names = {}
     for i, station in ipairs(STATIONS) do names[i] = station.Name end
-    local function Add(what, key, default, direction)
+    local function Add(what, setting, default, direction)
         Actions.Add({
-            What = what, Key = key, Default = default, In = names, Context = context,
+            What = what, Setting = setting, Default = default, In = names, Context = context,
             Run = function(stationName) Move(context, direction, stationName) end,
         })
     end
-    Add("Going to the station on the left", settings.LeftKey, "A", -1)
-    Add("Going to the station on the right", settings.RightKey, "D", 1)
+    Add("Going to the station on the left", "LeftKey", "A", -1)
+    Add("Going to the station on the right", "RightKey", "D", 1)
 end
 
 return SwitchStations

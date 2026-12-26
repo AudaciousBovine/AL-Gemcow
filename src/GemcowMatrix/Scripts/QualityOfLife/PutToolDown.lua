@@ -164,9 +164,8 @@ function PutToolDown.Start(context)
         ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function() Attempt("Looking at the bench", OnSatDown) end)
     end)
 
-    local settings = context.Active() or {}
     Actions.Add({
-        What = "Putting the tool down", Key = settings.Key, Default = "W", In = { "Workbench", "Reception" },
+        What = "Putting the tool down", Setting = "Key", Default = "W", In = { "Workbench", "Reception" },
         Context = context, Run = function() PutDown(context) end,
     })
 end
