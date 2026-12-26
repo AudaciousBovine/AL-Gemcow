@@ -146,7 +146,7 @@ local SIGNALS = {
     { Class = FACETING_OPTIONS, Function = "Construct", Run = OnZoomEnds },
 }
 
-for _, menu in ipairs(Menus.BY_FUNCTION) do
+local function FollowBoth(menu)
     -- When the same window says both, the old one can close after the new one opens. So remember which is open.
     local isSameWindow = menu.Opens.Class == menu.Closes.Class
     local current
@@ -160,6 +160,15 @@ for _, menu in ipairs(Menus.BY_FUNCTION) do
     end
     SIGNALS[#SIGNALS + 1] = { Class = menu.Opens.Class, Function = menu.Opens.Function, Run = OnOpens }
     SIGNALS[#SIGNALS + 1] = { Class = menu.Closes.Class, Function = menu.Closes.Function, Run = OnCloses }
+end
+
+for _, menu in ipairs(Menus.BY_FUNCTION) do
+    if menu.Closes then
+        FollowBoth(menu)
+    else
+        local function OnOpens(window) LookUntilGone(window, menu) end
+        SIGNALS[#SIGNALS + 1] = { Class = menu.Opens.Class, Function = menu.Opens.Function, Run = OnOpens }
+    end
 end
 
 -- Starting up ---------------------------------------------------------------------

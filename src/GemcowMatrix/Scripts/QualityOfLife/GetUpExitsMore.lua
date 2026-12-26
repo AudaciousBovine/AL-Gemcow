@@ -1,8 +1,9 @@
 --[[
     Get Up Exits More
     Get Up closes whatever's open on top, by running the game's own Escape action, unless the Get Up list says not to.
-    In a conversation it leaves, if you're allowed to. While faceting it goes back a step. One press only ever does
-    one thing, so if the game already did something with it, this does nothing.
+    When the game asks if you're sure, it presses Cancel. In a conversation it leaves, if you're allowed to. While
+    faceting it goes back a step. One press only ever does one thing, so if the game already did something with it,
+    this does nothing.
 
     At a bench, the game stands you up even while the radio, calendar or waiting time is open. It already avoids that
     for the Toolbox, so this keeps you seated the same way until they're closed.
@@ -20,6 +21,7 @@ local Actions = require("Framework.Actions")
 local Faceting = require(FOLDER .. "Faceting")
 local GetUpKey = require(FOLDER .. "GetUpKey")
 local InConversation = require(FOLDER .. "InConversation")
+local Question = require("QualityOfLife.SpaceInMenus.Question")
 local State = require("Framework.State.State")
 local StaySeated = require(FOLDER .. "StaySeated")
 
@@ -31,7 +33,7 @@ local ESC_LIBRARY = "/Script/GCMC.Default__EscInteractionLibrary"
 local FACETING = { ["Ore Box"] = true, ["Faceting Table"] = true, ["Faceting Options"] = true }
 local HANDLED = { "Ore Box", "Faceting Table", "Faceting Options", "Dialogue", "Any Menu" }
 
-local FORGOTTEN = { "Calendar", "Wait", "Radio" } -- the ones the game stands you up from
+local FORGOTTEN = { "Calendar", "Wait", "Radio", Question.NAME } -- the ones the game stands you up from
 
 -- A closed screen takes a moment to fade away, and a key that's still held shouldn't stand you up while it does.
 local FRAMES_TO_FADE = 30
@@ -98,6 +100,8 @@ function GetUpExitsMore.Start(context)
             return
         elseif top == "Dialogue" then
             didSomething = InConversation.Leave()
+        elseif top == Question.NAME then
+            didSomething = Question.Cancel()
         else
             didSomething = Close(top)
         end
@@ -106,7 +110,8 @@ function GetUpExitsMore.Start(context)
 
     local action = {
         What = "Get Up", Default = GetUpKey.DEFAULT, In = HANDLED, Context = context, GameUsesIt = true, Run = GetUp,
-        Line = InConversation.Line, -- so Leave shows the key
+        Line = InConversation.Line, -- so Leave shows the key, and Cancel
+        Button = function() return State.Top() == Question.NAME and Question.CancelButton() or nil end,
     }
     local function Try() Actions.Try(action) end
 

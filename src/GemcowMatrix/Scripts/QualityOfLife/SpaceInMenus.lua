@@ -4,7 +4,7 @@
     two, which can be the same one: Continue for conversations, and Action for the rest. StoreOre uses Action too.
     - By itself: starts work on an ore in the ore box, takes out, repairs and crafts tools, opens the list of what
       you can deliver at the hatch, opens a book in Items, confirms a wait, and presses Continue in dialogue. It
-      never picks an answer.
+      never picks an answer. When the game asks if you're sure, it presses Confirm.
       At a display cabinet, it chooses or replaces what's in a slot, and displays an item from the list.
       At an ore seller, it inspects an ore, then puts it back.
       Hold it to unlock an ability, a shop upgrade, a tool upgrade or a display cabinet.
@@ -32,6 +32,7 @@ local HoldToUnlock = require(FOLDER .. "HoldToUnlock")
 local ItemMenus = require(FOLDER .. "ItemMenus")
 local OreBox = require(FOLDER .. "OreBox")
 local OreSeller = require(FOLDER .. "OreSeller")
+local Question = require(FOLDER .. "Question")
 local ReadBook = require(FOLDER .. "ReadBook")
 local Wait = require(FOLDER .. "Wait")
 
@@ -39,7 +40,8 @@ local SpaceInMenus = {}
 
 local WHAT = {
     ["Display Cabinet"] = "Using the cabinet", ["Delivery Hatch"] = "Opening what you can deliver",
-    Dialogue = "Pressing Continue", Items = "Opening the book", Wait = "Confirming the wait",
+    Dialogue = "Pressing Continue", Items = "Opening the book",
+    [Question.NAME] = "Confirming", Wait = "Confirming the wait",
 }
 
 -- What each key is called in the settings.
@@ -89,7 +91,7 @@ function SpaceInMenus.Start(context)
         HoldToUnlock.ShowKeys(context, menu, kind, function() return Actions.KeysOf(action) end)
     end
     for menu, file in pairs({ ["Display Cabinet"] = Cabinet, ["Delivery Hatch"] = DeliveryHatch, Dialogue = Continue,
-        Items = ReadBook, Wait = ConfirmWait }) do
+        Items = ReadBook, [Question.NAME] = Question, Wait = ConfirmWait }) do
         Add(menu == "Dialogue" and CONTINUE or ACTION, false, menu, WHAT[menu], function()
             file.Use(context)
         end, file.Button, file.Line)

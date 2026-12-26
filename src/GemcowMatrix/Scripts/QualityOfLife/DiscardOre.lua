@@ -19,15 +19,7 @@ local DiscardOre = {}
 local IsReal = Pieces.IsReal
 local BUTTON = "Button_Discard"
 local IN_ORE_BOX = { What = "Discarding the ore", Button = BUTTON, AsksFirst = true }
-local QUESTION_CLASS = "WBP_ConfirmWindow_C"
 local USING_TOOL = 4 -- the game's number for what your hands are doing
-
-local function IsAsking()
-    for _, window in ipairs(FindAllOf(QUESTION_CLASS) or {}) do
-        if IsReal(window) and Pieces.IsShowing(window) then return true end
-    end
-    return false
-end
 
 -- The bench you're at, if the ore on it is yours. At Reception it's used to look at a seller's.
 local function Bench()
@@ -61,7 +53,7 @@ function DiscardOre.Start(context)
             What = "Discarding the ore", Setting = "Key", Default = "X", Quick = true, In = place, Context = context,
             Button = button,
             Run = function()
-                if not Wait.IsWaiting() and not IsAsking() then discard() end
+                if not Wait.IsWaiting() then discard() end
             end,
         })
     end

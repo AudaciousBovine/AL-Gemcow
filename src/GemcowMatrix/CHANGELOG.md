@@ -32,6 +32,7 @@
 - Hold "Space" to unlock a Display Cabinet, or the Ability, Shop Upgrade or Tool Upgrade you're pointing at.
 - At an Ore Seller, "Space" inspects an Ore, then puts it back.
 - At a Display Cabinet, "Space" chooses an Exhibit for the slot you've selected or are pointing at, or replaces the one that's there, and displays the item you've selected.
+- When the game asks if you're sure, such as before discarding an Ore, "Space" presses Confirm and "Get Up" presses Cancel.
 - "Shift + Space" delivers, sells, buys, places a gem in a Stele, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
 - They use what you've selected, or else what you're pointing at. Ore Sellers go by what you're pointing at first.
 - There are two keys, and they're both "Space" until you change them: Continue for conversations, and Action for the rest.

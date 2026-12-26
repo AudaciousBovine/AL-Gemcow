@@ -4,7 +4,8 @@
     menu the same way. There are three kinds:
 
     BY_MOUSE: the game's own signal. A menu asks for the mouse by name when it opens, and gives it back when it closes.
-    BY_FUNCTION: the game runs one function when it opens and one when it closes.
+    BY_FUNCTION: the game runs one function when it opens and one when it closes. One without Closes only says when it
+    opens, so it's looked at until it's gone.
     SILENT: it says nothing, so it's noticed being made, then looked at until it's gone.
 
     TurnsOn is the states it turns on while it's open. One without a Name isn't a menu and only does that.
@@ -19,6 +20,7 @@ local Menus = {}
 local MENU = { "Menu" }
 local OPTIONS = "/Game/AGCMC/OreAndGem/FacetTable/WBP_Facet_SelectMethod.WBP_Facet_SelectMethod_C"
 local QUESTS = "/Game/AGCMC/Quest/BP_QuestSubsystem.BP_QuestSubsystem_C"
+local QUESTION = "/Game/AGCMC/UIMisc/WBPs/WBP_ConfirmWindow.WBP_ConfirmWindow_C"
 local QUEST_PANEL = "/Game/AGCMC/Narrative/Request/WBP_QuestPanel.WBP_QuestPanel_C"
 
 -- Many menus are one window, and it has a number for which one it's showing.
@@ -69,6 +71,7 @@ Menus.BY_FUNCTION = {
         Opens = { Class = QUESTS, Function = "OpenProductionReference" },
         Closes = { Class = QUEST_PANEL, Function = "CustomDestroy" },
     },
+    { Name = "Question", TurnsOn = MENU, Opens = { Class = QUESTION, Function = "Construct" } }, -- are you sure?
 }
 
 Menus.SILENT = {
