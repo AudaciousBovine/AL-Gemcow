@@ -2,9 +2,9 @@
     Keycap
     Puts keys on the game's buttons and beside its words. Cap draws them.
 
-    - Keycap.Put(button, keys, name, icon) shows the keys to press, by their names in UE4SS. Name is for a
+    - Keycap.Put(button, keys, name, icon, scale) shows the keys to press, by their names in UE4SS. Name is for a
       button whose own words are too long, and icon is one from Icons for a button that doesn't have any. Leave them out
-      to keep the button's own. Gives back what Keycap.Take needs.
+      to keep the button's own. Scale is for a big button, which needs bigger keys. Gives back what Keycap.Take needs.
     - Keycap.PutBefore(owner, words, keys) puts them right before some words that aren't on a button. Owner is the piece
       they're in, and words is a list of its texts, for one that swaps between them.
     - Keycap.PutAfter(owner, picture, keys) puts them right after a picture that's in a box of its own.
@@ -87,8 +87,17 @@ function Keycap.Line(owner, keys, scale)
     return line, width
 end
 
-function Keycap.Put(button, keys, name, icon)
-    local line, width = Keycap.Line(button, keys, 1)
+-- The space on both sides of the words. In the middle of the button if they fit there, or else in the middle of what's
+-- left beside the keys. The game moves something centred by the whole difference between its sides, not half of it, so
+-- the difference is half as big here. Together they still leave just the room there is, so long words shrink to fit.
+local function SidesOf(button, side)
+    if FitsInMiddle(button, side) then return side, side end
+    local both, difference = side + WORDS_PADDING.Right, (side - WORDS_PADDING.Right) / 2
+    return (both + difference) / 2, (both - difference) / 2
+end
+
+function Keycap.Put(button, keys, name, icon, scale)
+    local line, width = Keycap.Line(button, keys, scale or 1)
     line:SetRenderOpacity(button.Button:GetIsEnabled() and 1 or CANT_PRESS)
     Pieces.Layer(button.Overlay_1, line, Pieces.LEFT, Pieces.MIDDLE, { Left = BUTTON_EDGE })
 
@@ -97,9 +106,8 @@ function Keycap.Put(button, keys, name, icon)
     local iconPlace = icon and Keycap.AddIcon(button, icon)
     local words = WordsSlot(button)
     if words then
-        local side = BUTTON_EDGE + width + WORDS_EDGE
-        words:SetPadding({ Left = side, Top = WORDS_PADDING.Top,
-            Right = FitsInMiddle(button, side) and side or WORDS_PADDING.Right, Bottom = WORDS_PADDING.Bottom })
+        local left, right = SidesOf(button, BUTTON_EDGE + width + WORDS_EDGE)
+        words:SetPadding({ Left = left, Top = WORDS_PADDING.Top, Right = right, Bottom = WORDS_PADDING.Bottom })
     end
     return { Line = line, Words = words, Button = button, OwnWords = ownWords, IconPlace = iconPlace }
 end

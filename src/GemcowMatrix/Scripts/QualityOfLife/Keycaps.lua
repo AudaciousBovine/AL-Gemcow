@@ -3,7 +3,8 @@
     Shows which key presses a button, on the button itself.
 
     Each key's action says which button it would press right now, and maybe a shorter name or an icon for it, so
-    this doesn't know about any menu by name. For a line in a conversation, it gives the line and its words instead.
+    this doesn't know about any menu by name. For a line in a conversation, it gives the line and its words instead. A
+    big button comes with how many times bigger its keys should be.
     It looks again when something opens or closes, when the game changes the buttons in one of the windows below, and
     when Keycaps.Look() is called. That's right away where it can be, so you don't see a key show up after its button.
     The buttons on an ore's card are made wider too, so the keys fit beside the words.
@@ -27,16 +28,20 @@ local CHANGES = { -- what the game runs when it changes the buttons in each wind
     { "/Game/AGCMC/Narrative/WBP_DlgOption.WBP_DlgOption_C", "Initialize", IsEarly = true },
     { "/Game/AGCMC/Narrative/Request/WBP_QuestDetail.WBP_QuestDetail_C", "Update" },
 }
+-- One that fades out too, but doesn't say so by itself.
+local FACETING_CLASS = "/Game/AGCMC/OreAndGem/FacetTable/WBP_Facet_SelectMethod.WBP_Facet_SelectMethod_C"
 local ORE_CARD_CLASS = "/Game/AGCMC/OreAndGem/WBP_InfoClickOre.WBP_InfoClickOre_C"
 
 local shown = {} -- by the button's address: the button, its key, if it could be pressed, and what was put on it
+
+local closing -- the address of the faceting screen that just started to close
 
 function Keycaps.Look() end -- until it has started
 
 -- Whether the window it's in is fading out. The game makes a new one next time, so there's nothing to put back.
 local function IsClosing(piece)
     while IsReal(piece) do
-        if piece.InDestroy == true then return true end
+        if piece.InDestroy == true or piece:GetAddress() == closing then return true end
         piece = piece:GetOuter()
     end
     return false
@@ -54,11 +59,13 @@ function Keycaps.Start(context)
             local line, words
             if action.Line then line, words = action.Line() end
             if line then wanted[line:GetAddress()] = { Button = line, Words = words, Keys = Actions.KeysOf(action) } end
-            local button = action.Button and action.Button()
+            local button, scale
+            if action.Button then button, scale = action.Button() end
             if button and IsReal(button) and button:IsVisible() then
                 wanted[button:GetAddress()] = {
                     Button = button, Keys = Actions.KeysOf(action), CanPress = button.Button:GetIsEnabled(),
                     Name = action.ButtonName and action.ButtonName(), Icon = action.ButtonIcon,
+                    Scale = scale,
                 }
             end
         end
@@ -76,10 +83,11 @@ function Keycaps.Start(context)
                 if IsReal(old.Button) and not IsClosing(old.Button) then Keycap.Take(old.Put) end
             end
         end
+        closing = nil
         for address, new in pairs(wanted) do
             if not shown[address] then
                 new.Put = new.Words and Keycap.PutBefore(new.Button, new.Words, new.Keys)
-                    or Keycap.Put(new.Button, new.Keys, new.Name, new.Icon)
+                    or Keycap.Put(new.Button, new.Keys, new.Name, new.Icon, new.Scale)
                 shown[address] = new
             end
         end
@@ -127,6 +135,8 @@ function Keycaps.Start(context)
                 for i = 2, #change do Follow(change[1], change[i], change.IsEarly and LookSoon or Look, Attempt) end
             end)
         end
+        Pieces.Class(FACETING_CLASS)
+        Follow(FACETING_CLASS, "CustomDestroy", function(screen) closing = screen:GetAddress() end, Attempt)
         Pieces.Class(ORE_CARD_CLASS)
         -- The small ores' button comes later than the others, once the card has worked out which ones are small.
         for _, name in ipairs({ "EnableInteraction", "OnSmallDepositInfoReady" }) do

@@ -5,11 +5,12 @@
     - By itself: starts work on an ore in the ore box, takes out, repairs and crafts tools, opens the list of what
       you can deliver at the hatch, opens a book in Items, confirms a wait, and presses Continue in dialogue. It
       never picks an answer. When the game asks if you're sure, it presses Confirm.
+      While faceting, it opens the list of cuts, and picks the one you've selected.
       At a display cabinet, it chooses or replaces what's in a slot, and displays an item from the list.
       At an ore seller, it inspects an ore, then puts it back.
       Hold it to unlock an ability, a shop upgrade, a tool upgrade or a display cabinet.
-    - With Quick Action held: delivers, sells, buys, places a gem in a stele, and enjoys an indulgence at the tea
-      table. These need Quick Action so you can't use something up by accident.
+    - With Quick Action held: delivers, sells, buys, starts faceting, places a gem in a stele, and enjoys an
+      indulgence at the tea table. These need Quick Action so you can't use something up by accident.
     In a list, the game always has something selected, so pointing doesn't count there. An ore seller is the other way
     around and goes by what you're pointing at first, like the game's own Quick Action and click.
     Crafting, buying and selling do just one. Click the button instead to choose how many.
@@ -28,6 +29,7 @@ local ConfirmWait = require(FOLDER .. "ConfirmWait")
 local Continue = require(FOLDER .. "Continue")
 local DeliveryHatch = require(FOLDER .. "DeliveryHatch")
 local ExtraKeyRows = require("Framework.ExtraKeyRows")
+local FacetingOptions = require(FOLDER .. "FacetingOptions")
 local HoldToUnlock = require(FOLDER .. "HoldToUnlock")
 local ItemMenus = require(FOLDER .. "ItemMenus")
 local OreBox = require(FOLDER .. "OreBox")
@@ -75,6 +77,9 @@ function SpaceInMenus.Start(context)
         Add(ACTION, isCareful, "Reception", "Using the seller's ore", function()
             OreSeller.Use(context, isCareful)
         end, function() return OreSeller.Button(isCareful) end)
+        Add(ACTION, isCareful, FacetingOptions.NAME, "Using the faceting screen", function()
+            FacetingOptions.Use(context, isCareful)
+        end, function() return FacetingOptions.Button(isCareful) end)
     end
     for menu, action in pairs(ItemMenus.Menus) do
         Add(ACTION, action.Careful or false, menu, action.What, function()
@@ -97,6 +102,7 @@ function SpaceInMenus.Start(context)
         end, file.Button, file.Line)
     end
     Cabinet.Start(context)
+    FacetingOptions.Start(context)
 end
 
 return SpaceInMenus

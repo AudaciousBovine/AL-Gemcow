@@ -19,6 +19,7 @@
 local FOLDER = "QualityOfLife.GetUpExitsMore."
 local Actions = require("Framework.Actions")
 local Faceting = require(FOLDER .. "Faceting")
+local FacetingOptions = require("QualityOfLife.SpaceInMenus.FacetingOptions")
 local GetUpKey = require(FOLDER .. "GetUpKey")
 local InConversation = require(FOLDER .. "InConversation")
 local Question = require("QualityOfLife.SpaceInMenus.Question")
@@ -91,9 +92,21 @@ function GetUpExitsMore.Start(context)
         return true
     end
 
+    -- The button on the screen that does the same, so it can show the key.
+    local function SameButton()
+        local top = State.Top()
+        if top == Question.NAME then return Question.CancelButton() end
+        if top == FacetingOptions.NAME and IsAllowed(top) then return FacetingOptions.StoneButton() end
+        return nil
+    end
+
     local function GetUp(top)
         if os.clock() - lastClose < SAME_PRESS_SECONDS then return end
         local didSomething
+        if top == FacetingOptions.NAME then
+            local button = FacetingOptions.StoneButton()
+            if button and not button.Button:GetIsEnabled() then return end
+        end
         if FACETING[top] then
             didSomething = Faceting.GoBack()
         elseif not IsAllowed(top) then
@@ -110,8 +123,8 @@ function GetUpExitsMore.Start(context)
 
     local action = {
         What = "Get Up", Default = GetUpKey.DEFAULT, In = HANDLED, Context = context, GameUsesIt = true, Run = GetUp,
-        Line = InConversation.Line, -- so Leave shows the key, and Cancel
-        Button = function() return State.Top() == Question.NAME and Question.CancelButton() or nil end,
+        Line = InConversation.Line, -- so Leave shows the key
+        Button = SameButton,
     }
     local function Try() Actions.Try(action) end
 

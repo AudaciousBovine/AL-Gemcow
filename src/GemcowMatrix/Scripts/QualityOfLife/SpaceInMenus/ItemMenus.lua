@@ -27,6 +27,7 @@ ItemMenus.Menus = {
     Toolbox = { What = "Taking out the tool" },
     Repair = { What = "Repairing the tool" },
     ["Choose Exhibit"] = { What = "Displaying the item" },
+    ["Choose Facet Cut"] = { What = "Picking the cut" },
     ["Craft Item"] = {
         What = "Crafting the item", UseFirst = true, JustOne = true, AmountWindow = CraftAmount,
     },
