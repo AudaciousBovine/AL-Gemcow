@@ -91,6 +91,13 @@ return {
             Key = "W",
         },
 
+        -- A key that opens your menu on the page you had open last, and closes it again. While this is on, Tab isn't a
+        -- second key for Items anymore.
+        CharacterMenu = {
+            Enabled = true,
+            Key = "TAB",
+        },
+
         -- A key to crouch, and to stand up again. It works while you're walking around.
         Crouch = {
             Enabled = true,

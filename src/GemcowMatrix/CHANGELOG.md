@@ -18,6 +18,10 @@
 #### Put Tool Down
 - "W" puts the tool you're holding at the Workbench or Reception back where it was, on the table or in the toolbox. The key can be changed in the mod's settings.
 
+#### Character Menu
+- "Tab" opens your menu on the page you had open last, instead of always opening Items. Press it again to close it.
+- The key can be changed in the mod's settings, so Tab can be used for something else. "I" still opens Items.
+
 #### Crouch
 - "Left Ctrl" crouches, and stands you up again. The game could already do it, but didn't have a key for it.
 - You stand up when you sit at a station. The key can be changed in the mod's settings.
@@ -36,7 +40,9 @@
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).
 
 #### Sort Keybinds
-- The game's Keybinds settings are sorted by where you use each key: Gameplay, Menu, Station, Tool Mode, Storage and Jewellery Editing. Your keys stay the same.
+- The game's Keybinds settings are sorted by where you use each key: General, Character, Gameplay, Station, Tool Mode and Jewellery Editing. Your keys stay the same.
+- Character Menu and Close / Pause are on the page too. Close / Pause is Escape, and can't be changed.
+- Every key is shown as a keycap, and the reset buttons are icons.
 
 #### Keybinds in Main Menu
 - The Keybinds settings are in the main menu too, so you don't have to load a save to change a key.

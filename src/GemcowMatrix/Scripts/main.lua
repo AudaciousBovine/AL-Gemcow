@@ -12,6 +12,7 @@
 
 local TAG = "[GemcowMatrix] "
 local FEATURES = {
+    "QualityOfLife.CharacterMenu", -- first, so Tab is free before the game reads its keys
     "QualityOfLife.GetUpExitsMore",
     "QualityOfLife.VendorsShowOwned",
     "QualityOfLife.SortKeybinds",

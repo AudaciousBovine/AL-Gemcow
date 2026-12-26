@@ -54,6 +54,7 @@ local FACES = {
     PAGE_UP = { Icon = "Direction_Up" },
     PAGE_DOWN = { Icon = "Direction_Down" },
     CAPS_LOCK = { Tag = "Keys.Caps", Icon = "PadLock" },
+    ESCAPE = { Tag = "Keys.Escape" },
     ADD = { Words = "+" }, SUBTRACT = { Words = "-" }, MULTIPLY = { Words = "*" }, DIVIDE = { Words = "/" },
     DECIMAL = { Words = "." },
 }

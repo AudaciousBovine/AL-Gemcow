@@ -53,6 +53,18 @@
         },
         {
             "type": "toggle",
+            "name": "Mod.CharacterMenu",
+            "setting": "Features.CharacterMenu.Enabled",
+            "description": "Mod.CharacterMenu.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.CharacterMenuKey",
+            "setting": "Features.CharacterMenu.Key",
+            "description": "Mod.CharacterMenuKey.Info"
+        },
+        {
+            "type": "toggle",
             "name": "Mod.Crouch",
             "setting": "Features.Crouch.Enabled",
             "description": "Mod.Crouch.Info"

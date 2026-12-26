@@ -2,11 +2,17 @@
     Sort Keybinds
     Puts the keys on the game's Keybinds page under clearer headings, by where you use them.
 
-    It only moves the game's own rows, so changing and resetting a key works like it always does. The page is made again
-    each time the menu opens, so it's sorted the first time you look at it. The game's headings are hidden.
+    It moves the game's own rows, so changing and resetting a key works like it always does. ExtraKeyRows makes the ones
+    for our own keys. The page is made again each time the menu opens, so it's sorted the first time you look at it. The
+    game's headings are hidden.
+    Every key is shown as a keycap, like in the rest of the mod, and the reset buttons are icons, so they don't push the
+    keys over.
 ]]
 
+local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local Follow = require("Framework.Follow")
+local Icons = require("Framework.Icons")
+local Keycap = require("Framework.Keycap")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
 local Text = require("Framework.Localization").Text
@@ -18,24 +24,64 @@ local MENU_CLASS = "/Game/AGCMC/MenuAndSetting/WBP_PauseMenu.WBP_PauseMenu_C" --
 local HEADING_CLASS = "/Game/AGCMC/MenuAndSetting/WBP_SettingSubTitle.WBP_SettingSubTitle_C"
 local PAGE_OPENS = "Button_Setting_Keybinds" -- part of the name of what runs when you pick the page
 
--- Each heading's tag, then its keys in order, by the game's own names for them.
+-- Each heading's tag, then its keys in order, by the game's own names for them. The game starts some names with where
+-- they're used, such as "Jewellery Editing: ". NoPrefix takes that off, since the heading already says it.
 local GROUPS = {
+    -- These work almost anywhere.
+    { "Keybinds.General", "ClosePause", "PocketWatch", "CloseTutorial", "CharacterMenu" },
+    -- The pages of your own menu.
+    { "Keybinds.Character", "InventoryWindow", "AbilityWindow", "AdornmentWindow", "ReputationWindow", "CodexWindow" },
+    -- While walking around.
     { "Keybinds.Gameplay", "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Sprint", "TryInteract",
-        "PocketWatch", "CloseTutorial" },
-    { "Keybinds.Menu", "InventoryWindow", "AbilityWindow", "AdornmentWindow", "ReputationWindow", "CodexWindow",
         "QuickMove" },
-    { "Keybinds.Station", "LeaveWorkPawn", "MonocleShow", "MonocleSwitch" },
+    { "Keybinds.Station", "LeaveWorkPawn", "RotateOre", "InspectOre", "ShowMineralTypes", "ShiftQuick",
+        "MonocleShow", "MonocleSwitch" },
+    -- With a tool in your hand.
     { "Keybinds.ToolMode", "ToolAdjust1", "ToolAdjust2", "ToolFunction", "CycleConsumable" },
-    { "Keybinds.Storage", "RotateOre", "InspectOre", "ShowMineralTypes", "ShiftQuick" },
-    { "Keybinds.Jewellery", "CompControlMove", "CompControlRotate", "CompControlScale" },
+    { "Keybinds.Jewellery", "CompControlMove", "CompControlRotate", "CompControlScale", NoPrefix = true },
 }
+local RESET_SIZE, RESET_GAP = 37.5, 10 -- as wide as the game makes it tall, and the game's space beside it
+-- It goes over the empty space before the key instead of taking up its own, which would push the key over.
+local RESET_EDGES = { Left = -RESET_SIZE - RESET_GAP, Top = -20, Right = RESET_GAP, Bottom = -20 }
 local OTHER = "Keybinds.Other" -- for any that an update adds
+
+local boxes = {} -- the game's key boxes on the page that's open, by address
+local shortened = {} -- the rows whose names lose their first part, by address
+
+local function PathOf(piece) return piece:GetClass():GetFullName():match("^%S+%s+(.+)$") end
+
+-- The game writes the name again each time the row is drawn, so this runs after that too. A long one pushes the key
+-- over.
+local function ShortenName(row)
+    if not shortened[row:GetAddress()] then return end
+    local name = row.Text_Name.Text:ToString()
+    local short = name:match("^.-:%s*(.+)$") or name:match("^.-：%s*(.+)$") -- Chinese and Japanese have a wider one
+    if not short then return end
+    row.Text, row.Text_Name.Text = FText(short), FText(short)
+    row.Text_Name:Refresh()
+end
 
 -- The game's name for the key on a row. Nil for a heading.
 local function KeyOf(row)
     if row:GetClass():GetFName():ToString() ~= "WBP_SettingBar_C" then return nil end
     local box = row.NamedSlot:GetContent()
-    return IsReal(box) and box.InputName:ToString() or "?"
+    if not IsReal(box) then return "?" end
+    boxes[box:GetAddress()] = { Box = box, Row = row }
+    return box.InputName:ToString()
+end
+
+-- Its word becomes the tooltip.
+local function UseResetIcon(row)
+    local button = row.Button_Reset
+    local word = button.Text:ToString()
+    if word ~= "" then button.TooltipTextGCMC = FText(word) end
+    button.Text, button.EnableIcon = FText(""), true
+    Pieces.ChangeText(button.WBP_GCMCText_1, "")
+    Pieces.ChangePicture(button, Icons.Path("Reset"))
+    button.VerticalBox_Icon:SetVisibility(Pieces.CLICK_THROUGH)
+    local box = button:GetParent()
+    box:SetWidthOverride(RESET_SIZE)
+    box.Slot:SetPadding(RESET_EDGES)
 end
 
 local function AddHeading(list, controller, tag)
@@ -44,9 +90,10 @@ local function AddHeading(list, controller, tag)
     list:AddChild(heading)
 end
 
-local function Sort(menu)
+local function Sort(menu, attempt)
     local list, controller = menu.VerticalBox_KeyBinds, menu:GetOwningPlayer()
     local headings, rows, byKey = {}, {}, {}
+    boxes, shortened = {}, {}
     for i = 0, list:GetChildrenCount() - 1 do
         local piece = list:GetChildAt(i)
         local key = KeyOf(piece)
@@ -58,6 +105,13 @@ local function Sort(menu)
         end
     end
     for _, heading in ipairs(headings) do heading:SetVisibility(Pieces.HIDDEN) end
+    for _, row in ipairs(rows) do
+        attempt("Changing a reset button", function() UseResetIcon(row) end)
+    end
+    for name, row in pairs(ExtraKeyRows.Make(menu, attempt)) do
+        rows[#rows + 1] = row
+        byKey[name] = row
+    end
 
     -- Adding a row again moves it to the end.
     local moved = {}
@@ -69,6 +123,7 @@ local function Sort(menu)
         AddHeading(list, controller, group[1])
         for i = 2, #group do
             local row = byKey[group[i]]
+            if row and group.NoPrefix then shortened[row:GetAddress()] = row end
             if row then Move(row) end
         end
     end
@@ -80,15 +135,45 @@ local function Sort(menu)
             Move(row)
         end
     end
+    attempt("Showing our keys", ExtraKeyRows.Show)
+    for _, row in pairs(shortened) do
+        attempt("Shortening a name", function() ShortenName(row) end)
+        Follow(PathOf(row), "Construct", ShortenName, attempt)
+    end
+end
+
+-- Everything that can change which key a box shows, or how.
+local BOX_CHANGES = { "OnKeySelected", "OnIsSelectingKeyChanged", "Construct", "Reset" }
+
+local function OnBoxChanged(box)
+    local known = boxes[box:GetAddress()]
+    if not known then return end
+    Keycap.ShowInBox(box)
+    ShortenName(known.Row)
+end
+
+local function AddKeycaps(attempt)
+    for _, known in pairs(boxes) do
+        attempt("Drawing a keycap", function() Keycap.ShowInBox(known.Box) end)
+    end
+    local _, any = next(boxes)
+    if not any then return end
+    for _, name in ipairs(BOX_CHANGES) do Follow(PathOf(any.Box), name, OnBoxChanged, attempt) end
 end
 
 function SortKeybinds.Start(context)
+    ExtraKeyRows.Add({
+        Name = "ClosePause", Words = "Keybinds.ClosePause", Info = "Keybinds.ClosePause.Info", Key = "ESCAPE",
+    })
+
     local function OnPageOpens(menu)
         if not context.Active() then return end
         -- The game's first heading stays at the top, so once it's hidden, this page is done.
         if menu.VerticalBox_KeyBinds:GetChildAt(0):GetVisibility() == Pieces.HIDDEN then return end
-        Sort(menu)
-        context.Log("Sorted the Keybinds page.")
+        local start = os.clock()
+        Sort(menu, context.Attempt)
+        AddKeycaps(context.Attempt)
+        context.Log(("Sorted the Keybinds page in %.0f ms."):format((os.clock() - start) * 1000))
     end
 
     local followed -- the address of the menu's class, which can change when a save loads
