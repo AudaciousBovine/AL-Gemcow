@@ -33,6 +33,15 @@ local shown = {} -- by the button's address: the button, its key, if it could be
 
 function Keycaps.Look() end -- until it has started
 
+-- Whether the window it's in is fading out. The game makes a new one next time, so there's nothing to put back.
+local function IsClosing(piece)
+    while IsReal(piece) do
+        if piece.InDestroy == true then return true end
+        piece = piece:GetOuter()
+    end
+    return false
+end
+
 function Keycaps.Start(context)
     local Attempt = context.Attempt
 
@@ -64,7 +73,7 @@ function Keycaps.Start(context)
                 and new.CanPress == old.CanPress and IsReal(old.Put.Line)
             if not isSame then
                 shown[address] = nil
-                if IsReal(old.Button) then Keycap.Take(old.Put) end
+                if IsReal(old.Button) and not IsClosing(old.Button) then Keycap.Take(old.Put) end
             end
         end
         for address, new in pairs(wanted) do
