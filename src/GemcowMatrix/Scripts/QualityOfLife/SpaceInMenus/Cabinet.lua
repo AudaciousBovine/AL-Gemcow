@@ -6,7 +6,9 @@
 ]]
 
 local Actions = require("Framework.Actions")
+local Follow = require("Framework.Follow")
 local Hold = require("Framework.Hold")
+local Keycaps = require("QualityOfLife.Keycaps")
 local Pieces = require("Framework.Pieces")
 local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
 local State = require("Framework.State.State")
@@ -40,6 +42,14 @@ local function LineFor(window)
     return line, material
 end
 
+-- For the key on its buttons. The window with a slot's buttons changes as you pick another slot.
+local function FollowSlots(context, cabinet)
+    local path = cabinet.InfoWidgetClass:GetFullName():match("^%S+%s+(.+)$")
+    for _, name in ipairs({ "Construct", "RefreshExhibitDetails" }) do
+        Follow(path, name, Keycaps.Look, context.Attempt)
+    end
+end
+
 -- A new line takes a moment to show up, so it's made when you sit down at a locked cabinet, not on your first press.
 -- The cabinet's window opens a little after that, so this tries for a while.
 local function Prepare(framesLeft)
@@ -51,6 +61,7 @@ local function Prepare(framesLeft)
             local window = seat.CabinetRuntime.UnlockWidget
             if not (IsReal(window) and IsReal(window.HoldProgressImage)) then return false end
             LineFor(window)
+            Keycaps.Look()
             return true
         end)
         if worked and not isDone and framesLeft > 0 then Prepare(framesLeft - FRAMES_BETWEEN_TRIES) end
@@ -93,11 +104,17 @@ local function HoldToUnlock(context, owner)
 end
 
 -- An empty slot shows Choose Exhibit. A full one shows Replace Exhibit instead, along with others this never presses.
--- Gives back whether it could press one.
-local function PressSlotButton(context, info)
+-- Gives back the one that's there, if there is one, and whether the slot is empty.
+local function SlotButton(info)
     local isEmpty = info.SelectButton_0:IsVisible()
     local button = isEmpty and info.SelectButton_0 or info.ReplaceButton_0
-    if not button:IsVisible() or not PressOnce(button) then return false end
+    return button:IsVisible() and button or nil, isEmpty
+end
+
+-- Gives back whether it could press one.
+local function PressSlotButton(context, info)
+    local button, isEmpty = SlotButton(info)
+    if not button or not PressOnce(button) then return false end
     context.Log(isEmpty and "Choosing an exhibit." or "Replacing the exhibit.")
     return true
 end
@@ -124,11 +141,30 @@ function Cabinet.Use(context)
     if owner.Unlocked then FillSlot(context, owner) else HoldToUnlock(context, owner) end
 end
 
+-- The one the key would press, or hold.
+function Cabinet.Button()
+    local owner = State.Player().Pawn
+    local cabinet = owner.CabinetRuntime
+    if not IsReal(cabinet) then return nil end
+    if not owner.Unlocked then
+        local window = cabinet.UnlockWidget
+        return IsReal(window) and window.UnlockButton_0 or nil
+    end
+    local info = cabinet.InfoWidget
+    return Pieces.IsShowing(info) and SlotButton(info) or nil
+end
+
 function Cabinet.Start(context)
     local wasThere = false
     State.Follow(function()
         local isThere = State.Top() == CABINET
-        if isThere and not wasThere and context.Active() then Prepare(FRAMES_TO_PREPARE) end
+        if isThere and not wasThere and context.Active() then
+            context.Attempt("Following the cabinet's slots", function()
+                local cabinet = State.Player().Pawn.CabinetRuntime
+                if IsReal(cabinet) then FollowSlots(context, cabinet) end
+            end)
+            Prepare(FRAMES_TO_PREPARE)
+        end
         wasThere = isThere
     end)
 end

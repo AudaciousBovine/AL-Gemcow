@@ -1,7 +1,7 @@
 @echo off
 rem Puts the Gemcow mods from this repo into the game. Double-click it, then restart the game.
 rem
-rem Scripts and words are made to match the repo, so old files are removed. Your presets,
+rem Scripts, words and pictures are made to match the repo, so old files are removed. Your presets,
 rem reservations and other saved things stay. Your settings stay too, unless you say yes to
 rem resetting them. Only mods with an enabled.txt are installed.
 setlocal
@@ -46,6 +46,7 @@ set "FROM=%~1"
 set "TO=%MODS%\%~nx1"
 call :Match Scripts
 call :Match Localization
+call :Match Assets
 rem Presets are only added to, so yours stay.
 if exist "%FROM%\Presets\" robocopy "%FROM%\Presets" "%TO%\Presets" /R:2 /W:1 >nul
 if errorlevel 8 set "FAILED=1"

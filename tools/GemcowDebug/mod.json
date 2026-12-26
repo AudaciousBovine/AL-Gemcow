@@ -42,6 +42,12 @@
             "description": "Writes each window that opens or closes, and if it didn't announce it."
         },
         {
+            "type": "toggle",
+            "name": "Talk Logger",
+            "setting": "Features.TalkLogger.Enabled",
+            "description": "Writes each line you can pick in a conversation, and when they change."
+        },
+        {
             "type": "button",
             "name": "Keycaps",
             "button": "Show All Keycaps",

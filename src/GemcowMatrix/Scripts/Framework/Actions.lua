@@ -10,6 +10,8 @@
     - Default is the key to use if that one isn't a key.
     - Quick = true is for one that needs Quick Action held too. That's Left Shift, unless it's changed in the game's
       settings.
+    - AnyHeld = true is for one that works whether or not something like Shift is held, such as while you're sprinting.
+      Its key can be Shift, Ctrl or Alt itself too.
     - In is the place or menu that has to be on top, by its name in Places or Menus, or a list of them.
     - Run happens on the game's thread, and gets the name of what was on top. A problem in it is written to the log
       with What.
@@ -23,7 +25,8 @@
     Actions.LastKey() is the key that ran the last action, without Quick Action.
     Actions.IsGamePressing(button) is whether the game presses that button for the same key press by itself.
     Actions.Try(action) runs it for something other than its key, such as a button on the screen.
-    Actions.AreBlocked() is whether something is going on that none of our keys should interrupt.
+    Actions.AreBlocked(except) is whether something is going on that none of our keys should interrupt. Except is a
+    state that doesn't count, if there is one.
 ]]
 
 local GameKeys = require("Framework.GameKeys")
@@ -41,13 +44,14 @@ local FRAMES_TO_WAIT = 2 -- the game uses some of the same keys, and it goes fir
 local HELD = { "SHIFT", "CONTROL", "ALT" }
 
 local all = {}
-local byKey = {} -- for each key, its Plain actions and its Quick ones, by what has to be on top
+-- For each key, its Plain actions, its Quick ones, and ones for when anything else is Held, by what has to be on top.
+local byKey = {}
 local heard = {} -- which keys are listened to, since that can't be undone
 local lastKey
 
-function Actions.AreBlocked()
+function Actions.AreBlocked(except)
     for _, state in ipairs(BLOCKED_BY) do
-        if State.Is(state) then return true end
+        if state ~= except and State.Is(state) then return true end
     end
     return false
 end
@@ -92,11 +96,12 @@ local function OnPress(key, actions)
     end)
 end
 
--- The key's plain actions, or its quick ones if Quick Action is held too. Nil if something else is.
+-- The key's plain actions, or its quick ones if Quick Action is held too. If something else is, only the ones that
+-- don't mind.
 local function Wanted(key, modifier)
     local both, quick = byKey[key], GameKeys.Quick()
     if not both then return nil end -- nothing uses it anymore
-    if modifier then return modifier == GameKeys.Modifier(quick) and both.Quick or nil end
+    if modifier then return modifier == GameKeys.Modifier(quick) and both.Quick or both.Held end
     local isQuick = not GameKeys.Modifier(quick) and GameKeys.IsDown(quick)
     return isQuick and both.Quick or both.Plain
 end
@@ -114,11 +119,11 @@ local function Listen(key, modifier)
             if not worked then print("[GemcowMatrix] Hearing a key didn't work: " .. tostring(problem) .. "\n") end
         end)
     end
-    if modifier then
-        RegisterKeyBind(Key[key], { ModifierKey[modifier] }, Heard)
-    else
-        RegisterKeyBind(Key[key], Heard)
-    end
+    -- Shift, Ctrl and Alt aren't keys of their own in UE4SS. Their numbers work, but pressing one counts as holding it.
+    local itself, held = GameKeys.Modifier(key), {}
+    for _, each in pairs({ itself, modifier }) do held[#held + 1] = ModifierKey[each] end
+    local number = itself and ModifierKey[itself] or Key[key]
+    if #held > 0 then RegisterKeyBind(number, held, Heard) else RegisterKeyBind(number, Heard) end
 end
 
 local function PlacesOf(action) return type(action.In) == "table" and action.In or { action.In } end
@@ -130,28 +135,36 @@ local function WantedKey(action)
     return settings and settings[action.Setting]
 end
 
+local function ReadKey(action, wanted) return Keys.Read(wanted, action.AnyHeld) end
+
 local function Bind(action)
     local wanted = WantedKey(action) or action.Default
-    local key = Keys.Read(wanted)
+    local key = ReadKey(action, wanted)
     if not key then
         action.Context.Log(tostring(wanted) .. " isn't a key, using " .. action.Default .. " instead.")
-        key = Keys.Read(action.Default)
+        key = ReadKey(action, action.Default)
     end
     action.IsOn = key
-    byKey[key] = byKey[key] or { Plain = {}, Quick = {} }
+    byKey[key] = byKey[key] or { Plain = {}, Quick = {}, Held = {} }
     Listen(key)
-    if action.Quick then
-        for _, modifier in ipairs(HELD) do Listen(key, modifier) end
+    if action.Quick or action.AnyHeld then
+        for _, modifier in ipairs(HELD) do
+            if modifier ~= GameKeys.Modifier(key) then Listen(key, modifier) end
+        end
     end
-    local actions = action.Quick and byKey[key].Quick or byKey[key].Plain
+    local mine = byKey[key]
+    local lists = { action.Quick and mine.Quick or mine.Plain }
+    if action.AnyHeld then lists = { mine.Plain, mine.Quick, mine.Held } end
     for _, place in ipairs(PlacesOf(action)) do
-        -- Two for the same press would mean one of them never runs, so say so instead of picking quietly.
-        local other = actions[place]
-        if other then
-            action.Context.Log(("%s and %s both use %s in the %s, so %s is off there."):format(
-                other.What, action.What, key, place, action.What))
-        else
-            actions[place] = action
+        for _, actions in ipairs(lists) do
+            -- Two for the same press would mean one of them never runs, so say so instead of picking quietly.
+            local other = actions[place]
+            if other then
+                action.Context.Log(("%s and %s both use %s in the %s, so %s is off there."):format(
+                    other.What, action.What, key, place, action.What))
+            else
+                actions[place] = action
+            end
         end
     end
 end
@@ -170,7 +183,7 @@ end
 function Actions.ReadKeys()
     for _, action in ipairs(all) do
         local wanted = WantedKey(action)
-        if wanted and Keys.Read(wanted) ~= action.IsOn then return BindAll() end
+        if wanted and ReadKey(action, wanted) ~= action.IsOn then return BindAll() end
     end
 end
 

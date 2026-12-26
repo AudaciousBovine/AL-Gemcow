@@ -35,16 +35,28 @@ local Wait = require(FOLDER .. "Wait")
 
 local SpaceInMenus = {}
 
+local WHAT = {
+    ["Display Cabinet"] = "Using the cabinet", ["Delivery Hatch"] = "Opening what you can deliver",
+    Dialogue = "Pressing Continue", Items = "Opening the book", Wait = "Confirming the wait",
+}
+
 function SpaceInMenus.Start(context)
-    -- Button gives back the one the key would press, so it can show the key.
-    local function Add(isCareful, place, what, run, button)
-        Actions.Add({
-            What = what, In = place, Context = context, Button = button,
+    function context.Attempt(what, fn)
+        local worked, problem = pcall(fn)
+        if not worked then context.Log(what .. " didn't work: " .. tostring(problem)) end
+    end
+
+    -- Button gives back the one the key would press, so it can show the key. Line is for one in a conversation.
+    local function Add(isCareful, place, what, run, button, line)
+        local action = {
+            What = what, In = place, Context = context, Button = button, Line = line,
             Setting = "Key", Default = "SPACE", Quick = isCareful,
             Run = function()
                 if not Wait.IsWaiting() then run() end
             end,
-        })
+        }
+        Actions.Add(action)
+        return action
     end
 
     for _, isCareful in ipairs({ false, true }) do
@@ -64,13 +76,13 @@ function SpaceInMenus.Start(context)
         ItemMenus.Use(context, ItemMenus.New)
     end, function() return ItemMenus.Button(ItemMenus.New) end)
     for menu, kind in pairs(HoldToUnlock.Units) do
-        Add(false, menu, "Holding to unlock", function() HoldToUnlock.Use(context, kind) end)
+        local action = Add(false, menu, "Holding to unlock", function() HoldToUnlock.Use(context, kind) end)
+        HoldToUnlock.ShowKeys(context, menu, kind, function() return Actions.KeysOf(action) end)
     end
-    Add(false, "Display Cabinet", "Using the cabinet", function() Cabinet.Use(context) end)
-    Add(false, "Delivery Hatch", "Opening what you can deliver", function() DeliveryHatch(context) end)
-    Add(false, "Dialogue", "Pressing Continue", function() Continue(context) end)
-    Add(false, "Items", "Opening the book", function() ReadBook(context) end)
-    Add(false, "Wait", "Confirming the wait", function() ConfirmWait(context) end)
+    for menu, file in pairs({ ["Display Cabinet"] = Cabinet, ["Delivery Hatch"] = DeliveryHatch, Dialogue = Continue,
+        Items = ReadBook, Wait = ConfirmWait }) do
+        Add(false, menu, WHAT[menu], function() file.Use(context) end, file.Button, file.Line)
+    end
     Cabinet.Start(context)
 end
 

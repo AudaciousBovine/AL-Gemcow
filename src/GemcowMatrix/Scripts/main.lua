@@ -18,6 +18,7 @@ local FEATURES = {
     "QualityOfLife.SkipTutorials",
     "QualityOfLife.SwitchStations",
     "QualityOfLife.PutToolDown",
+    "QualityOfLife.Crouch",
     "QualityOfLife.StoreOre",
     "QualityOfLife.SpaceInMenus",
     "QualityOfLife.Keycaps",
@@ -36,7 +37,6 @@ local function Log(text) print(TAG .. text .. "\n") end
 local running = {}
 local config = { Enabled = false, Features = {} }
 
-local PAUSE_MENU = "/Game/AGCMC/MenuAndSetting/WBP_PauseMenu.WBP_PauseMenu_C"
 local lastText -- the config file as it was last read
 
 -- Does nothing if the file hasn't changed, so it's fine to call often.
@@ -98,15 +98,11 @@ end
 
 -- Read the config again when a save loads and when the pause menu closes. The game is paused while
 -- settings are being changed, so they're in place by the time the player is back.
-local following = false
-local function FollowPauseMenu()
-    LoadConfig()
-    if following then return end
-    local menu = StaticFindObject(PAUSE_MENU)
-    if not (menu and menu:IsValid()) then return end
-    following = true
-    RegisterHook(PAUSE_MENU .. ":CustomDestroy", function() pcall(LoadConfig) end)
-end
-
-require("Framework.State.State").OnArrive(FollowPauseMenu)
-ExecuteInGameThread(function() pcall(FollowPauseMenu) end)
+-- State counts both menus as System. The pause menu doesn't always run its own function for closing.
+local State = require("Framework.State.State")
+local wasInMenu = false
+State.Follow(function()
+    local isInMenu = State.Is("System")
+    if wasInMenu and not isInMenu then LoadConfig() end
+    wasInMenu = isInMenu
+end)

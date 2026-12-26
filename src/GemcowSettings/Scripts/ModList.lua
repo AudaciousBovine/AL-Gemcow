@@ -73,12 +73,12 @@ local function AddChoice(mod, name, description, path, choices)
     })
 end
 
--- The same, but for a key. The config holds its name in UE4SS as text.
-local function AddKey(mod, name, description, path)
+-- The same, but for a key. The config holds its name in UE4SS as text. isAny is for one that can be Shift, Ctrl or Alt.
+local function AddKey(mod, name, description, path, isAny)
     local file = MODS_FOLDER .. "/" .. mod.Folder .. "/config.lua"
     local value, problem = Config.Read(file, path, "string")
     table.insert(mod.Settings, {
-        Name = name, Description = description, Value = value, IsKey = true, Problem = problem,
+        Name = name, Description = description, Value = value, IsKey = true, IsAnyKey = isAny, Problem = problem,
         Save = function(key) return Config.Write(file, path, key) end,
     })
 end
@@ -222,7 +222,7 @@ local function ReadInfo(mod, text)
         elseif setting.type == "toggle" then
             AddSetting(mod, Words(setting.name) or path, Words(setting.description) or "", path)
         elseif setting.type == "key" then
-            AddKey(mod, Words(setting.name) or path, Words(setting.description) or "", path)
+            AddKey(mod, Words(setting.name) or path, Words(setting.description) or "", path, setting.modifiers == true)
         elseif setting.type == "choice" then
             local choices = {}
             for _, choice in ipairs(type(setting.choices) == "table" and setting.choices or {}) do

@@ -27,5 +27,8 @@ return {
 
         -- Writes each window that opens or closes, and if it didn't announce it. Lines start with MENU.
         MenuLogger = { Enabled = true },
+
+        -- Writes each line you can pick in a conversation, and when they change. Lines start with TALK.
+        TalkLogger = { Enabled = true },
     },
 }

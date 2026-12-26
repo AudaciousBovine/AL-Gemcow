@@ -10,6 +10,7 @@
     - OnChange() is for when something has opened or closed.
     - Connect() follows the game's buttons. It's safe to call again.
     - Leave() gives back whether it left.
+    - Line() is the choice that leaves, and its words.
 ]]
 
 local Conversation = require("Framework.Conversation")
@@ -88,6 +89,13 @@ function InConversation.Leave()
     local hasLeft = button and Press(button)
     uses.Log(hasLeft and "Left the conversation." or "This conversation can't be left right now.")
     return hasLeft
+end
+
+-- The choice that leaves, and its words. Nil if the key wouldn't leave right now.
+function InConversation.Line()
+    local window = State.Top() == "Dialogue" and uses.IsAllowed("Dialogue") and Conversation.Window()
+    if not window or window.bResumeAfterRequestPanel then return nil end
+    return Conversation.EndLine()
 end
 
 function InConversation.Start(fromGetUp) uses = fromGetUp end

@@ -301,7 +301,7 @@ local function MakeKeyBox(ours, controller, mod, setting)
         end
         Log(mod.Name .. ": " .. (saved and setting.Name .. " is now " .. key .. "." or problem))
         return saved
-    end, function(name) SetInfo(ours.Menu, Say("Problem.CantUseKey", { key = name })) end)
+    end, function(name) SetInfo(ours.Menu, Say("Problem.CantUseKey", { key = name })) end, setting.IsAnyKey)
     return box, KeyRow.Dress(box, controller, ours.Menu)
 end
 

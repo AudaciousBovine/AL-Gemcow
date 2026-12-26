@@ -6,7 +6,7 @@
 
 local TAG = "[GemcowDebug] "
 local DEFAULT_KEY = "F9"
-local FEATURES = { "Mark", "HatchLogger", "KeyLogger", "StateLogger", "GameLogger", "MenuLogger" }
+local FEATURES = { "Mark", "HatchLogger", "KeyLogger", "StateLogger", "GameLogger", "MenuLogger", "TalkLogger" }
 
 local Shared = require("Shared")
 
@@ -70,6 +70,7 @@ RegisterKeyBind(Key[keyName], function()
         local ok, problem = pcall(running.Mark.Write)
         if not ok then Log("The mark didn't work: " .. tostring(problem)) end
         if IsOn("MenuLogger") and running.MenuLogger then pcall(running.MenuLogger.Summary) end
+        if IsOn("TalkLogger") and running.TalkLogger then pcall(running.TalkLogger.Look) end
     end)
 end)
 

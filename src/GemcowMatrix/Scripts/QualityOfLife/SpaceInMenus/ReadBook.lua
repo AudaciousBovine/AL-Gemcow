@@ -20,9 +20,20 @@ local function DocumentsNumber(page)
     return documents
 end
 
-return function(context)
+local ReadBook = {}
+
+local ACTION = { What = "Opening the book" }
+
+local function IsOnDocuments()
     local window = State.Player().WBP_CharacterWindow
     local page = Pieces.IsReal(window) and window.Page_Inventory
-    if not (page and Pieces.IsReal(page)) or page.CurrentItemType ~= DocumentsNumber(page) then return end
-    ItemMenus.Use(context, { What = "Opening the book" })
+    return page and Pieces.IsReal(page) and page.CurrentItemType == DocumentsNumber(page)
 end
+
+function ReadBook.Button() return IsOnDocuments() and ItemMenus.Button(ACTION) or nil end
+
+function ReadBook.Use(context)
+    if IsOnDocuments() then ItemMenus.Use(context, ACTION) end
+end
+
+return ReadBook

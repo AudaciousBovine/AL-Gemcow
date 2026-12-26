@@ -6,7 +6,13 @@
 local Conversation = require("Framework.Conversation")
 local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
 
-return function(context)
+local Continue = {}
+
+Continue.Line = Conversation.ContinueLine
+
+function Continue.Use(context)
     local button = Conversation.ContinueButton()
     if button and PressOnce(button) then context.Log("Pressed Continue.") end
 end
+
+return Continue

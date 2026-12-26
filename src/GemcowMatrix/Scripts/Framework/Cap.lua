@@ -10,6 +10,7 @@
 
 local GameKeys = require("Framework.GameKeys")
 local Icons = require("Framework.Icons")
+local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
 local Text = require("Framework.Localization").Text
 
@@ -22,22 +23,27 @@ local TOP_EDGE, BOTTOM_EDGE = 1, 3 -- thicker at the bottom, so it looks like it
 
 local EDGE = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 } -- the same as the game's text
 local FACE = { R = 0.02, G = 0.016, B = 0.012, A = 1.0 }
+local AS_DRAWN = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 } -- our own pictures already have their colours
 
 -- What's on a key, for the ones that aren't just their name in UE4SS. Words are what it says, or Tag is one of
 -- Matrix's own words. Icon comes after those, turned by Angle or flipped upside down, and Takes is how wide it looks. A
 -- Blank key is a wide one with its icon at the right end. Bare is only the icon, without a key
--- around it.
+-- around it. Ours is a picture from the Assets folder to use instead of Icon, if it can be loaded.
 local ARROW, ARROW_SIZE, ARROW_WIDTH = "JewelryDesign_Arrow", 18, 11 -- the rest of its picture is empty
 -- The game's pictures of a mouse, with one button lit up. The names of the side ones are the wrong way around: the
--- first has a 5 on it, and the second has a 4.
+-- first has a 5 on it, and the second has a 4. They also light the wrong side button: 4 is the bottom one on most mice.
 local MOUSE = "/Game/EasyInputPrompts/GraphicContent/MouseAndKeyboard/T_Keyboard_"
-local MOUSE_SIZE = 29 -- so the mouse itself is as tall as a key, without its empty edges
+local OUR_MOUSE = "Glyphs/UI_Glyph_Mouse"
+local MOUSE_SIZE, OUR_MOUSE_SIZE = 29, 27 -- so the mouse itself is as tall as a key, without its empty edges
+local function Mouse(name, ours)
+    return { Icon = MOUSE .. name, Size = MOUSE_SIZE, Ours = OUR_MOUSE .. ours, OurSize = OUR_MOUSE_SIZE, Bare = true }
+end
 local FACES = {
-    LEFT_MOUSE_BUTTON = { Icon = MOUSE .. "LeftMouseButton", Size = MOUSE_SIZE, Bare = true },
-    RIGHT_MOUSE_BUTTON = { Icon = MOUSE .. "RightMouseButton", Size = MOUSE_SIZE, Bare = true },
-    MIDDLE_MOUSE_BUTTON = { Icon = MOUSE .. "MiddleMouseButton", Size = MOUSE_SIZE, Bare = true },
-    XBUTTON_ONE = { Icon = MOUSE .. "ThumbMouseButton2", Size = MOUSE_SIZE, Bare = true },
-    XBUTTON_TWO = { Icon = MOUSE .. "ThumbMouseButton", Size = MOUSE_SIZE, Bare = true },
+    LEFT_MOUSE_BUTTON = Mouse("LeftMouseButton", "Left"),
+    RIGHT_MOUSE_BUTTON = Mouse("RightMouseButton", "Right"),
+    MIDDLE_MOUSE_BUTTON = Mouse("MiddleMouseButton", "Middle"),
+    XBUTTON_ONE = Mouse("ThumbMouseButton2", "4"),
+    XBUTTON_TWO = Mouse("ThumbMouseButton", "5"),
     UP_ARROW = { Icon = ARROW, Size = ARROW_SIZE, Takes = ARROW_WIDTH },
     RIGHT_ARROW = { Icon = ARROW, Size = ARROW_SIZE, Takes = ARROW_WIDTH, Angle = 90 },
     DOWN_ARROW = { Icon = ARROW, Size = ARROW_SIZE, Takes = ARROW_WIDTH, Angle = 180 },
@@ -108,9 +114,10 @@ function Cap.Word(controller, words, scale) return Pieces.Text(controller, words
 -- One that's bigger than its room, because of its empty edges, is made bigger as it's drawn.
 local function Icon(owner, face, scale)
     local path = face.Icon:find("^/") and face.Icon or Icons.Path(face.Icon)
-    local picture = Pieces.Picture(owner, path, EDGE)
+    local ours = face.Ours and Picture.Load(owner, face.Ours)
+    local picture = Pieces.Picture(owner, ours or path, ours and AS_DRAWN or EDGE)
     if face.Angle then picture:SetRenderTransformAngle(face.Angle) end
-    local size = face.Size or ICON_SIZE
+    local size = ours and face.OurSize or face.Size or ICON_SIZE
     local room = math.min(size, face.Bare and HEIGHT or MOST)
     local bigger = size / room
     if face.Flip or bigger > 1 then picture:SetRenderScale({ X = bigger, Y = face.Flip and -bigger or bigger }) end

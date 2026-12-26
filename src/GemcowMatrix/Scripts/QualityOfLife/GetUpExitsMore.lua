@@ -109,6 +109,7 @@ function GetUpExitsMore.Start(context)
 
     local action = {
         What = "Get Up", Default = GetUpKey.DEFAULT, In = HANDLED, Context = context, GameUsesIt = true, Run = GetUp,
+        Line = InConversation.Line, -- so Leave shows the key
     }
     local function Try() Actions.Try(action) end
 

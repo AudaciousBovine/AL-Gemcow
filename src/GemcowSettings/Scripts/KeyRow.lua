@@ -4,9 +4,9 @@
     then press the new key.
 
     - KeyRow.Class(menu) is the class to make one from.
-    - KeyRow.Connect(box, key, follow, onPick, onCant) sets one up. Key is what it's set to now, by its name in UE4SS,
-      which is also how it's saved. onPick gets the new one, and gives back whether it was saved. onCant gets the
-      game's name for a key that UE4SS can't use.
+    - KeyRow.Connect(box, key, follow, onPick, onCant, isAny) sets one up. Key is what it's set to now, by its name in
+      UE4SS, which is also how it's saved. onPick gets the new one, and gives back whether it was saved. onCant gets the
+      game's name for a key that can't be used. That includes Shift, Ctrl and Alt, unless isAny is true.
     - KeyRow.Dress(box, controller, owner) gives back what to put in the row: the box with a keycap over it. The keycap
       is Gemcow Matrix's. Without that mod it's only the box, which shows the key as plain text.
     - KeyRow.Show(box) shows the key it's set to. Do this once it's on the page.
@@ -25,8 +25,14 @@ local NAMES = {
     NumPadFour = "NUM_FOUR", NumPadFive = "NUM_FIVE", NumPadSix = "NUM_SIX", NumPadSeven = "NUM_SEVEN",
     NumPadEight = "NUM_EIGHT", NumPadNine = "NUM_NINE",
 }
+local MODIFIERS = {
+    LeftShift = "LEFT_SHIFT", RightShift = "RIGHT_SHIFT", LeftAlt = "LEFT_ALT", RightAlt = "RIGHT_ALT",
+    LeftControl = "LEFT_CONTROL", RightControl = "RIGHT_CONTROL",
+}
 local GAME_NAMES = {}
-for game, ours in pairs(NAMES) do GAME_NAMES[ours] = game end
+for _, names in ipairs({ NAMES, MODIFIERS }) do
+    for game, ours in pairs(names) do GAME_NAMES[ours] = game end
+end
 
 local VISIBLE, HIDDEN, CLICK_THROUGH = 0, 1, 3
 local CAP_SCALE = 1.5 -- how much bigger the keycaps are than on the game's small buttons
@@ -93,10 +99,11 @@ local function OnPicked(box)
     local known = boxes[box:GetAddress()]
     if not known or isShowing then return end
     local gameName = GameNameOf(box)
-    local key = NAMES[gameName] or gameName:upper()
+    local modifier = MODIFIERS[gameName]
+    local key = modifier or NAMES[gameName] or gameName:upper()
     if key == known.Key then return end
     if gameName == "None" then return KeyRow.Show(box) end
-    if not Key[key] then
+    if not (Key[key] or modifier and known.IsAny) then
         known.OnCant(gameName)
     elseif known.OnPick(key) then
         known.Key = key
@@ -106,11 +113,11 @@ local function OnPicked(box)
     KeyRow.Show(box) -- back to how it was
 end
 
-function KeyRow.Connect(box, key, follow, onPick, onCant)
+function KeyRow.Connect(box, key, follow, onPick, onCant, isAny)
     for address, known in pairs(boxes) do
         if not IsReal(known.Box) then boxes[address] = nil end
     end
-    boxes[box:GetAddress()] = { Box = box, Key = key:upper(), OnPick = onPick, OnCant = onCant }
+    boxes[box:GetAddress()] = { Box = box, Key = key:upper(), OnPick = onPick, OnCant = onCant, IsAny = isAny }
     box.InputKeySelector:SetAllowModifierKeys(false)
     box.InputKeySelector:SetAllowGamepadKeys(false)
     local path = box:GetClass():GetFullName():match("^%S+%s+(.+)$")

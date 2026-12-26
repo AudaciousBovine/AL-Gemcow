@@ -53,6 +53,19 @@
         },
         {
             "type": "toggle",
+            "name": "Mod.Crouch",
+            "setting": "Features.Crouch.Enabled",
+            "description": "Mod.Crouch.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.CrouchKey",
+            "setting": "Features.Crouch.Key",
+            "modifiers": true,
+            "description": "Mod.CrouchKey.Info"
+        },
+        {
+            "type": "toggle",
             "name": "Mod.GetUp",
             "setting": "Features.GetUpExitsMore.Enabled",
             "description": "Mod.GetUp.Info"

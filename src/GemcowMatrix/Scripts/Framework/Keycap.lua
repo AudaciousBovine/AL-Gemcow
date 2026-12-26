@@ -1,11 +1,14 @@
 --[[
     Keycap
-    Puts keys at the left end of one of the game's buttons. Cap draws them.
+    Puts keys on the game's buttons and beside its words. Cap draws them.
 
     - Keycap.Put(button, keys, name, icon) shows the keys to press, by their names in UE4SS. Name is for a
       button whose own words are too long, and icon is one from Icons for a button that doesn't have any. Leave them out
       to keep the button's own. Gives back what Keycap.Take needs.
-    - Keycap.Take(put) takes it all off again, and puts the button's own words back in the middle.
+    - Keycap.PutBefore(owner, words, keys) puts them right before some words that aren't on a button. Owner is the piece
+      they're in, and words is a list of its texts, for one that swaps between them.
+    - Keycap.PutAfter(owner, picture, keys) puts them right after a picture that's in a box of its own.
+    - Keycap.Take(put) takes off what Put or PutBefore did, and puts the words back where they were.
     - Keycap.AddIcon(button, icon, colour) only adds an icon, for a button without a key that's beside ones with icons.
 
     The words stay in the middle of the button. Ones that don't fit there use all the room beside the keys instead.
@@ -20,6 +23,8 @@ local Keycap = {}
 local GAP, PLUS_WIDTH = 3, 10
 local BUTTON_EDGE, WORDS_EDGE = 8, 6 -- the space before the keys, and between them and the words
 local WORDS_PADDING = { Left = 10, Top = 1, Right = 10, Bottom = 1 } -- what the game gives a button's words
+local BESIDE_SCALE, BESIDE_GAP = 1.25, 8 -- for ones that aren't on a button, where the words are bigger
+local NO_EDGES = { Left = 0, Top = 0, Right = 0, Bottom = 0 }
 local ICON_SIZE = 25 -- the same as the game's icons on an ore's buttons
 local CANT_PRESS = 0.4 -- how solid it is on a greyed out button
 
@@ -29,10 +34,12 @@ local function WordsSlot(button)
     return Pieces.IsReal(box) and Pieces.IsReal(box.Slot) and box.Slot or nil
 end
 
--- How wide the button is, if the box it's in says so.
+-- How wide the button is, if the box it's in says so. One that isn't in anything itself, like around the buttons for an
+-- item, is stretched to fill wherever the game puts it, so what it says isn't true.
 local function WidthOf(button)
     local box = button:GetParent()
     if not Pieces.IsReal(box) or box:GetClass():GetFName():ToString() ~= "SizeBox" then return nil end
+    if not Pieces.IsReal(box.Slot) then return nil end
     return box.bOverride_WidthOverride and box.WidthOverride or nil
 end
 
@@ -54,19 +61,28 @@ function Keycap.AddIcon(button, icon, colour)
     return place
 end
 
-function Keycap.Put(button, keys, name, icon)
-    local controller = button:GetOwningPlayer()
-    local line, width = Pieces.Plain("HorizontalBox", button), 0
+-- All the keys in a row, and how wide that is.
+local function KeyLine(owner, keys, scale)
+    local controller = owner:GetOwningPlayer()
+    local line, width = Pieces.Plain("HorizontalBox", owner), 0
     local function Add(piece, pieceWidth)
-        local gap = width > 0 and GAP or 0
+        local gap = width > 0 and GAP * scale or 0
         Pieces.NextInLine(line, piece, gap)
         width = width + gap + pieceWidth
     end
     for i, key in ipairs(keys) do
-        if i > 1 then Add(Pieces.InBox(button, Cap.Word(controller, "+"), PLUS_WIDTH), PLUS_WIDTH) end
-        Add(Cap.Make(controller, button, key))
+        if i > 1 then
+            local plusWidth = PLUS_WIDTH * scale
+            Add(Pieces.InBox(owner, Cap.Word(controller, "+", scale), plusWidth), plusWidth)
+        end
+        Add(Cap.Make(controller, owner, key, scale))
     end
     line:SetVisibility(Pieces.CLICK_THROUGH)
+    return line, width
+end
+
+function Keycap.Put(button, keys, name, icon)
+    local line, width = KeyLine(button, keys, 1)
     line:SetRenderOpacity(button.Button:GetIsEnabled() and 1 or CANT_PRESS)
     Pieces.Layer(button.Overlay_1, line, Pieces.LEFT, Pieces.MIDDLE, { Left = BUTTON_EDGE })
 
@@ -82,8 +98,51 @@ function Keycap.Put(button, keys, name, icon)
     return { Line = line, Words = words, Button = button, OwnWords = ownWords, IconPlace = iconPlace }
 end
 
+-- What the words are in, if there's room for more than one thing there. If not, they go in something that has room,
+-- where they were.
+local function OverlayAround(owner, text)
+    local box = text:GetParent()
+    if box:GetClass():GetFName():ToString() == "Overlay" then return box end
+    local overlay = Pieces.Plain("Overlay", owner)
+    Pieces.Layer(overlay, text, Pieces.FILL, Pieces.MIDDLE)
+    box:SetContent(overlay)
+    overlay.Slot:SetHorizontalAlignment(Pieces.FILL)
+    overlay.Slot:SetVerticalAlignment(Pieces.FILL)
+    return overlay
+end
+
+function Keycap.PutBefore(owner, words, keys)
+    local line, width = KeyLine(owner, keys, BESIDE_SCALE)
+    Pieces.Layer(OverlayAround(owner, words[1]), line, Pieces.LEFT, Pieces.MIDDLE)
+    for _, text in ipairs(words) do
+        text.Slot:SetPadding({ Left = width + BESIDE_GAP, Top = 0, Right = 0, Bottom = 0 })
+    end
+    return { Line = line, Beside = words }
+end
+
+local after = {} -- by the picture's address, the line it was put in
+
+function Keycap.PutAfter(owner, picture, keys)
+    local box = picture:GetParent()
+    local known = after[picture:GetAddress()]
+    if known and Pieces.IsReal(known) and box:GetParent():GetAddress() == known:GetAddress() then return end
+    for address, line in pairs(after) do -- windows that have closed
+        if not Pieces.IsReal(line) then after[address] = nil end
+    end
+    local both = Pieces.Plain("HorizontalBox", owner)
+    local width, height = box.WidthOverride, box.HeightOverride
+    Pieces.NextInLine(both, Pieces.InBox(owner, picture, width, height), 0)
+    Pieces.NextInLine(both, KeyLine(owner, keys, BESIDE_SCALE), BESIDE_GAP)
+    box:ClearWidthOverride()
+    box:SetContent(both)
+    after[picture:GetAddress()] = both
+end
+
 function Keycap.Take(put)
     if Pieces.IsReal(put.Line) then put.Line:RemoveFromParent() end
+    for _, text in ipairs(put.Beside or {}) do
+        if Pieces.IsReal(text) then text.Slot:SetPadding(NO_EDGES) end
+    end
     if Pieces.IsReal(put.Words) then put.Words:SetPadding(WORDS_PADDING) end
     if put.OwnWords and Pieces.IsReal(put.Button) then
         Pieces.ChangeText(put.Button.WBP_GCMCText_1, put.OwnWords)

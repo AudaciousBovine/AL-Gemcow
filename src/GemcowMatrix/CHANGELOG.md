@@ -18,6 +18,10 @@
 #### Put Tool Down
 - "W" puts the tool you're holding at the Workbench or Reception back where it was, on the table or in the toolbox. The key can be changed in the mod's settings.
 
+#### Crouch
+- "Left Ctrl" crouches, and stands you up again. The game could already do it, but didn't have a key for it.
+- You stand up when you sit at a station. The key can be changed in the mod's settings.
+
 #### Action Hotkeys
 - At the Workbench, "Space" stores the ore and "Shift + Space" stores only the small ones, without clicking the ore first. Works while you're holding a tool.
 - "Space" starts work on an ore in the Ore Box, takes out, repairs or crafts a tool, opens the delivery list at the hatch, and presses Continue in dialogue. It never picks an answer for you.
@@ -26,7 +30,7 @@
 - At a Display Cabinet, "Space" chooses an Exhibit for the slot you're pointing at, or replaces the one that's there, and displays the item you've selected.
 - "Shift + Space" delivers, sells, buys, places a gem in a Stele, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
 - They use what you're pointing at, or else what you've selected. The key can be changed in the mod's settings.
-- Buttons show the key that presses them, like Space or Shift + Space, in the menus with a list of items and on the window for an Ore. The Ore window's buttons are wider, so there's room for them, and its longest names are shorter: "Store" and "Store Pieces".
+- Buttons show the key that presses them, like Space or Shift + Space, in the menus with a list of items, on the window for an Ore, at the Delivery Hatch and Display Cabinets, when waiting, and beside Continue and Leave in conversations. Hold to Learn and Hold to Upgrade show it too. The Ore window's buttons are wider, so there's room for them, and its longest names are shorter: "Store" and "Store Pieces".
 
 #### Vendors Show Owned
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).

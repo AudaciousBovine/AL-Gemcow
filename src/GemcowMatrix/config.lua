@@ -81,6 +81,12 @@ return {
             Key = "W",
         },
 
+        -- A key to crouch, and to stand up again. It works while you're walking around.
+        Crouch = {
+            Enabled = true,
+            Key = "LEFT_CONTROL",
+        },
+
         -- One key that presses the main button for you, for what you're pointing at or have selected. The buttons show
         -- which key it is.
         ActionHotkeys = {
