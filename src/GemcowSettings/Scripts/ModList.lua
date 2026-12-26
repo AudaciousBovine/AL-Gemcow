@@ -24,15 +24,8 @@ local UTILITIES = {
 }
 
 -- This file is in <Mods>/<this mod>/Scripts, so the folders are worked out from its own location.
-local MODS_FOLDER, OWN_FOLDER = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\]([^/\\]+)[/\\][^/\\]+[/\\][^/\\]+$")
-
-local function ReadFile(path)
-    local file = io.open(path, "rb")
-    if not file then return nil end
-    local text = file:read("a")
-    file:close()
-    return text
-end
+local source = debug.getinfo(1, "S").source:gsub("^@", "")
+local MODS_FOLDER, OWN_FOLDER = source:match("^(.*)[/\\]([^/\\]+)[/\\][^/\\]+[/\\][^/\\]+$")
 
 -- Looks through the game's folders for the one called Mods that has this mod in it.
 local function FindMods(folder)
@@ -125,7 +118,7 @@ local function ScanConfig(mod)
     for _, place in ipairs({ "/config.lua", "/Scripts/config.lua" }) do
         local file = MODS_FOLDER .. "/" .. mod.Folder .. place
         local found, count = {}, {}
-        for _, setting in ipairs(Config.Settings(ReadFile(file) or "")) do
+        for _, setting in ipairs(Config.Settings(Config.ReadFile(file) or "")) do
             if type(setting.Value) == "boolean" then table.insert(found, setting) end -- text could be anything
         end
         for _, setting in ipairs(found) do count[setting.Path] = (count[setting.Path] or 0) + 1 end
@@ -254,7 +247,7 @@ function ModList.Read()
         local isMod = type(inside) == "table" and (inside.Scripts or inside.scripts or inside.dlls)
         if isMod and (showUtilities or not UTILITIES[folder]) then
             local mod = { Folder = folder, Name = folder, Settings = {} }
-            local text = ReadFile(MODS_FOLDER .. "/" .. folder .. "/mod.json")
+            local text = Config.ReadFile(MODS_FOLDER .. "/" .. folder .. "/mod.json")
             mod.HasInfo = text ~= nil
             if text then ReadInfo(mod, text) else ScanConfig(mod) end
             if folder == OWN_FOLDER then

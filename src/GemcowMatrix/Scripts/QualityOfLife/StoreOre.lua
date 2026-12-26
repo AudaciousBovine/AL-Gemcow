@@ -187,10 +187,7 @@ function StoreOre.Start(context)
     Add(STORE, false)
     Add(STORE_SMALL, true)
 
-    local function Attempt(what, fn)
-        local worked, problem = pcall(fn)
-        if not worked then context.Log(what .. " didn't work: " .. tostring(problem)) end
-    end
+    local Attempt = context.Attempt
     local followed -- the address of the bench's class, which can change when a save loads
     State.Follow(function()
         if State.Top() ~= "Workbench" then return end

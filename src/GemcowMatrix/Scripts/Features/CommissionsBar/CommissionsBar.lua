@@ -219,11 +219,7 @@ end
 -- Starting ---------------------------------------------------------------------------
 
 function CommissionsBar.Start(context)
-    local function Attempt(what, fn)
-        local ok, err = pcall(fn)
-        if not ok then context.Log(what .. " didn't work: " .. tostring(err)) end
-        return ok
-    end
+    local Attempt = context.Attempt
     local function SaveBar() Attempt("Saving the commissions bar", Save) end
 
     bar.Log, bar.Settings, Ticks.Log = context.Log, context.Active, context.Log

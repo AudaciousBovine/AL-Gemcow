@@ -44,10 +44,7 @@ local lastClose = -math.huge
 local seat = StaySeated.New("Screen")
 
 function GetUpExitsMore.Start(context)
-    local function Attempt(what, fn)
-        local worked, problem = pcall(fn)
-        if not worked then context.Log(what .. " didn't work: " .. tostring(problem)) end
-    end
+    local Attempt = context.Attempt
 
     local function IsAllowed(name)
         local settings = context.Active()

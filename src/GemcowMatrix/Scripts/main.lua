@@ -34,6 +34,13 @@ local configPath = modFolder .. "/config.lua"
 
 local function Log(text) print(TAG .. text .. "\n") end
 
+-- Every feature gets this. What is for the log, if it doesn't work. Gives back whether it did.
+local function Attempt(what, fn)
+    local worked, problem = pcall(fn)
+    if not worked then Log(what .. " didn't work: " .. tostring(problem)) end
+    return worked
+end
+
 local running = {}
 local config = { Enabled = false, Features = {} }
 
@@ -89,6 +96,7 @@ for _, path in ipairs(FEATURES) do
         local feature = require(path)
         feature.Start({
             Log = Log,
+            Attempt = Attempt,
             Active = function() return ActiveSettings(name) end,
         })
         running[#running + 1] = feature

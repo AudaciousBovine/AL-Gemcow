@@ -34,10 +34,7 @@ local shown = {} -- by the button's address: the button, its key, if it could be
 function Keycaps.Look() end -- until it has started
 
 function Keycaps.Start(context)
-    local function Attempt(what, fn)
-        local worked, problem = pcall(fn)
-        if not worked then context.Log(what .. " didn't work: " .. tostring(problem)) end
-    end
+    local Attempt = context.Attempt
 
     -- Every button that a key would press now, by its address.
     local function Wanted()

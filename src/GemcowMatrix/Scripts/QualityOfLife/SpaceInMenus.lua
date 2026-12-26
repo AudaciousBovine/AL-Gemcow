@@ -41,11 +41,6 @@ local WHAT = {
 }
 
 function SpaceInMenus.Start(context)
-    function context.Attempt(what, fn)
-        local worked, problem = pcall(fn)
-        if not worked then context.Log(what .. " didn't work: " .. tostring(problem)) end
-    end
-
     -- Button gives back the one the key would press, so it can show the key. Line is for one in a conversation.
     local function Add(isCareful, place, what, run, button, line)
         local action = {

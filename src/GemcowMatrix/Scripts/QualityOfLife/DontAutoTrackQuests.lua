@@ -11,18 +11,17 @@
     like normal.
 ]]
 
+local Follow = require("Framework.Follow")
+local IsReal = require("Framework.Pieces").IsReal
 local State = require("Framework.State.State")
 
 local DontAutoTrackQuests = {}
 
 local QUESTS_CLASS = "/Game/AGCMC/Quest/BP_QuestSubsystem.BP_QuestSubsystem_C"
 
-local hooked = {}
 local tracked -- the quest that's tracked now, or nil
 local change -- what was tracked before and after the last change, until the next frame
 local checkAgain = false -- a save with nothing tracked was just loaded, so look once more in a moment
-
-local function IsReal(object) return object ~= nil and object:IsValid() end
 
 local function IsSame(a, b)
     if not (IsReal(a) and IsReal(b)) then return not IsReal(a) and not IsReal(b) end
@@ -118,32 +117,24 @@ function DontAutoTrackQuests.Start(context)
 
     -- Connecting -------------------------------------------------------------
 
-    -- Runs the callback after the game's function. Safe to call again; it only connects once.
-    local function Follow(name, callback)
-        local path = QUESTS_CLASS .. ":" .. name
-        local fn = StaticFindObject(path)
-        if not IsReal(fn) then
+    local function FollowQuests(name, callback)
+        if IsReal(StaticFindObject(QUESTS_CLASS .. ":" .. name)) then
+            Follow(QUESTS_CLASS, name, callback, context.Attempt)
+        else
             context.Log(name .. " wasn't found, so the game may still pick quests to track.")
-            return
         end
-        if hooked[name] == fn:GetAddress() then return end
-        RegisterHook(path, function(self, first)
-            local ok, problem = pcall(function() callback(self:get(), first) end)
-            if not ok then context.Log("Following quests didn't work: " .. tostring(problem)) end
-        end)
-        hooked[name] = fn:GetAddress()
     end
 
     local function Connect()
-        local ok, problem = pcall(function()
+        context.Attempt("Following quests", function()
             if not IsReal(StaticFindObject(QUESTS_CLASS)) then return end -- not loaded yet
-            Follow("SetFocusedQuest", OnTrackedChanged)
-            Follow("AddNewQuest", OnQuestAdded)
-            Follow("FinishQuest", OnOtherChange)
-            Follow("LoadGame", OnLoaded)
-            Follow("SaveGame", OnSaved)
-            Follow("RestoreLicenseQuestFocus", OnLicenceChecked)
-            Follow("OnQuestDetailClick_Focus", OnTrackButton)
+            FollowQuests("SetFocusedQuest", OnTrackedChanged)
+            FollowQuests("AddNewQuest", OnQuestAdded)
+            FollowQuests("FinishQuest", OnOtherChange)
+            FollowQuests("LoadGame", OnLoaded)
+            FollowQuests("SaveGame", OnSaved)
+            FollowQuests("RestoreLicenseQuestFocus", OnLicenceChecked)
+            FollowQuests("OnQuestDetailClick_Focus", OnTrackButton)
 
             local quests = FindFirstOf("BP_QuestSubsystem_C")
             if not IsReal(quests) then return end
@@ -152,7 +143,6 @@ function DontAutoTrackQuests.Start(context)
             if checkAgain then Untrack(quests, "after loading") end
             checkAgain = false
         end)
-        if not ok then context.Log("Following quests didn't work: " .. tostring(problem)) end
     end
 
     -- The game does this when a save loads, and when you sit down at or leave a station.

@@ -7,6 +7,8 @@
     so the bar never gives it away.
 ]]
 
+local IsReal = require("Framework.Pieces").IsReal
+
 local CommissionChecks = { Yes = "Yes", No = "No", Unknown = "Unknown" }
 
 local MINERAL_TABLE = "/Game/AGCMC/OreAndGem/DT_MineralMaterial.DT_MineralMaterial"
@@ -25,10 +27,6 @@ local TYPE_MATERIALS = {
     [7] = "Material_Corundum",
     [8] = "Material_Diamond",
 }
-
-local function IsReal(object)
-    return object ~= nil and object:IsValid()
-end
 
 -- The game hands these answers back through a table.
 local function Ask(ore, functionName, answerName)

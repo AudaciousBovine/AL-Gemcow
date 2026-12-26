@@ -43,10 +43,8 @@ function Words.Split(text, eachWord)
         local from = 1
         while true do
             local first, last, name = line:find("%[([^%[%]]+)%]", from)
-            local search = from
             while first and not Icons.Find(name) do -- just words in brackets
-                search = last + 1
-                first, last, name = line:find("%[([^%[%]]+)%]", search)
+                first, last, name = line:find("%[([^%[%]]+)%]", last + 1)
             end
             AddText(line:sub(from, (first or #line + 1) - 1))
             if not first then break end

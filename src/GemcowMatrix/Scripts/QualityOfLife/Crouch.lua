@@ -100,10 +100,7 @@ local function Toggle(attempt)
 end
 
 function Crouch.Start(context)
-    local function Attempt(what, fn)
-        local worked, problem = pcall(fn)
-        if not worked then context.Log(what .. " didn't work: " .. tostring(problem)) end
-    end
+    local Attempt = context.Attempt
 
     Actions.Add({
         What = "Crouching", Setting = "Key", Default = "LEFT_CONTROL", AnyHeld = true, In = "World",

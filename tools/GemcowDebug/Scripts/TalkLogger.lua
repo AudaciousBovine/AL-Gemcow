@@ -20,7 +20,7 @@ local SUBSYSTEM = "BP_DialogueSubsystem_C"
 local FRAMES_BETWEEN = 10
 -- What a line can do besides ending the conversation. The same list as in Matrix's Conversation.lua.
 local DOES_MORE = { "QuestsToAdd", "QuestsToFinish", "GainedItems", "TriggerEvents", "ModifyStoryVar",
-    "Requests", "RequestPresets", "NewUnlockGuests", "LockGuests" }
+    "Requests", "RequestPresets", "NewUnlockGuests", "LockGuests", "BroadcastMessages" }
 
 local context
 local followed = {} -- the address of each step that's being followed

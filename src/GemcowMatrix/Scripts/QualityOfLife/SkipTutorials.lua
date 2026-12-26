@@ -22,6 +22,8 @@
       Reading old tutorials from the pause menu.
 ]]
 
+local Follow = require("Framework.Follow")
+local IsReal = require("Framework.Pieces").IsReal
 local State = require("Framework.State.State")
 
 local SkipTutorials = {}
@@ -46,13 +48,10 @@ local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
 local SAVE_FILE = modFolder .. "/tutorials_seen.lua"
 
-local hooked = {}
 local seen = {} -- the names of the ones you've been shown
 local skipped = {} -- ones that were closed for you before you ever saw them
 local lessonSkipped = false -- whether Skip was pressed for you since the game started
 local decided = {} -- popups that have been left open or closed already, by address
-
-local function IsReal(object) return object ~= nil and object:IsValid() end
 
 -- Saving -----------------------------------------------------------------------
 
@@ -106,11 +105,7 @@ end
 -- Starting ---------------------------------------------------------------------
 
 function SkipTutorials.Start(context)
-    local function Attempt(what, fn)
-        local ok, problem = pcall(fn)
-        if not ok then context.Log(what .. " didn't work: " .. tostring(problem)) end
-        return ok
-    end
+    local Attempt = context.Attempt
 
     local function Remember(names, list)
         local changed = false
@@ -233,19 +228,6 @@ function SkipTutorials.Start(context)
         Remember(names, seen)
     end
 
-    -- Runs the callback after the game's function. Safe to call again; it only connects once.
-    -- Returns true if it just connected.
-    local function Follow(classPath, name, callback)
-        local path = classPath .. ":" .. name
-        local fn = StaticFindObject(path)
-        if not IsReal(fn) or hooked[path] == fn:GetAddress() then return false end
-        RegisterHook(path, function(self)
-            Attempt("Following tutorials", function() callback(self:get()) end)
-        end)
-        hooked[path] = fn:GetAddress()
-        return true
-    end
-
     local function Soon(callback)
         return function(popup)
             ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
@@ -265,16 +247,20 @@ function SkipTutorials.Start(context)
         end
     end
 
+    -- Made once, since Follow goes by the function it's given to tell if it's connected.
+    local onSmallOpened, onBigOpened = Opened(OnSmall), Opened(OnBig)
+    local onPageAdded, onQuestionOpened = Soon(OnBig), Soon(OnQuestion)
+
     local function Connect()
         Attempt("Following tutorials", function()
             for _, class in ipairs({ SMALL_CLASS, BIG_CLASS, QUESTION_CLASS }) do
                 if not IsReal(StaticFindObject(class)) then LoadAsset(class:match("^[^.]+")) end
             end
-            Follow(SMALL_CLASS, "Construct", Opened(OnSmall))
-            Follow(BIG_CLASS, "Construct", Opened(OnBig))
-            Follow(BIG_CLASS, "AddTutorial", Soon(OnBig)) -- another page, on one that's already open
-            Follow(QUESTION_CLASS, "Construct", Soon(OnQuestion))
-            if Follow(GAME_CLASS, "LoadGame", ReadHistory) then
+            Follow(SMALL_CLASS, "Construct", onSmallOpened, Attempt)
+            Follow(BIG_CLASS, "Construct", onBigOpened, Attempt)
+            Follow(BIG_CLASS, "AddTutorial", onPageAdded, Attempt) -- another page, on one that's already open
+            Follow(QUESTION_CLASS, "Construct", onQuestionOpened, Attempt)
+            if Follow(GAME_CLASS, "LoadGame", ReadHistory, Attempt) then
                 local game = FindFirstOf("BP_TutorialSubsystem_C") -- a save may be loaded already
                 if IsReal(game) then ReadHistory(game) end
             end

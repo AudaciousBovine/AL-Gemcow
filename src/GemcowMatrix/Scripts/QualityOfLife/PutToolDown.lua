@@ -133,10 +133,7 @@ local function PutDown(context)
 end
 
 function PutToolDown.Start(context)
-    local function Attempt(what, fn)
-        local worked, problem = pcall(fn)
-        if not worked then context.Log(what .. " didn't work: " .. tostring(problem)) end
-    end
+    local Attempt = context.Attempt
 
     -- What the game gives has to be unwrapped first.
     local function FollowLetGo(hands, tool, reason)

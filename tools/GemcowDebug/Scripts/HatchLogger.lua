@@ -4,6 +4,8 @@
     game's commission list, what was selected before and after, and what the game did in between.
 ]]
 
+local Shared = require("Shared")
+
 local HatchLogger = {}
 
 local SUBSYSTEM = "/Game/AGCMC/Quest/BP_QuestSubsystem.BP_QuestSubsystem_C"
@@ -18,7 +20,7 @@ local writeLog, isOn
 
 local function Log(text) writeLog("[Hatch] " .. text) end
 
-local function IsReal(object) return object ~= nil and object:IsValid() end
+local IsReal = Shared.IsReal
 
 -- Runs one reading by itself, so one that fails doesn't stop the rest.
 local function Read(name, fn)
@@ -64,7 +66,8 @@ local function Times(quests)
         end
     end)
     local request = quests.CurrentSelectedQuest.CustomerRequest
-    return ("selected copy: time left %s, day %s; list's copy: %s"):format(request.TimeLeft, request.DeadlineDay, listed)
+    return ("selected copy: time left %s, day %s; list's copy: %s")
+        :format(request.TimeLeft, request.DeadlineDay, listed)
 end
 
 local function OnRowClicked(row)
@@ -92,7 +95,8 @@ local function OnGameStep(name)
     return function(quests)
         local now = Selected(quests)
         Log(("  game ran %s; selected is %s%s; %s"):format(name, NameOf(now),
-            now ~= lastSelected and " (CHANGED)" or "", Read("mode", function() return quests["Show Request State"] end)))
+            now ~= lastSelected and " (CHANGED)" or "",
+            Read("mode", function() return quests["Show Request State"] end)))
         lastSelected = now
     end
 end
@@ -148,8 +152,7 @@ end
 
 function HatchLogger.Start(context)
     writeLog, isOn = context.Log, context.IsOn
-    RegisterHook("/Script/Engine.PlayerController:ClientRestart", Connect)
-    ExecuteInGameThread(Connect)
+    Shared.OnController(Connect)
 end
 
 return HatchLogger
