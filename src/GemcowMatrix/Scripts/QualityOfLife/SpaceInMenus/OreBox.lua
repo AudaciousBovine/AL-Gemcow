@@ -1,9 +1,9 @@
 --[[
     OreBox
     In the ore box, presses the main button for an ore: start work on it, facet it, sell it or deliver it. Which one
-    depends on why the box is open. The ones that use up the ore need Shift.
+    depends on why the box is open. The ones that use up the ore need Quick Action.
 
-    - OreBox.Use(context, isCareful) does it. isCareful is whether Shift was held.
+    - OreBox.Use(context, isCareful) does it. isCareful is whether Quick Action was held.
     - OreBox.Button(isCareful) is the button it would press, if an ore is picked.
 ]]
 
@@ -17,7 +17,7 @@ local OreBox = {}
 
 local IsReal = Pieces.IsReal
 
--- The game's numbers for why the ore box is open, and the button for each. Careful ones need Shift.
+-- The game's numbers for why the ore box is open, and the button for each. Careful ones need Quick Action.
 local BUTTONS = {
     [0] = { What = "Starting work on the ore", Button = "Button_StartProcess" },
     [1] = { What = "Selling the ore", Button = "Button_Sell", Careful = true },
@@ -40,7 +40,7 @@ local function IsPointedAt(box, ore)
     return IsReal(ore) and IsReal(current) and current:GetAddress() == ore:GetAddress()
 end
 
--- Holding Shift makes the game's clicks do things right away. This only wants to pick the ore, so it's turned off.
+-- Holding Quick Action makes the game's clicks do things right away. This only wants to pick the ore, so it's off.
 local function StopQuickClicks(box)
     if box.InShiftQuick then box:On_CancelShiftQuick_Event() end
     return not box.InShiftQuick

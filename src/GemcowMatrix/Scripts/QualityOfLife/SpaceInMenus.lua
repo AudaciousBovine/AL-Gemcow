@@ -1,20 +1,20 @@
 --[[
     Space In Menus
-    Two keys press the main button of these menus, for what you're pointing at, or else what you've selected.
-    - Space: starts work on an ore in the ore box, takes out, repairs and crafts tools, opens the list of what
+    One key presses the main button of these menus, for what you're pointing at, or else what you've selected.
+    - By itself: starts work on an ore in the ore box, takes out, repairs and crafts tools, opens the list of what
       you can deliver at the hatch, opens a book in Items, confirms a wait, and presses Continue in dialogue. It
       never picks an answer.
       At a display cabinet, it chooses or replaces what's in a slot, and displays an item from the list.
       At an ore seller, it inspects an ore, then puts it back.
       Hold it to unlock an ability, a shop upgrade, a tool upgrade or a display cabinet.
-    - Shift + Space: delivers, sells, buys, places a gem in a stele, and enjoys an indulgence at the tea table. These
-      need Shift so you can't use something up by accident.
+    - With Quick Action held: delivers, sells, buys, places a gem in a stele, and enjoys an indulgence at the tea
+      table. These need Quick Action so you can't use something up by accident.
     In a list, those and crafting only work on what you've selected, not what you're pointing at. Ores go by what
-    you're pointing at, like the game's own Shift + click.
+    you're pointing at, like the game's own Quick Action and click.
     Crafting, buying and selling do just one. Click the button instead to choose how many.
 
-    In a list of items that isn't one of these, Shift + Space presses the button for what's selected. If there's more
-    than one, it writes their names in the log instead.
+    In a list of items that isn't one of these, Quick Action and the key press the button for what's selected. If
+    there's more than one, it writes their names in the log instead.
 
     It only does what's listed here. It presses the game's own button, so anything greyed out stays that way.
     How each one works is in its own file, in the SpaceInMenus folder.
@@ -36,13 +36,11 @@ local Wait = require(FOLDER .. "Wait")
 local SpaceInMenus = {}
 
 function SpaceInMenus.Start(context)
-    local settings = context.Active() or {}
     -- Button gives back the one the key would press, so it can show the key.
     local function Add(isCareful, place, what, run, button)
         Actions.Add({
             What = what, In = place, Context = context, Button = button,
-            Key = isCareful and settings.CarefulKey or not isCareful and settings.Key or nil,
-            Default = isCareful and "SHIFT+SPACE" or "SPACE",
+            Setting = "Key", Default = "SPACE", Quick = isCareful,
             Run = function()
                 if not Wait.IsWaiting() then run() end
             end,

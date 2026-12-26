@@ -1,6 +1,6 @@
 --[[
     JustOne
-    When the game asks how many, this answers one, without you seeing the window. Only for a window the Space key
+    When the game asks how many, this answers one, without you seeing the window. Only for a window the hotkey
     opened. One you opened by clicking works like normal.
 
     JustOne.Answer(window, log) is run each frame, and gives back true once it's done. It only confirms after the

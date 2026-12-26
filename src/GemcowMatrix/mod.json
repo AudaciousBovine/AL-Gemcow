@@ -7,13 +7,13 @@
     "settings": [
         {
             "type": "header",
-            "name": "Mod.Header.General"
+            "name": "Mod.Header.Gameplay"
         },
         {
             "type": "toggle",
-            "name": "Mod.GetUp",
-            "setting": "Features.GetUpExitsMore.Enabled",
-            "description": "Mod.GetUp.Info"
+            "name": "Mod.Hotkeys",
+            "setting": "Features.ActionHotkeys.Enabled",
+            "description": "Mod.Hotkeys.Info"
         },
         {
             "type": "toggle",
@@ -29,21 +29,13 @@
         },
         {
             "type": "toggle",
-            "name": "Mod.StoreOre",
-            "setting": "Features.StoreOre.Enabled",
-            "description": "Mod.StoreOre.Info"
+            "name": "Mod.GetUp",
+            "setting": "Features.GetUpExitsMore.Enabled",
+            "description": "Mod.GetUp.Info"
         },
         {
-            "type": "toggle",
-            "name": "Mod.SpaceMenus",
-            "setting": "Features.SpaceInMenus.Enabled",
-            "description": "Mod.SpaceMenus.Info"
-        },
-        {
-            "type": "toggle",
-            "name": "Mod.Keycaps",
-            "setting": "Features.Keycaps.Enabled",
-            "description": "Mod.Keycaps.Info"
+            "type": "header",
+            "name": "Mod.Header.Interface"
         },
         {
             "type": "toggle",
@@ -52,10 +44,8 @@
             "description": "Mod.Vendors.Info"
         },
         {
-            "type": "toggle",
-            "name": "Mod.AutoTrack",
-            "setting": "Features.DontAutoTrackQuests.Enabled",
-            "description": "Mod.AutoTrack.Info"
+            "type": "header",
+            "name": "Mod.Header.Quests"
         },
         {
             "type": "choice",
@@ -67,6 +57,12 @@
                 { "value": "NewOnly", "name": "Mod.Tutorials.NewOnly" },
                 { "value": "Disabled", "name": "Mod.Tutorials.Disabled" }
             ]
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.AutoTrack",
+            "setting": "Features.DontAutoTrackQuests.Enabled",
+            "description": "Mod.AutoTrack.Info"
         },
         {
             "type": "header",

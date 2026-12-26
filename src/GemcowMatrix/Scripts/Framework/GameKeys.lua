@@ -1,0 +1,78 @@
+--[[
+    GameKeys
+    Reads keys from the game's own settings, and translates their names. UE4SS and the game call some keys different
+    things, like SPACE and SpaceBar.
+
+    - GameKeys.For(inputAction) is the key one of the game's input actions is set to, by its name in UE4SS. Nil if it
+      can't be read right now, or if UE4SS can't hear that key.
+    - GameKeys.Quick() is the one for Quick Action, as it was when GameKeys.ReadQuick last ran.
+    - GameKeys.Modifier(key) is SHIFT, CONTROL or ALT if it's one of those, on either side of the keyboard.
+    - GameKeys.IsDown(key) is whether the game sees it being held. It can't while something else has the keyboard.
+    - GameKeys.PressesButtons(key) is whether the game presses the button you last clicked when you press it.
+]]
+
+local Found = require("Framework.Found")
+local IsReal = require("Framework.Pieces").IsReal
+local State = require("Framework.State.State")
+
+local GameKeys = {}
+
+local QUICK_NAME = "ShiftQuick" -- what the game calls Quick Action
+local QUICK_DEFAULT = "LEFT_SHIFT" -- the game's default, used until the real setting has been read
+
+-- UE4SS's names for the ones that differ.
+local NAMES = {
+    SpaceBar = "SPACE", BackSpace = "BACKSPACE", Enter = "RETURN", CapsLock = "CAPS_LOCK",
+    LeftShift = "LEFT_SHIFT", RightShift = "RIGHT_SHIFT",
+    LeftControl = "LEFT_CONTROL", RightControl = "RIGHT_CONTROL",
+    LeftAlt = "LEFT_ALT", RightAlt = "RIGHT_ALT",
+    MiddleMouseButton = "MIDDLE_MOUSE_BUTTON",
+    ThumbMouseButton = "XBUTTON_ONE", ThumbMouseButton2 = "XBUTTON_TWO",
+}
+local GAME_NAMES = {}
+for game, ours in pairs(NAMES) do GAME_NAMES[ours] = game end
+
+local MODIFIERS = {
+    LEFT_SHIFT = "SHIFT", RIGHT_SHIFT = "SHIFT", LEFT_CONTROL = "CONTROL", RIGHT_CONTROL = "CONTROL",
+    LEFT_ALT = "ALT", RIGHT_ALT = "ALT",
+}
+
+local input -- the game's list of keys, which stays the same until the game closes
+local quick = QUICK_DEFAULT
+
+function GameKeys.For(inputAction)
+    if not IsReal(input) then input = FindFirstOf("EnhancedInputLocalPlayerSubsystem") end
+    if not (IsReal(input) and IsReal(inputAction)) then return nil end
+    for _, key in ipairs(input:QueryKeysMappedToAction(inputAction) or {}) do
+        local isPlain, name = pcall(function() return key.KeyName:ToString() end)
+        if not isPlain then name = key:get().KeyName:ToString() end
+        name = NAMES[name] or name:upper()
+        if Key[name] or MODIFIERS[name] then return name end
+    end
+    return nil
+end
+
+-- By the name in its settings, since its own name isn't in English.
+local function FindQuick()
+    for _, inputAction in ipairs(FindAllOf("InputAction") or {}) do
+        local settings = IsReal(inputAction) and inputAction.PlayerMappableKeySettings
+        if settings and IsReal(settings) and settings.Name:ToString() == QUICK_NAME then return inputAction end
+    end
+    return nil
+end
+
+function GameKeys.ReadQuick() quick = GameKeys.For(Found.Keep("Quick Action", FindQuick)) or quick end
+
+function GameKeys.Quick() return quick end
+
+function GameKeys.Modifier(key) return MODIFIERS[key] end
+
+function GameKeys.IsDown(key)
+    local controller = State.Player()
+    if not controller then return false end
+    return controller:IsInputKeyDown({ KeyName = FName(GAME_NAMES[key] or key) })
+end
+
+function GameKeys.PressesButtons(key) return key == "SPACE" or key == "RETURN" end
+
+return GameKeys

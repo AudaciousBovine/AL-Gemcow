@@ -37,7 +37,7 @@ function Keycaps.Start(context)
             local button = action.Button and action.Button()
             if button and IsReal(button) and button:IsVisible() then
                 wanted[button:GetAddress()] = {
-                    Button = button, Key = action.Key or action.Default, CanPress = button.Button:GetIsEnabled(),
+                    Button = button, Keys = Actions.KeysOf(action), CanPress = button.Button:GetIsEnabled(),
                     Name = action.ButtonName and action.ButtonName(), Icon = action.ButtonIcon,
                 }
             end
@@ -49,7 +49,8 @@ function Keycaps.Start(context)
         local wanted = Wanted()
         for address, old in pairs(shown) do
             local new = wanted[address]
-            local isSame = new and new.Key == old.Key and new.CanPress == old.CanPress and IsReal(old.Put.Line)
+            local isSame = new and table.concat(new.Keys) == table.concat(old.Keys)
+                and new.CanPress == old.CanPress and IsReal(old.Put.Line)
             if not isSame then
                 shown[address] = nil
                 if IsReal(old.Button) then Keycap.Take(old.Put) end
@@ -57,7 +58,7 @@ function Keycaps.Start(context)
         end
         for address, new in pairs(wanted) do
             if not shown[address] then
-                new.Put = Keycap.Put(new.Button, new.Key, new.Name, new.Icon)
+                new.Put = Keycap.Put(new.Button, new.Keys, new.Name, new.Icon)
                 shown[address] = new
             end
         end

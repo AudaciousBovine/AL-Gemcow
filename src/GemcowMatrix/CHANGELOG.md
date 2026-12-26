@@ -18,18 +18,14 @@
 #### Put Tool Down
 - "W" puts the tool you're holding at the Workbench or Reception back where it was, on the table or in the toolbox. The key can be changed in `config.lua`.
 
-#### Store Ore Keys
-- At the Workbench, "Space" stores the ore and "Shift + Space" stores only the small ones, without clicking the ore first. Works while you're holding a tool. Both keys can be changed in `config.lua`.
-
-#### Space in Menus
+#### Action Hotkeys
+- At the Workbench, "Space" stores the ore and "Shift + Space" stores only the small ones, without clicking the ore first. Works while you're holding a tool.
 - "Space" starts work on an ore in the Ore Box, takes out, repairs or crafts a tool, opens the delivery list at the hatch, and presses Continue in dialogue. It never picks an answer for you.
 - Hold "Space" to unlock a Display Cabinet, or the Ability, Shop Upgrade or Tool Upgrade you're pointing at.
 - At an Ore Seller, "Space" inspects an Ore, then puts it back.
 - At a Display Cabinet, "Space" chooses an Exhibit for the slot you're pointing at, or replaces the one that's there, and displays the item you've selected.
 - "Shift + Space" delivers, sells, buys, places a gem in a Stele, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
-- They use what you're pointing at, or else what you've selected. Both keys can be changed in `config.lua`.
-
-#### Keycaps
+- They use what you're pointing at, or else what you've selected. The key can be changed in `config.lua`.
 - Buttons show the key that presses them, like Space or Shift + Space, in the menus with a list of items and on the window for an Ore. The Ore window's buttons are wider, so there's room for them, and its longest names are shorter: "Store" and "Store Pieces".
 
 #### Vendors Show Owned

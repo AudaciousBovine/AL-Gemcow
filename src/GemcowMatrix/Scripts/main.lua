@@ -24,6 +24,9 @@ local FEATURES = {
     "Features.CommissionsBar.CommissionsBar",
 }
 
+-- Features that share one group of settings in config.lua. The rest have their own, with the same name.
+local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys" }
+
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
 local configPath = modFolder .. "/config.lua"
@@ -55,6 +58,7 @@ local function LoadConfig()
     for _, feature in ipairs(running) do
         if feature.OnSettingsChanged then pcall(feature.OnSettingsChanged) end
     end
+    if #running > 0 then pcall(function() require("Framework.Actions").ReadKeys() end) end
     Log("Settings loaded. Mod is " .. (config.Enabled and "on" or "off") .. ".")
     return true
 end
@@ -79,7 +83,8 @@ end)
 if not watching then Log("State could not start: " .. tostring(problem)) end
 
 for _, path in ipairs(FEATURES) do
-    local name = path:match("[^.]+$") -- what it's called in config.lua
+    local name = path:match("[^.]+$")
+    name = SETTINGS[name] or name
     local ok, err = pcall(function()
         local feature = require(path)
         feature.Start({

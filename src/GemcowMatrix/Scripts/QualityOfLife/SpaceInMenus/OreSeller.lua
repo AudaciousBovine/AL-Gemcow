@@ -2,10 +2,10 @@
     OreSeller
     At Reception with an ore seller, inspects the ore you're pointing at. While you're inspecting one, pointing at
     another switches to it, the same as clicking it. Pointing at the same one or at nothing puts it back.
-    With Shift, does the same as the game's own Shift + click, which buys the ore you're pointing at. If you're not
-    pointing at one, it buys the one you've clicked.
+    With Quick Action, does the same as the game's own Quick Action and click, which buys the ore you're pointing at.
+    If you're not pointing at one, it buys the one you've clicked.
 
-    - OreSeller.Use(context, isCareful) does it. isCareful is whether Shift was held.
+    - OreSeller.Use(context, isCareful) does it. isCareful is whether Quick Action was held.
     - OreSeller.Button(isCareful) is the button it would press, if an ore has been clicked.
 
     Putting it back runs the desk's own step, the same one the button runs. Don't open the ore's card to press its
@@ -158,7 +158,7 @@ function OreSeller.Button(isCareful)
     if not card then return nil end
     if isCareful then return card.Button_Buy end
     if not IsReal(desk.InspectedOre) then return card.Button_StartInspect end
-    -- Space puts back the one you're inspecting, so it isn't for any other ore's buttons.
+    -- The key puts back the one you're inspecting, so it isn't for any other ore's buttons.
     return IsFor(card, desk.InspectedOre) and card.Button_PlaceBack or nil
 end
 

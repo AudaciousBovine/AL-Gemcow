@@ -8,7 +8,7 @@
 ]]
 
 local Follow = require("Framework.Follow")
-local IsReal = require("Framework.Pieces").IsReal
+local GameKeys = require("Framework.GameKeys")
 
 local GetUpKey = {}
 
@@ -18,35 +18,11 @@ local GET_UP_FUNCTION = "InpActEvt_IA_LeaveWorkPawn"
 
 GetUpKey.DEFAULT = "S" -- the game's default, used until the real setting has been read
 
--- Keys whose name in the game differs from their name in UE4SS.
-local KEY_NAMES = {
-    SpaceBar = "SPACE", BackSpace = "BACKSPACE", Enter = "RETURN",
-    LeftShift = "LEFT_SHIFT", RightShift = "RIGHT_SHIFT",
-    LeftControl = "LEFT_CONTROL", RightControl = "RIGHT_CONTROL",
-    MiddleMouseButton = "MIDDLE_MOUSE_BUTTON",
-    ThumbMouseButton = "XBUTTON_ONE", ThumbMouseButton2 = "XBUTTON_TWO",
-}
-
-local input -- the game's list of keys, which stays the same until the game closes
 local currentKey
 local tellKey, tellGetUp, run
 
--- Nil if it can't be read right now.
-local function Read()
-    if not IsReal(input) then input = FindFirstOf("EnhancedInputLocalPlayerSubsystem") end
-    local action = StaticFindObject(GET_UP_ACTION)
-    if not (IsReal(input) and IsReal(action)) then return nil end
-    for _, key in ipairs(input:QueryKeysMappedToAction(action) or {}) do
-        local isPlain, name = pcall(function() return key.KeyName:ToString() end)
-        if not isPlain then name = key:get().KeyName:ToString() end
-        name = KEY_NAMES[name] or name:upper()
-        if Key[name] then return name end
-    end
-    return nil
-end
-
 local function Check()
-    local name = Read() or currentKey or GetUpKey.DEFAULT
+    local name = GameKeys.For(StaticFindObject(GET_UP_ACTION)) or currentKey or GetUpKey.DEFAULT
     if name == currentKey then return end
     currentKey = name
     tellKey(name)

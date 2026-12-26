@@ -1,7 +1,7 @@
 --[[
     Store Ore
-    At the Workbench, one key stores the ore and another stores only the small ones, without clicking the ore
-    first. Each key does just the one thing it's for. They work while you're holding a tool too, so you can keep
+    At the Workbench, one key stores the ore, and with Quick Action held it stores only the small ones, without
+    clicking the ore first. They work while you're holding a tool too, so you can keep
     chipping and store the pieces as you go. If you're in the middle of using the tool, it waits for you to let go.
 
     The whole ore is stored with the Workbench's own step, the same one the button on the ore's card runs. That step
@@ -175,17 +175,17 @@ local function OnCardShown(_, card)
 end
 
 function StoreOre.Start(context)
-    local settings = context.Active() or {}
-    local function Add(action, key, default)
+    local function Add(action, isQuick)
         Actions.Add({
-            What = action.What, Key = key, Default = default, In = "Workbench", Context = context,
+            What = action.What, Setting = "Key", Default = "SPACE", Quick = isQuick,
+            In = "Workbench", Context = context,
             Run = function() Store(context, action) end,
             Button = function() return CardButton(action) end, ButtonName = function() return Text(action.Name) end,
             ButtonIcon = action.Icon,
         })
     end
-    Add(STORE, settings.OreKey, "SPACE")
-    Add(STORE_SMALL, settings.SmallOresKey, "SHIFT+SPACE")
+    Add(STORE, false)
+    Add(STORE_SMALL, true)
 
     local function Attempt(what, fn)
         local worked, problem = pcall(fn)

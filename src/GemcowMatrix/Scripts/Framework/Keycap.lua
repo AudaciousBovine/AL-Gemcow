@@ -2,7 +2,7 @@
     Keycap
     Draws keys the way they look on a keyboard, and puts them at the left end of one of the game's buttons.
 
-    - Keycap.Put(button, key, name, icon) shows a key from a mod's config, such as "SPACE" or "SHIFT+R". Name is for a
+    - Keycap.Put(button, keys, name, icon) shows the keys to press, by their names in UE4SS. Name is for a
       button whose own words are too long, and icon is one from Icons for a button that doesn't have any. Leave them out
       to keep the button's own. Gives back what Keycap.Take needs.
     - Keycap.Take(put) takes it all off again, and puts the button's own words back in the middle.
@@ -12,13 +12,13 @@
 ]]
 
 local Icons = require("Framework.Icons")
-local Keys = require("Framework.Keys")
+local GameKeys = require("Framework.GameKeys")
 local Pieces = require("Framework.Pieces")
 local Text = require("Framework.Localization").Text
 
 local Keycap = {}
 
-local HEIGHT, SPACE_WIDTH, SHIFT_WIDTH, LETTER_WIDTH = 20, 44, 44, 8
+local HEIGHT, SPACE_WIDTH, HELD_WIDTH, LETTER_WIDTH = 20, 44, 44, 8
 local LINE_WIDTH, LINE_HEIGHT, LINE_DROP = 20, 2, 4 -- the underscore on Space
 local TOP_EDGE, BOTTOM_EDGE = 1, 3 -- thicker at the bottom, so it looks like it can be pressed
 local GAP, PLUS_WIDTH = 3, 10
@@ -61,9 +61,8 @@ end
 
 local function Word(controller, words) return Pieces.Text(controller, words, "SS", EDGE) end
 
-local function ShiftCap(controller, owner)
-    return Cap(owner, Word(controller, Text("Keys.Shift")), SHIFT_WIDTH), SHIFT_WIDTH
-end
+-- Which side of the keyboard it's on is left out.
+local HELD_NAMES = { SHIFT = "Keys.Shift", CONTROL = "Keys.Control", ALT = "Keys.Alt" }
 
 local function KeyCap(controller, owner, key)
     if key == "SPACE" then
@@ -71,6 +70,8 @@ local function KeyCap(controller, owner, key)
         line:SetRenderTranslation({ X = 0, Y = LINE_DROP })
         return Cap(owner, line, SPACE_WIDTH), SPACE_WIDTH
     end
+    local held = GameKeys.Modifier(key)
+    if held then return Cap(owner, Word(controller, Text(HELD_NAMES[held])), HELD_WIDTH), HELD_WIDTH end
     local name = NameOf(key)
     local width = math.max(HEIGHT, #name * LETTER_WIDTH + LETTER_WIDTH)
     return Cap(owner, Word(controller, name), width), width
@@ -107,9 +108,7 @@ function Keycap.AddIcon(button, icon, colour)
     return place
 end
 
-function Keycap.Put(button, key, name, icon)
-    local keyName, needsShift = Keys.Read(key)
-    if not keyName then error(tostring(key) .. " isn't a key") end
+function Keycap.Put(button, keys, name, icon)
     local controller = button:GetOwningPlayer()
     local line, width = Pieces.Plain("HorizontalBox", button), 0
     local function Add(piece, pieceWidth)
@@ -117,11 +116,10 @@ function Keycap.Put(button, key, name, icon)
         Pieces.NextInLine(line, piece, gap)
         width = width + gap + pieceWidth
     end
-    if needsShift then
-        Add(ShiftCap(controller, button))
-        Add(Pieces.InBox(button, Word(controller, "+"), PLUS_WIDTH), PLUS_WIDTH)
+    for i, key in ipairs(keys) do
+        if i > 1 then Add(Pieces.InBox(button, Word(controller, "+"), PLUS_WIDTH), PLUS_WIDTH) end
+        Add(KeyCap(controller, button, key))
     end
-    Add(KeyCap(controller, button, keyName))
     line:SetVisibility(Pieces.CLICK_THROUGH)
     line:SetRenderOpacity(button.Button:GetIsEnabled() and 1 or CANT_PRESS)
     Pieces.Layer(button.Overlay_1, line, Pieces.LEFT, Pieces.MIDDLE, { Left = BUTTON_EDGE })

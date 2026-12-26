@@ -4,9 +4,12 @@
     top of State's stack. That's read once, when the key goes down, so anything that opens because of a press has to
     wait for the next one.
 
-    Actions.Add({ What = "Storing the ore", Key = "SPACE", In = "Workbench", Context = context, Run = function })
-    - Key is from the mod's config, such as "SPACE", or "SHIFT+SPACE" for one that needs Shift held.
+    Actions.Add({ What = "Storing the ore", Setting = "Key", Default = "SPACE", In = "Workbench", Context = context,
+        Run = function })
+    - Setting is what the key is called in the feature's settings. Key is the key itself, if it's not from there.
     - Default is the key to use if that one isn't a key.
+    - Quick = true is for one that needs Quick Action held too. That's Left Shift, unless it's changed in the game's
+      settings.
     - In is the place or menu that has to be on top, by its name in Places or Menus, or a list of them.
     - Run happens on the game's thread, and gets the name of what was on top. A problem in it is written to the log
       with What.
@@ -14,11 +17,16 @@
     GameUsesIt = true is for a key the game uses for the same kind of thing. The action is then picked by the stack from
     just before the press. If the game changed anything because of it, that was the one thing, and Run doesn't happen.
 
+    Actions.ReadKeys() looks at the settings again, for keys that have changed.
     Actions.ChangeKey(action, key) is for a key that's set in the game's own settings.
+    Actions.KeysOf(action) is every key to press for it, in order.
+    Actions.LastKey() is the key that ran the last action, without Quick Action.
+    Actions.IsGamePressing(button) is whether the game presses that button for the same key press by itself.
     Actions.Try(action) runs it for something other than its key, such as a button on the screen.
     Actions.AreBlocked() is whether something is going on that none of our keys should interrupt.
 ]]
 
+local GameKeys = require("Framework.GameKeys")
 local Keys = require("Framework.Keys")
 local State = require("Framework.State.State")
 
@@ -29,7 +37,13 @@ local BLOCKED_BY = { "Loading", "System", "Paused", "Cutscene", "Typing" }
 
 local FRAMES_TO_WAIT = 2 -- the game uses some of the same keys, and it goes first
 
-local byKey = {} -- for each key, its actions by what has to be on top
+-- What can be held along with a key. UE4SS only runs a key's callback when exactly its modifiers are held.
+local HELD = { "SHIFT", "CONTROL", "ALT" }
+
+local all = {}
+local byKey = {} -- for each key, its Plain actions and its Quick ones, by what has to be on top
+local heard = {} -- which keys are listened to, since that can't be undone
+local lastKey
 
 function Actions.AreBlocked()
     for _, state in ipairs(BLOCKED_BY) do
@@ -67,25 +81,41 @@ local function Run(action, top)
     if not worked then action.Context.Log(action.What .. " didn't work: " .. tostring(problem)) end
 end
 
-local function OnPress(actions)
+local function OnPress(key, actions)
     local action, top, before = Fitting(actions)
     if not action then return end
     ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
         local didGameAct = action.GameUsesIt and (Actions.AreBlocked() or not IsSame(before, State.Stack()))
-        if not didGameAct then Run(action, top) end
+        if didGameAct then return end
+        lastKey = key
+        Run(action, top)
     end)
 end
 
--- UE4SS only runs a key's callback when exactly its modifiers are held, so Space never runs with Shift + Space.
-local function Listen(key, needsShift, actions)
+-- The key's plain actions, or its quick ones if Quick Action is held too. Nil if something else is.
+local function Wanted(key, modifier)
+    local both, quick = byKey[key], GameKeys.Quick()
+    if not both then return nil end -- nothing uses it anymore
+    if modifier then return modifier == GameKeys.Modifier(quick) and both.Quick or nil end
+    local isQuick = not GameKeys.Modifier(quick) and GameKeys.IsDown(quick)
+    return isQuick and both.Quick or both.Plain
+end
+
+local function Listen(key, modifier)
+    local name = key .. (modifier or "")
+    if heard[name] then return end
+    heard[name] = true
     local function Heard()
         ExecuteInGameThread(function()
-            local worked, problem = pcall(OnPress, actions)
+            local worked, problem = pcall(function()
+                local actions = Wanted(key, modifier)
+                if actions then OnPress(key, actions) end
+            end)
             if not worked then print("[GemcowMatrix] Hearing a key didn't work: " .. tostring(problem) .. "\n") end
         end)
     end
-    if needsShift then
-        RegisterKeyBind(Key[key], { ModifierKey.SHIFT }, Heard)
+    if modifier then
+        RegisterKeyBind(Key[key], { ModifierKey[modifier] }, Heard)
     else
         RegisterKeyBind(Key[key], Heard)
     end
@@ -93,47 +123,84 @@ end
 
 local function PlacesOf(action) return type(action.In) == "table" and action.In or { action.In } end
 
-function Actions.Add(action)
-    local key, needsShift = Keys.Read(action.Key or action.Default)
+-- What it's set to. Nil if that's from a feature that's off, or it isn't set to anything.
+local function WantedKey(action)
+    if action.Key then return action.Key end
+    local settings = action.Setting and action.Context.Active()
+    return settings and settings[action.Setting]
+end
+
+local function Bind(action)
+    local wanted = WantedKey(action) or action.Default
+    local key = Keys.Read(wanted)
     if not key then
-        action.Context.Log(tostring(action.Key) .. " isn't a key, using " .. action.Default .. " instead.")
-        key, needsShift = Keys.Read(action.Default)
+        action.Context.Log(tostring(wanted) .. " isn't a key, using " .. action.Default .. " instead.")
+        key = Keys.Read(action.Default)
     end
-    local name = (needsShift and "SHIFT+" or "") .. key
-    if not byKey[name] then
-        byKey[name] = {}
-        Listen(key, needsShift, byKey[name])
+    action.IsOn = key
+    byKey[key] = byKey[key] or { Plain = {}, Quick = {} }
+    Listen(key)
+    if action.Quick then
+        for _, modifier in ipairs(HELD) do Listen(key, modifier) end
     end
+    local actions = action.Quick and byKey[key].Quick or byKey[key].Plain
     for _, place in ipairs(PlacesOf(action)) do
         -- Two for the same press would mean one of them never runs, so say so instead of picking quietly.
-        local other = byKey[name][place]
+        local other = actions[place]
         if other then
             action.Context.Log(("%s and %s both use %s in the %s, so %s is off there."):format(
-                other.What, action.What, name, place, action.What))
+                other.What, action.What, key, place, action.What))
         else
-            byKey[name][place] = action
+            actions[place] = action
         end
     end
+end
+
+function Actions.Add(action)
+    all[#all + 1] = action
+    Bind(action)
+end
+
+-- All of them, since changing one can make room for another.
+local function BindAll()
+    byKey = {}
+    for _, action in ipairs(all) do Bind(action) end
+end
+
+function Actions.ReadKeys()
+    for _, action in ipairs(all) do
+        local wanted = WantedKey(action)
+        if wanted and Keys.Read(wanted) ~= action.IsOn then return BindAll() end
+    end
+end
+
+function Actions.KeysOf(action)
+    if action.Quick then return { GameKeys.Quick(), action.IsOn } end
+    return { action.IsOn }
+end
+
+function Actions.LastKey() return lastKey end
+
+function Actions.IsGamePressing(button)
+    return GameKeys.PressesButtons(lastKey) and button.Button:HasKeyboardFocus()
 end
 
 -- Every action that a key could run right now.
 function Actions.Here()
     local here, top = {}, State.Top()
-    for _, actions in pairs(byKey) do
-        local action = ActionFor(actions, top)
-        if action and action.Context.Active() then here[#here + 1] = action end
+    for _, both in pairs(byKey) do
+        for _, actions in pairs(both) do
+            local action = ActionFor(actions, top)
+            if action and action.Context.Active() then here[#here + 1] = action end
+        end
     end
     return here
 end
 
 function Actions.ChangeKey(action, key)
-    for _, actions in pairs(byKey) do
-        for place, other in pairs(actions) do
-            if other == action then actions[place] = nil end
-        end
-    end
+    local isNew = action.IsOn == nil
     action.Key = key
-    Actions.Add(action)
+    if isNew then Actions.Add(action) else BindAll() end
 end
 
 function Actions.Try(action)
@@ -142,5 +209,18 @@ function Actions.Try(action)
     local fitting, top, before = Fitting(fits)
     if fitting and IsSame(before, State.Stack()) then Run(action, top) end
 end
+
+-- Keys can only be changed in the pause menu, or before a save is loaded.
+local function ReadQuick()
+    local worked, problem = pcall(GameKeys.ReadQuick)
+    if not worked then print("[GemcowMatrix] Reading Quick Action didn't work: " .. tostring(problem) .. "\n") end
+end
+local wasInSystem = false
+State.Follow(function()
+    local isInSystem = State.Is("System")
+    if wasInSystem and not isInSystem then ReadQuick() end
+    wasInSystem = isInSystem
+end)
+State.OnArrive(ReadQuick)
 
 return Actions

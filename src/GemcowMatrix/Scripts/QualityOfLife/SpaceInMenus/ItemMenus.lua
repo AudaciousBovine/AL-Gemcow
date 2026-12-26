@@ -2,10 +2,11 @@
     ItemMenus
     In the menus with a list of items, such as the Toolbox, presses the main button for an item. They're all the same
     window. Menus is the list of them, by name, and what the button does. The Careful ones use something up or spend
-    money, so they need Shift. The JustOne ones do a single one, without asking how many. The
+    money, so they need Quick Action. The JustOne ones do a single one, without asking how many. The
     OnlySelected ones ignore what you're pointing at, so you can't use up or pay for something by accident.
 ]]
 
+local Actions = require("Framework.Actions")
 local JustOne = require("QualityOfLife.SpaceInMenus.JustOne")
 local Pieces = require("Framework.Pieces")
 local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
@@ -38,8 +39,8 @@ ItemMenus.Menus = {
     ["Place in Slot"] = { What = "Placing the gem", Careful = true, OnlySelected = true }, -- at a stele
 }
 
--- For any other list. There's no telling what its button does, so it needs Shift, like the ones that use something up.
--- It also never waits for a button, or picking something else in the meantime would use that instead.
+-- For any other list. There's no telling what its button does, so it needs Quick Action, like the ones that use
+-- something up. It also never waits for a button, or picking something else in the meantime would use that instead.
 ItemMenus.New = { What = "Using the item", OnlySelected = true, OnlyNow = true }
 
 local function RowPointedAt()
@@ -115,7 +116,7 @@ function ItemMenus.Use(context, action)
         local buttons = ItemButtons(page)
         local button = MainButton(buttons, action)
         if button then
-            local isGamePressing = button.Button:HasKeyboardFocus()
+            local isGamePressing = Actions.IsGamePressing(button)
             if not PressOnce(button) then return action.OnlyNow == true end
             context.Log(what .. ", with the button " .. button.Text:ToString() .. ".")
             if not action.JustOne then return true end

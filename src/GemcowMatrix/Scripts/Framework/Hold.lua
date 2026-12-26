@@ -9,8 +9,8 @@
     if the key isn't down.
 ]]
 
+local GameKeys = require("Framework.GameKeys")
 local Pieces = require("Framework.Pieces")
-local State = require("Framework.State.State")
 
 local Hold = {}
 
@@ -22,11 +22,6 @@ local ASKS_IF_PRESSED = "/Script/UMG.Button:IsPressed"
 local held -- the address of the button being held, or nil
 local isFollowing = false
 local preHook, postHook -- the numbers for our hook while it's on
-
-local function IsDown(key)
-    local controller = State.Player()
-    return controller ~= nil and controller:IsInputKeyDown({ KeyName = FName(key) })
-end
 
 local function IsHeld(self) return held ~= nil and self:get():GetAddress() == held end
 
@@ -51,7 +46,7 @@ end
 
 function Hold.Key(key, eachFrame, onLetGo)
     if isFollowing then return true end
-    if not IsDown(key) then
+    if not GameKeys.IsDown(key) then
         -- Something else on the screen has the keyboard. Giving it back to the game means the next press works.
         StaticFindObject(LIBRARY):SetFocusToGameViewport()
         return false
@@ -61,7 +56,7 @@ function Hold.Key(key, eachFrame, onLetGo)
     local function Again()
         ExecuteInGameThreadAfterFrames(1, function()
             local worked, isDone = pcall(function()
-                return not IsDown(key) or (eachFrame and eachFrame(os.clock() - since))
+                return not GameKeys.IsDown(key) or (eachFrame and eachFrame(os.clock() - since))
             end)
             if worked and not isDone then return Again() end
             isFollowing = false

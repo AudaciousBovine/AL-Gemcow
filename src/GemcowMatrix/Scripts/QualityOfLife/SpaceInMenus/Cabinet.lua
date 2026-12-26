@@ -5,6 +5,7 @@
     there's something in it already, it replaces that.
 ]]
 
+local Actions = require("Framework.Actions")
 local Hold = require("Framework.Hold")
 local Pieces = require("Framework.Pieces")
 local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
@@ -15,7 +16,6 @@ local Cabinet = {}
 
 local IsReal = Pieces.IsReal
 local CABINET = "Display Cabinet"
-local HOLD_KEY = "SpaceBar" -- the game's name for it
 local SECONDS_TO_HOLD = 1
 local LINE_MATERIAL = "/Game/AGCMC/OreAndGem/FacetTable/Assets/MI_UIProgress_Upgrade"
 local LINE_HEIGHT, LINE_EDGES = 3, { Left = 3, Top = 0, Right = 3, Bottom = 3 } -- the same as the game's
@@ -76,7 +76,7 @@ local function HoldToUnlock(context, owner)
         if not (drew and IsReal(line) and IsReal(material)) then return end
         material:SetScalarParameterValue(FName("UpperBound"), amount)
     end
-    local isHolding = Hold.Key(HOLD_KEY, function(seconds)
+    local isHolding = Hold.Key(Actions.LastKey(), function(seconds)
         if owner.Unlocked then return true end
         ShowProgress(math.min(seconds / SECONDS_TO_HOLD, 1))
         if seconds < SECONDS_TO_HOLD then return false end

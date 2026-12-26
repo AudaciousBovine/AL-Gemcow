@@ -82,25 +82,15 @@ return {
             Key = "W",
         },
 
-        -- At the Workbench, stores the ore, or only the small ones. Changing a key needs a game restart.
-        StoreOre = {
+        -- One key that presses the main button for you, for what you're pointing at or have selected. The buttons show
+        -- which key it is.
+        ActionHotkeys = {
             Enabled = true,
-            OreKey = "SPACE",
-            SmallOresKey = "SHIFT+SPACE",
-        },
 
-        -- Presses the main button of a menu, for what you're pointing at or have selected. Key works on ores,
-        -- and takes out, repairs and crafts tools. CarefulKey delivers, sells, buys and enjoys. Changing a key
-        -- needs a game restart.
-        SpaceInMenus = {
-            Enabled = true,
+            -- By itself, it works on and stores ores, and takes out, repairs and crafts tools. With Quick Action held
+            -- too, it stores small ores, delivers, sells, buys and enjoys. Quick Action is Left Shift, unless you
+            -- change it in the game's settings.
             Key = "SPACE",
-            CarefulKey = "SHIFT+SPACE",
-        },
-
-        -- Shows which key presses a button, on the button itself. Changing a key above changes what it shows.
-        Keycaps = {
-            Enabled = true,
         },
 
         -- A bar at your stations that lists the commissions you've accepted.

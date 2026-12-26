@@ -4,13 +4,13 @@
     of what you point at in each menu, and the name of what counts how long it's been held.
 ]]
 
+local Actions = require("Framework.Actions")
 local Hold = require("Framework.Hold")
 local Pieces = require("Framework.Pieces")
 
 local HoldToUnlock = {}
 
 local IsReal = Pieces.IsReal
-local HOLD_KEY = "SpaceBar" -- the game's name for it
 
 HoldToUnlock.Units = {
     Abilities = { Class = "WBP_Talent_C", Progress = "LearnHoldProgress" },
@@ -22,7 +22,7 @@ function HoldToUnlock.Use(context, kind)
     for _, unit in ipairs(FindAllOf(kind.Class) or {}) do
         local button = IsReal(unit) and IsReal(unit.WBP_GCMCButton) and unit.WBP_GCMCButton.Button
         if button and IsReal(button) and button:IsHovered() then
-            local isHolding = Hold.Button(button, HOLD_KEY, function(seconds)
+            local isHolding = Hold.Button(button, Actions.LastKey(), function(seconds)
                 context.Log(("Held for %.1f seconds; the game counted %s."):format(seconds,
                     IsReal(unit) and tostring(unit[kind.Progress]) or "nothing"))
             end)
