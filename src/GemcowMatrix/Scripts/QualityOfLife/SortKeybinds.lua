@@ -34,8 +34,8 @@ local GROUPS = {
     -- While walking around.
     { "Keybinds.Gameplay", "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Sprint", "Crouch",
         "TryInteract", "QuickMove" },
-    { "Keybinds.Station", "LeaveWorkPawn", "LeftKey", "RightKey", "ActionKey", "ShiftQuick",
-        "MonocleShow", "MonocleSwitch" },
+    { "Keybinds.Station", "LeaveWorkPawn", "LeftKey", "RightKey", "ActionKey", "CommissionsBar",
+        "ShiftQuick", "MonocleShow", "MonocleSwitch" },
     { "Keybinds.Storage", "RotateOre", "DiscardOre", "InspectOre", "ShowMineralTypes" },
     -- With a tool in your hand.
     { "Keybinds.ToolMode", "PutToolDown", "ToolAdjust1", "ToolAdjust2", "ToolFunction", "CycleConsumable" },

@@ -89,6 +89,8 @@
     "Mod.Tutorials.Disabled": "Disabled",
     "Mod.Commissions": "Commissions Bar",
     "Mod.Commissions.Info": "A bar that lists your commissions at the ore box, faceting table, workstation and jewellery bench.",
+    "Mod.ToggleKey": "Commissions Bar Key",
+    "Mod.ToggleKey.Info": "Shrinks the Commissions Bar to a small button, and brings it back.",
     "Mod.ToggleSize": "Commission Toggle Size",
     "Mod.ToggleSize.Info": "How big the Commissions Bar's button is when the bar is minimized.",
     "Mod.ToggleSize.Small": "Small",

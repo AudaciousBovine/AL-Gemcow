@@ -2,13 +2,16 @@
     BarPieces
     What's on the commissions bar: the header, the row of orders to pick from, a row for each commission with its card
     under it, and the small button the bar shrinks to. It only makes them. CommissionsBar decides when, and what's open.
+    A key shrinks the bar too, and brings it back.
 
     BarPieces.Start(bar) gets the table that CommissionsBar shares with its parts.
 ]]
 
+local Actions = require("Framework.Actions")
 local Card = require("Features.CommissionsBar.Card")
 local CommissionOrder = require("Features.CommissionsBar.CommissionOrder")
 local Commissions = require("Features.CommissionsBar.Commissions")
+local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 local ReserveButtons = require("Features.CommissionsBar.ReserveButtons")
@@ -40,11 +43,33 @@ local DIM = { R = 1.0, G = 1.0, B = 1.0, A = 0.35 } -- nothing reserved for this
 local ROW_OPACITY = 0.7 -- what the game uses for its own rows
 local DARK = { R = 0.0, G = 0.0, B = 0.0, A = 0.75 }
 
+-- Everywhere the bar can be, by State's names.
+local WHERE = {
+    "Ore Box", "Workbench", "Faceting Table", "Jewelry Station", "Gem Case", "Faceting Options", "Choose Facet Cut",
+}
+
 BarPieces.WIDTH = WIDTH
 
 local bar
 
-function BarPieces.Start(shared) bar = shared end
+local function OnKey()
+    if not Pieces.IsReal(bar.Window) then return end
+    bar.IsSmall = not bar.IsSmall
+    bar.Rebuild()
+end
+
+function BarPieces.Start(shared)
+    bar = shared
+    local context = { Active = bar.Settings, Log = bar.Log }
+    Actions.Add({
+        What = "Shrinking the Commissions Bar", Setting = "ToggleKey", Default = "J", In = WHERE, Context = context,
+        Run = OnKey,
+    })
+    ExtraKeyRows.Add({
+        Name = "CommissionsBar", Words = "Mod.Commissions", Info = "Mod.ToggleKey.Info",
+        Setting = "Features.CommissionsBar.ToggleKey", Context = context,
+    })
+end
 
 -- With no icon it's a see-through button, for making a whole row clickable.
 local function MakeButton(controller, icon, click)

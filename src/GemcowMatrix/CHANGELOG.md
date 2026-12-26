@@ -60,6 +60,7 @@
 - Reserve an Ore or Faceted Gem for a Commission. Reserved ones get a scroll icon, gold for the open Commission and silver for others, and also show when you deliver.
 - "Shift + R" reserves the Gem you've selected, or the Ore you've selected or are pointing at, for the open Commission. Press it again to take it off. "R" by itself still rotates an Ore. It uses the game's key for rotating an Ore, which is called Storage Action on the Keybinds page now.
 - Sort the list by time left, type or mineral, or keep the game's order. Right-click the sort button to flip it.
+- "J" shrinks it to a small button, and brings it back the way it was. The key can be changed in the mod's settings.
 - Drag it by its header, or minimize it to a small button that can be dragged too. Settings for the button's size, and for one shared location or a separate one for each station and menu.
 
 #### Quests

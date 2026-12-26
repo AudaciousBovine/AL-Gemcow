@@ -154,6 +154,12 @@
             "description": "Mod.Commissions.Info"
         },
         {
+            "type": "key",
+            "name": "Mod.ToggleKey",
+            "setting": "Features.CommissionsBar.ToggleKey",
+            "description": "Mod.ToggleKey.Info"
+        },
+        {
             "type": "choice",
             "name": "Mod.ToggleSize",
             "setting": "Features.CommissionsBar.ToggleSize",
