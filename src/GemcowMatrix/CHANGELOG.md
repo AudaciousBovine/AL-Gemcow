@@ -35,6 +35,12 @@
 #### Vendors Show Owned
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).
 
+#### Sort Keybinds
+- The game's Keybinds settings are sorted by where you use each key: Gameplay, Menu, Station, Tool Mode, Storage and Jewellery Editing. Your keys stay the same.
+
+#### Keybinds in Main Menu
+- The Keybinds settings are in the main menu too, so you don't have to load a save to change a key.
+
 #### Commissions Bar
 - A bar that lists your Commissions at the Ore Box, Faceting Table, Workbench and Jewellery Bench, and in the Cutting Options, Choose Facet Cut and Gem Case.
 - Click a Commission to open it. Icons show its type and when it's due: yellow for tomorrow, red for today.

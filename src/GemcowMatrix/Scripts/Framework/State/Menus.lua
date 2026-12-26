@@ -51,6 +51,7 @@ Menus.BY_MOUSE = {
     WBP_Log_C = { Name = "Calendar", TurnsOn = MENU },
     WBP_ReservePocket_C = { Name = "Reserve Fund", TurnsOn = MENU },
     ReserveDrawerTransition = { TurnsOn = { "Loading" } }, -- the drawer sliding open, just before the Reserve Fund
+    QuickMove = { TurnsOn = {} }, -- Map Travel's click to walk. You're only walking around.
     TutorialBigWindow = { Name = "Tutorial", TurnsOn = MENU },
     TutorialReviewBigWindow = { Name = "Tutorial", TurnsOn = { "System" } }, -- from the pause menu
     GemcowBezel = { Name = "Bezel", TurnsOn = { "Paused", "Typing" } }, -- its settings, which our own mod asks for

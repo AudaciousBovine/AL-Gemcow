@@ -53,6 +53,16 @@ return {
             },
         },
 
+        -- Sorts the keys in the game's Keybinds settings by where you use them.
+        SortKeybinds = {
+            Enabled = true,
+        },
+
+        -- Shows the Keybinds settings in the main menu too, so you don't have to load a save first.
+        KeybindsInMainMenu = {
+            Enabled = true,
+        },
+
         -- Only you choose which quest is tracked. Getting a new quest or loading a save doesn't change it.
         DontAutoTrackQuests = {
             Enabled = true,

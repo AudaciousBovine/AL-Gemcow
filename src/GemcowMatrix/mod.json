@@ -81,6 +81,18 @@
             "description": "Mod.Vendors.Info"
         },
         {
+            "type": "toggle",
+            "name": "Mod.Keybinds",
+            "setting": "Features.SortKeybinds.Enabled",
+            "description": "Mod.Keybinds.Info"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.MenuKeybinds",
+            "setting": "Features.KeybindsInMainMenu.Enabled",
+            "description": "Mod.MenuKeybinds.Info"
+        },
+        {
             "type": "header",
             "name": "Mod.Header.Quests"
         },

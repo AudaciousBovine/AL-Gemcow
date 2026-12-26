@@ -14,6 +14,8 @@ local TAG = "[GemcowMatrix] "
 local FEATURES = {
     "QualityOfLife.GetUpExitsMore",
     "QualityOfLife.VendorsShowOwned",
+    "QualityOfLife.SortKeybinds",
+    "QualityOfLife.KeybindsInMainMenu",
     "QualityOfLife.DontAutoTrackQuests",
     "QualityOfLife.SkipTutorials",
     "QualityOfLife.SwitchStations",
