@@ -163,8 +163,9 @@ function PutToolDown.Start(context)
     end)
 
     Actions.Add({
-        What = "Putting the tool down", Setting = "Key", Default = "W", In = { "Workbench", "Reception" },
-        Context = context, Run = function() PutDown(context) end,
+        What = "Putting the tool down", Row = "PutToolDown", Setting = "Key", Default = "W",
+        In = { "Workbench", "Reception" }, Hands = "Tool", Context = context,
+        Run = function() PutDown(context) end,
     })
     ExtraKeyRows.Add({
         Name = "PutToolDown", Words = "Mod.PutDown", Info = "Mod.PutDownKey.Info",

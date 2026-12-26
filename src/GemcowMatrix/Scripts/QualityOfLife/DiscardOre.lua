@@ -50,8 +50,8 @@ end
 function DiscardOre.Start(context)
     local function Add(place, discard, button)
         Actions.Add({
-            What = "Discarding the ore", Setting = "Key", Default = "X", Quick = true, In = place, Context = context,
-            Button = button,
+            What = "Discarding the ore", Row = "DiscardOre", Setting = "Key", Default = "X", Quick = true, In = place,
+            Context = context, Button = button,
             Run = function()
                 if not Wait.IsWaiting() then discard() end
             end,
@@ -62,7 +62,7 @@ function DiscardOre.Start(context)
 
     ExtraKeyRows.Add({
         Name = "DiscardOre", Words = "Mod.Discard", Info = "Mod.DiscardKey.Info",
-        Setting = "Features.DiscardOre.Key", Quick = true, Context = context,
+        Setting = "Features.DiscardOre.Key", Context = context,
     })
 end
 

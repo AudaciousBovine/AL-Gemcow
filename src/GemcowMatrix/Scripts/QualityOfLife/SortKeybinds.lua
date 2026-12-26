@@ -7,13 +7,21 @@
     game's headings are hidden.
     Every key is shown as a keycap, like in the rest of the mod, and the reset buttons are icons, so they don't push the
     keys over.
+
+    Right-clicking a key unbinds it. The game goes back to a key's default if it has
+    none, so the game's own keys are set to one that hardly any keyboard has instead, and that one is made to do nothing.
+    The game saves that like any other.
 ]]
 
+local Actions = require("Framework.Actions")
 local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local Follow = require("Framework.Follow")
+local GameKeys = require("Framework.GameKeys")
 local Icons = require("Framework.Icons")
+local KeyGroups = require("Framework.KeyGroups")
 local Keycap = require("Framework.Keycap")
 local Pieces = require("Framework.Pieces")
+local SilenceKey = require("Framework.SilenceKey")
 local State = require("Framework.State.State")
 local Text = require("Framework.Localization").Text
 
@@ -24,35 +32,23 @@ local MENU_CLASS = "/Game/AGCMC/MenuAndSetting/WBP_PauseMenu.WBP_PauseMenu_C" --
 local HEADING_CLASS = "/Game/AGCMC/MenuAndSetting/WBP_SettingSubTitle.WBP_SettingSubTitle_C"
 local PAGE_OPENS = "Button_Setting_Keybinds" -- part of the name of what runs when you pick the page
 
--- Each heading's tag, then its keys in order, by the game's own names for them. The game starts some names with where
--- they're used, such as "Jewellery Editing: ". NoPrefix takes that off, since the heading already says it.
-local GROUPS = {
-    -- These work almost anywhere.
-    { "Keybinds.General", "ClosePause", "PocketWatch", "CloseTutorial", "CharacterMenu", "ContinueKey" },
-    -- The pages of your own menu.
-    { "Keybinds.Character", "InventoryWindow", "AbilityWindow", "AdornmentWindow", "ReputationWindow", "CodexWindow" },
-    -- While walking around.
-    { "Keybinds.Gameplay", "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Sprint", "Crouch",
-        "TryInteract", "QuickMove" },
-    { "Keybinds.Station", "LeaveWorkPawn", "LeftKey", "RightKey", "ActionKey", "CommissionsBar",
-        "ShiftQuick", "MonocleShow", "MonocleSwitch" },
-    { "Keybinds.Storage", "RotateOre", "DiscardOre", "InspectOre", "ShowMineralTypes" },
-    -- With a tool in your hand.
-    { "Keybinds.ToolMode", "PutToolDown", "ToolAdjust1", "ToolAdjust2", "ToolFunction", "CycleConsumable" },
-    { "Keybinds.Jewellery", "CompControlMove", "CompControlRotate", "CompControlScale", NoPrefix = true },
-}
 -- Clearer names for some of the game's keys. Info is a new description, for one that we made do more.
 local NAMES = {
     QuickMove = { Tag = "Keybinds.QuickTravel" },
     RotateOre = { Tag = "Keybinds.StorageAction", Info = "Keybinds.StorageAction.Info" },
+    ToolFunction = { Tag = "Keybinds.ConsumableMenu" },
+    CycleConsumable = { Tag = "Keybinds.CycleForward" },
 }
+-- The game's rows that are hidden while ours do their job, and the row of ours to look for.
+local REPLACED = { ToolAdjust1 = "ToolSlidersBack1Key", ToolAdjust2 = "ToolSlidersBack1Key" }
 local RESET_SIZE, RESET_GAP = 37.5, 10 -- as wide as the game makes it tall, and the game's space beside it
 -- It goes over the empty space before the key instead of taking up its own, which would push the key over.
 local RESET_EDGES = { Left = -RESET_SIZE - RESET_GAP, Top = -20, Right = RESET_GAP, Bottom = -20 }
 local OTHER = "Keybinds.Other" -- for any that an update adds
 
-local boxes = {} -- the game's key boxes on the page that's open, by address
-local renamed = {} -- the rows whose names change, by address. Tag is the new one, or it only loses its first part.
+-- By their full names, which have the menu they're in. A new menu's rows can get the addresses of ones that are gone.
+local boxes = {} -- the game's key boxes on the page that's open
+local renamed = {} -- the rows whose names change. Tag is the new one, or it only loses its first part.
 
 local function PathOf(piece) return piece:GetClass():GetFullName():match("^%S+%s+(.+)$") end
 
@@ -63,12 +59,12 @@ end
 
 -- The game writes the name again each time the row is drawn, so this runs after that too.
 local function Rename(row)
-    local change = renamed[row:GetAddress()]
+    local change = renamed[row:GetFullName()]
     if not change then return end
     local name = change.Tag and Text(change.Tag) or WithoutPrefix(row.Text_Name.Text:ToString())
     if not name then return end
     row.Text, row.Text_Name.Text = FText(name), FText(name)
-    if change.Info then row.DetailText = FText(Text(change.Info)) end
+    if change.Info then row.DetailText = FText(ExtraKeyRows.WithHint(Text(change.Info))) end
     row.Text_Name:Refresh()
 end
 
@@ -77,7 +73,7 @@ local function KeyOf(row)
     if row:GetClass():GetFName():ToString() ~= "WBP_SettingBar_C" then return nil end
     local box = row.NamedSlot:GetContent()
     if not IsReal(box) then return "?" end
-    boxes[box:GetAddress()] = { Box = box, Row = row }
+    boxes[box:GetFullName()] = { Box = box, Row = row }
     return box.InputName:ToString()
 end
 
@@ -117,11 +113,17 @@ local function Sort(menu, attempt)
     end
     for _, heading in ipairs(headings) do heading:SetVisibility(Pieces.HIDDEN) end
     for _, row in ipairs(rows) do
-        attempt("Changing a reset button", function() UseResetIcon(row) end)
+        attempt("Changing a row", function()
+            UseResetIcon(row)
+            row.DetailText = FText(ExtraKeyRows.WithHint(row.DetailText:ToString()))
+        end)
     end
     for name, row in pairs(ExtraKeyRows.Make(menu, attempt)) do
         rows[#rows + 1] = row
         byKey[name] = row
+    end
+    for theirs, ours in pairs(REPLACED) do
+        if byKey[theirs] and byKey[ours] then byKey[theirs]:SetVisibility(Pieces.HIDDEN) end
     end
 
     -- Adding a row again moves it to the end.
@@ -130,14 +132,14 @@ local function Sort(menu, attempt)
         list:AddChild(row)
         moved[row:GetAddress()] = true
     end
-    for _, group in ipairs(GROUPS) do
+    for _, group in ipairs(KeyGroups.Groups) do
         AddHeading(list, controller, group[1])
         for i = 2, #group do
             local key = group[i]
             local row = byKey[key]
             if row then
                 local new = NAMES[key] or group.NoPrefix and {}
-                if new then renamed[row:GetAddress()] = { Row = row, Tag = new.Tag, Info = new.Info } end
+                if new then renamed[row:GetFullName()] = { Row = row, Tag = new.Tag, Info = new.Info } end
                 Move(row)
             end
         end
@@ -158,13 +160,40 @@ local function Sort(menu, attempt)
 end
 
 -- Everything that can change which key a box shows, or how.
-local BOX_CHANGES = { "OnKeySelected", "OnIsSelectingKeyChanged", "Construct", "Reset" }
+local PICKED = "OnKeySelected"
+local BOX_CHANGES = { PICKED, "OnIsSelectingKeyChanged", "Construct", "Reset" }
 
 local function OnBoxChanged(box)
-    local known = boxes[box:GetAddress()]
+    local known = boxes[box:GetFullName()]
     if not known then return end
     Keycap.ShowInBox(box)
     Rename(known.Row)
+end
+
+local FRAMES_TO_SAVE = 2 -- for the game to start using the new key
+
+local function OnPicked(box)
+    if not boxes[box:GetFullName()] then return end
+    ExecuteInGameThreadAfterFrames(FRAMES_TO_SAVE, function()
+        if next(boxes) == nil then return end -- the menu closed
+        Actions.ReadGameKeys()
+        ExtraKeyRows.Redraw() -- one of ours may share it
+    end)
+end
+
+-- The box only hears left clicks, so this looks for the one the mouse is on. While one is waiting for a new key, the
+-- game takes the click as the key.
+local function Unbind()
+    for _, known in pairs(boxes) do
+        local selector = IsReal(known.Box) and known.Box.InputKeySelector
+        if selector and selector:IsHovered() and selector:GetIsSelectingKey() ~= true then
+            local noKey = { KeyName = FName(GameKeys.NO_KEY) }
+            selector:SetSelectedKey({ Key = noKey })
+            -- The box only saves a key it was waiting for, so this does it the way its reset button does.
+            known.Box:GetOwningPlayer():MapNewKey(known.Box.InputName, noKey)
+            return
+        end
+    end
 end
 
 local function AddKeycaps(attempt)
@@ -174,6 +203,7 @@ local function AddKeycaps(attempt)
     local _, any = next(boxes)
     if not any then return end
     for _, name in ipairs(BOX_CHANGES) do Follow(PathOf(any.Box), name, OnBoxChanged, attempt) end
+    Follow(PathOf(any.Box), PICKED, OnPicked, attempt)
 end
 
 function SortKeybinds.Start(context)
@@ -202,9 +232,21 @@ function SortKeybinds.Start(context)
     end
 
     State.Follow(function()
-        if State.Is("System") then Connect() end
+        if State.Is("System") then return Connect() end
+        boxes, renamed = {}, {}
+        ExtraKeyRows.Forget()
+        Keycap.ForgetBoxes()
+    end)
+    RegisterKeyBind(Key.RIGHT_MOUSE_BUTTON, function()
+        ExecuteInGameThread(function()
+            if State.Is("System") then context.Attempt("Unbinding a key", Unbind) end
+        end)
     end)
     ExecuteInGameThread(Connect)
+    -- Even while this feature is off, since keys can still be unbound from before.
+    State.OnArrive(function()
+        context.Attempt("Turning off the key for unbound ones", function() SilenceKey(GameKeys.NO_KEY) end)
+    end)
 end
 
 return SortKeybinds

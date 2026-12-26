@@ -104,7 +104,7 @@ function Crouch.Start(context)
     local Attempt = context.Attempt
 
     Actions.Add({
-        What = "Crouching", Setting = "Key", Default = "LEFT_CONTROL", AnyHeld = true, In = "World",
+        What = "Crouching", Row = "Crouch", Setting = "Key", Default = "LEFT_CONTROL", AnyHeld = true, In = "World",
         Context = context, Run = function() Toggle(Attempt) end,
     })
     ExtraKeyRows.Add({

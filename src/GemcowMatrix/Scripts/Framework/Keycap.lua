@@ -11,7 +11,10 @@
     - Keycap.Take(put) takes off what Put or PutBefore did, and puts the words back where they were.
     - Keycap.ShowInBox(box) puts one over the key in a box for changing a key, on the game's Keybinds page. Run it again
       when the box changes. While it's waiting for a key, or doesn't have one, the game's own words show instead.
+    - Keycap.ForgetBoxes() is for when that page has closed.
     - Keycap.Line(owner, keys, scale) is only the keys, with a plus between them, and how wide that is.
+    - Keycap.Words(owner, words, scale) is words in the same colour, to use instead of keys.
+    - Keycap.NameOf(key) is a key's name, for in a sentence.
     - Keycap.AddIcon(button, icon, colour) only adds an icon, for a button without a key that's beside ones with icons.
 
     The words stay in the middle of the button. Ones that don't fit there use all the room beside the keys instead.
@@ -87,6 +90,10 @@ function Keycap.Line(owner, keys, scale)
     return line, width
 end
 
+function Keycap.Words(owner, words, scale) return Cap.Word(owner:GetOwningPlayer(), words, scale) end
+
+Keycap.NameOf = Cap.NameOf
+
 -- The space on both sides of the words. In the middle of the button if they fit there, or else in the middle of what's
 -- left beside the keys. The game moves something centred by the whole difference between its sides, not half of it, so
 -- the difference is half as big here. Together they still leave just the room there is, so long words shrink to fit.
@@ -152,23 +159,35 @@ function Keycap.PutAfter(owner, picture, keys)
     after[picture:GetAddress()] = both
 end
 
-local inBoxes = {} -- by the box's address: what holds its keycap, the keycap, and which key it is
+local inBoxes = {} -- by the box's full name: what holds its keycap, the keycap, and which key it is
+
+-- The game only makes the part you can click as wide as the key's name, so this makes it as big as the whole box. Words
+-- that are longer still shrink to fit. Gemcow Settings does the same in KeyRow, since it works without Matrix.
+local function FillBox(box)
+    local selector = box.InputKeySelector
+    local fit = selector:GetParent()
+    local whole = fit:GetParent()
+    local room = Pieces.Plain("SizeBox", box)
+    room:SetMinDesiredWidth(whole.WidthOverride)
+    room:SetMinDesiredHeight(whole.HeightOverride)
+    room:SetContent(selector)
+    fit:SetContent(room)
+    return fit, whole
+end
 
 -- The box keeps its place in the row, since the game finds its row and its reset button by that. Only what's inside
 -- it moves.
 local function HolderIn(box)
-    local known = inBoxes[box:GetAddress()]
-    local fit = box.InputKeySelector:GetParent()
-    local outside = fit:GetParent()
-    if known and Pieces.IsReal(known.Holder) and outside:GetAddress() == known.Holder:GetAddress() then return known end
-    for address, old in pairs(inBoxes) do -- pages that have closed
-        if not Pieces.IsReal(old.Holder) then inBoxes[address] = nil end
-    end
+    local known = inBoxes[box:GetFullName()]
+    local outer = box.InputKeySelector:GetParent():GetParent():GetParent()
+    local isDone = known and Pieces.IsReal(known.Holder) and Pieces.IsReal(outer)
+    if isDone and outer:GetAddress() == known.Holder:GetAddress() then return known end
+    local fit, outside = FillBox(box)
     local holder = Pieces.Plain("Overlay", box)
     Pieces.Layer(holder, fit, Pieces.FILL, Pieces.FILL)
     outside:SetContent(holder)
     known = { Holder = holder }
-    inBoxes[box:GetAddress()] = known
+    inBoxes[box:GetFullName()] = known
     return known
 end
 
@@ -187,6 +206,8 @@ function Keycap.ShowInBox(box)
     if known.Cap then known.Cap:SetVisibility(isShown and Pieces.CLICK_THROUGH or Pieces.HIDDEN) end
     selector:SetTextBlockVisibility(isShown and SEE_THROUGH or Pieces.VISIBLE)
 end
+
+function Keycap.ForgetBoxes() inBoxes = {} end
 
 function Keycap.Take(put)
     if Pieces.IsReal(put.Line) then put.Line:RemoveFromParent() end

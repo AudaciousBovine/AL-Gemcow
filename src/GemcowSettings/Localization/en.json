@@ -26,6 +26,8 @@
     "Load.Info": "Whether the game loads this mod when it starts. Changes need a restart.",
     "Load.InfoUtility": "Whether the game loads this mod when it starts. Changes need a restart. Other mods may need this one to work.",
 
+    "Key.Unbind": "Right-click the key to unbind it.",
+
     "Scan.Info": "This mod may need a restart to notice the change.",
 
     "Problem.Mistake": "The mod.json has a mistake on {problem}.",

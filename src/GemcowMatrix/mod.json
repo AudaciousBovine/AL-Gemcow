@@ -59,6 +59,48 @@
         },
         {
             "type": "toggle",
+            "name": "Mod.Sliders",
+            "setting": "Features.ToolSliders.Enabled",
+            "description": "Mod.Sliders.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.Back1Key",
+            "setting": "Features.ToolSliders.Back1Key",
+            "description": "Mod.Back1Key.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.Forward1Key",
+            "setting": "Features.ToolSliders.Forward1Key",
+            "description": "Mod.Forward1Key.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.Back2Key",
+            "setting": "Features.ToolSliders.Back2Key",
+            "description": "Mod.Back2Key.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.Forward2Key",
+            "setting": "Features.ToolSliders.Forward2Key",
+            "description": "Mod.Forward2Key.Info"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.CycleBack",
+            "setting": "Features.CycleBack.Enabled",
+            "description": "Mod.CycleBack.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.CycleBackKey",
+            "setting": "Features.CycleBack.Key",
+            "description": "Mod.CycleBackKey.Info"
+        },
+        {
+            "type": "toggle",
             "name": "Mod.Discard",
             "setting": "Features.DiscardOre.Enabled",
             "description": "Mod.Discard.Info"
@@ -121,6 +163,12 @@
             "name": "Mod.MenuKeybinds",
             "setting": "Features.KeybindsInMainMenu.Enabled",
             "description": "Mod.MenuKeybinds.Info"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.KeyHints",
+            "setting": "Features.KeyHints.Enabled",
+            "description": "Mod.KeyHints.Info"
         },
         {
             "type": "header",

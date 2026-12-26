@@ -4,20 +4,23 @@
 
     ExtraKeyRows.Add({ Name = "CharacterMenu", Words = "Mod.CharacterMenu", Info = "Mod.CharacterMenuKey.Info",
         Setting = "Features.CharacterMenu.Key", Context = context })
-    - Name is what SortKeybinds calls it. Words and Info are tags for its name and description.
+    - Name is what KeyGroups calls it, and the Row of its action, which is how it knows what else to
+      hold. Words and Info are tags for its name and description.
     - Setting is where its key is in config.lua. For a key that can't be changed, use Key instead.
-    - Quick = true is for one that needs Quick Action held too, so the row shows both.
     - IsAny = true is for one that can be Shift, Ctrl or Alt too.
     - Context is the feature's, so there's no row while it's off. Leave it out for a row that's always there.
 
     ExtraKeyRows.Make(menu, attempt) makes them all, by name, for a page that just opened. Put them in the list, then
-    run ExtraKeyRows.Show().
+    run ExtraKeyRows.Show(). ExtraKeyRows.Redraw() is for when another key has changed, since they can share.
+    ExtraKeyRows.Forget() is for when the menu has closed, so nothing touches a page that's gone.
+    ExtraKeyRows.WithHint(words) is a key's description, with how to unbind it after.
+    ExtraKeyRows.OnSaved is for main.lua, and runs when a key has been saved.
 
     Picking a key and saving it are Gemcow Settings' own parts. Without that mod, the rows only show their keys.
 ]]
 
+local Actions = require("Framework.Actions")
 local Follow = require("Framework.Follow")
-local GameKeys = require("Framework.GameKeys")
 local Keycap = require("Framework.Keycap")
 local Pieces = require("Framework.Pieces")
 local Text = require("Framework.Localization").Text
@@ -32,7 +35,7 @@ local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatri
 local configPath = modFolder .. "/config.lua"
 
 local all = {}
-local names = {} -- by a row's address, what puts its words on it
+local names = {} -- by a row's full name, what puts its words on it
 local boxes = {} -- the key boxes on the page that's open
 
 -- Looked for once, when the page first opens. KeyRow is nil if Gemcow Settings isn't there.
@@ -53,13 +56,21 @@ end
 
 -- The game names a row by the key box in it, so ours would be blank each time it's drawn.
 local function OnRowDrawn(row)
-    local PutWords = names[row:GetAddress()]
+    local PutWords = names[row:GetFullName()]
     if PutWords then PutWords() end
 end
 
--- The keycap, or both of them if it needs Quick Action.
+-- The keycap, with one for what else to hold if it needs that. If too many things use the key, it says so instead.
 local function Caps(menu, info, key)
-    return (Keycap.Line(menu, info.Quick and { GameKeys.Quick(), key } or { key }, CAP_SCALE))
+    local keys, isTaken = Actions.KeysOfRow(info.Name)
+    if isTaken then return Keycap.Words(menu, Text("Keybinds.Taken", { key = Keycap.NameOf(key) }), CAP_SCALE) end
+    return (Keycap.Line(menu, keys or { key }, CAP_SCALE))
+end
+
+local function Redraw(except)
+    for _, box in ipairs(boxes) do
+        if box ~= except then KeyRow.Redraw(box) end
+    end
 end
 
 -- A box for picking a key, with its keycap.
@@ -70,8 +81,13 @@ local function KeyBox(menu, controller, info, attempt)
     KeyRow.Connect(box, key, function(class, name, callback) Follow(class, name, callback, attempt) end,
         function(picked)
             local isSaved, problem = Config.Write(configPath, info.Setting, picked)
-            if not isSaved then Tell(menu, problem) end
-            return isSaved
+            if not isSaved then
+                Tell(menu, problem)
+                return false
+            end
+            ExtraKeyRows.OnSaved()
+            Redraw(box)
+            return true
         end,
         function(name) Tell(menu, Text("Keybinds.CantUse", { key = name })) end, info.IsAny)
     boxes[#boxes + 1] = box
@@ -90,6 +106,10 @@ local function OnlyCap(menu, controller, info, key)
     return holder
 end
 
+function ExtraKeyRows.WithHint(words)
+    return (words ~= "" and words .. " " or "") .. Text("Keybinds.Unbind")
+end
+
 local function MakeRow(menu, controller, info, attempt)
     local path = PathOf(menu.Gameplay_QuickMove_0)
     local row = Pieces.Make(path, controller)
@@ -102,14 +122,25 @@ local function MakeRow(menu, controller, info, attempt)
     end
     row.CanResetToDefault = false
     row.NamedSlot:SetContent(content)
-    names[row:GetAddress()] = function()
-        row.Text, row.DetailText = FText(Text(info.Words)), FText(Text(info.Info))
+    local details = Text(info.Info)
+    if info.Setting and KeyRow then details = ExtraKeyRows.WithHint(details) end
+    names[row:GetFullName()] = function()
+        row.Text, row.DetailText = FText(Text(info.Words)), FText(details)
         row.Text_Name.Text = FText(Text(info.Words))
         row.Text_Name:Refresh()
     end
-    names[row:GetAddress()]()
+    names[row:GetFullName()]()
     Follow(path, "Construct", OnRowDrawn, attempt)
     return row
+end
+
+function ExtraKeyRows.OnSaved() end -- until main.lua sets it
+
+function ExtraKeyRows.Redraw() Redraw() end
+
+function ExtraKeyRows.Forget()
+    names, boxes = {}, {}
+    if KeyRow then KeyRow.Forget() end
 end
 
 function ExtraKeyRows.Add(info) all[#all + 1] = info end

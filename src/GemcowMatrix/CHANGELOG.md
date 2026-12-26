@@ -18,6 +18,14 @@
 #### Put Tool Down
 - "W" puts the tool you're holding at the Workbench or Reception back where it was, on the table or in the toolbox. The key can be changed in the mod's settings.
 
+#### Tool Adjust Keys
+- "Q" and "E" always move a tool's first slider back and forward, and "Shift + Q" and "Shift + E" move the second one. They stop at the ends.
+- On the Hand Drill, the first slider is its level, and either key for the second one switches between hardness and toughness.
+- All four keys can be changed. Shift is only needed when both sliders use the same key.
+
+#### Cycle Consumable Back
+- "Shift + G" goes back to the kind of consumable before, and loops around. The key can be changed, and only needs Shift when it's the same as the game's key for going forward.
+
 #### Character Menu
 - "Tab" opens your menu on the page you had open last, instead of always opening Items. Press it again to close it.
 - The key can be changed in the mod's settings, so Tab can be used for something else. "I" still opens Items.
@@ -49,10 +57,15 @@
 - The game's Keybinds settings are sorted by where you use each key: General, Character, Gameplay, Station, Storage, Tool Mode and Jewellery Editing. Your keys stay the same.
 - The mod's own keys are on the page too, for each feature that's on. Changing them there needs Gemcow Settings.
 - So is Close / Pause, which is Escape and can't be changed.
-- Every key is shown as a keycap, and the reset buttons are icons.
+- Every key is shown as a keycap, and the reset buttons are icons. The part you click to change a key is bigger, and the same size for all of them.
+- Right-click a key to unbind it. That works for the game's keys and the mod's, and it stays unbound.
+- If one key does more than one thing in the same place, the first one on the page only needs the key, the second needs "Shift" too, and the third needs "Ctrl". The page shows which. A key for a tool in your hand can be the same as one for empty hands, such as "A" and "D" for switching stations.
 
 #### Keybinds in Main Menu
 - The Keybinds settings are in the main menu too, so you don't have to load a save to change a key.
+
+#### Key Hints
+- The game's own hints, like the list in the corner, show keycaps with the keys you've really set, for the game's keys and the mod's. A hint for an unbound key is hidden.
 
 #### Commissions Bar
 - A bar that lists your Commissions at the Ore Box, Faceting Table, Workbench and Jewellery Bench, and in the Cutting Options, Choose Facet Cut and Gem Case.

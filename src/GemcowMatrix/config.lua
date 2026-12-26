@@ -1,6 +1,8 @@
 -- Gemcow Matrix settings
 -- Change true to false (or back) and save this file. If the game is running, open and close the
 -- pause menu and the change is in. The main switches are also in Gemcow Settings.
+-- A key set to "NONE" is unbound. If one key does more than one thing in the same place, the one that's higher up on
+-- the Keybinds page only needs the key, the next one needs Quick Action held too, and a third one needs Ctrl.
 
 return {
     -- Turns the whole mod on or off.
@@ -63,6 +65,11 @@ return {
             Enabled = true,
         },
 
+        -- Shows the mod's keycaps and your real keys in the game's own hints, such as the list in the corner.
+        KeyHints = {
+            Enabled = true,
+        },
+
         -- Only you choose which quest is tracked. Getting a new quest or loading a save doesn't change it.
         DontAutoTrackQuests = {
             Enabled = true,
@@ -89,6 +96,23 @@ return {
         PutToolDown = {
             Enabled = true,
             Key = "W",
+        },
+
+        -- Keys that move the sliders on the tool you're holding, such as hardness and toughness. 1 is the slider on the
+        -- left. A key for slider 2 that's also used for slider 1 needs Quick Action held too.
+        ToolSliders = {
+            Enabled = true,
+            Back1Key = "Q",
+            Forward1Key = "E",
+            Back2Key = "Q",
+            Forward2Key = "E",
+        },
+
+        -- Goes back to the kind of consumable before, in the tool you're holding. If it's the same as the game's key
+        -- for going forward, it needs Quick Action held too.
+        CycleBack = {
+            Enabled = true,
+            Key = "G",
         },
 
         -- A key that opens your menu on the page you had open last, and closes it again. While this is on, Tab isn't a

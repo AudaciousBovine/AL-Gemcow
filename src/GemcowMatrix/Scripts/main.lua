@@ -21,11 +21,14 @@ local FEATURES = {
     "QualityOfLife.SkipTutorials",
     "QualityOfLife.SwitchStations",
     "QualityOfLife.PutToolDown",
+    "QualityOfLife.ToolSliders",
+    "QualityOfLife.CycleBack",
     "QualityOfLife.Crouch",
     "QualityOfLife.StoreOre",
     "QualityOfLife.SpaceInMenus",
     "QualityOfLife.DiscardOre",
     "QualityOfLife.Keycaps",
+    "QualityOfLife.KeyHints",
     "Features.CommissionsBar.CommissionsBar",
 }
 
@@ -83,6 +86,16 @@ end
 
 LoadConfig()
 
+-- For a key that was just changed on the Keybinds page, so the page can show what it shares. LoadConfig still sees the
+-- change when the menu closes, and tells the features then.
+local function LoadKeys()
+    local ok, result = pcall(dofile, configPath)
+    if not ok or type(result) ~= "table" then return end
+    result.Features = result.Features or {}
+    config = result
+    require("Framework.Actions").ReadKeys()
+end
+
 -- Keeps track of what's happening, for the features to ask. Each change is written to the log.
 local watching, problem = pcall(function()
     local State = require("Framework.State.State")
@@ -107,6 +120,11 @@ for _, path in ipairs(FEATURES) do
     end)
     Log(ok and (path .. " ready.") or (path .. " could not start: " .. tostring(err)))
 end
+
+Attempt("Starting the keys", function()
+    require("Framework.Actions").Start()
+    require("Framework.ExtraKeyRows").OnSaved = LoadKeys
+end)
 
 -- Read the config again when a save loads and when the pause menu closes. The game is paused while
 -- settings are being changed, so they're in place by the time the player is back.

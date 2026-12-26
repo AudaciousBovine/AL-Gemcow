@@ -191,7 +191,7 @@ end
 function ReserveButtons.Start(shared)
     bar = shared
     Actions.Add({
-        What = "Reserving", GameKey = ROTATE_ORE .. ".IA_RotateOre", Default = "R", Quick = true,
+        What = "Reserving", Row = "RotateOre", GameKey = ROTATE_ORE .. ".IA_RotateOre", Default = "R", Quick = true,
         In = { "Ore Box", "Gem Case" }, Context = { Active = bar.Settings, Log = bar.Log }, Run = OnKey,
         Button = function()
             local ours = reserveButton or oreButton

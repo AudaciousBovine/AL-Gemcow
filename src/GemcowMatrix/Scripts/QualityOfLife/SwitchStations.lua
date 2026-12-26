@@ -268,7 +268,8 @@ function SwitchStations.Start(context)
     for i, station in ipairs(STATIONS) do names[i] = station.Name end
     local function Add(what, setting, default, direction)
         Actions.Add({
-            What = what, Setting = setting, Default = default, In = names, Context = context,
+            What = what, Row = setting, Setting = setting, Default = default, In = names, Hands = "Empty",
+            Context = context,
             Run = function(stationName) Move(context, direction, stationName) end,
         })
         ExtraKeyRows.Add({

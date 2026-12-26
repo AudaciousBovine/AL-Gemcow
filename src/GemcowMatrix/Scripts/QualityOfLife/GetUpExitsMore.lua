@@ -122,7 +122,8 @@ function GetUpExitsMore.Start(context)
     end
 
     local action = {
-        What = "Get Up", Default = GetUpKey.DEFAULT, In = HANDLED, Context = context, GameUsesIt = true, Run = GetUp,
+        What = "Get Up", Row = "LeaveWorkPawn", Default = GetUpKey.DEFAULT, In = HANDLED,
+        Context = context, GameUsesIt = true, Run = GetUp,
         Line = InConversation.Line, -- so Leave shows the key
         Button = SameButton,
     }

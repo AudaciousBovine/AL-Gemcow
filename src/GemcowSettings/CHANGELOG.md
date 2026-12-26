@@ -7,7 +7,7 @@
 - In-Game Mod Configuration Menu accessible from the Main Menu and Pause Menu
 - Button to access Mods Folder
 - Toggle each Mod on or off (Requires Restart)
-- Change each mod's own settings from its tab, including its keys. Changes are saved to that mod's config, and the original is backed up
+- Change each mod's own settings from its tab, including its keys. Right-click a key to unbind it. Every key has the same big area to click. Changes are saved to that mod's config, and the original is backed up
 - Mods that are off have a red name, and "Requires Restart" shows when a restart is needed
 - Each page starts with the mod's name, and settings can be grouped under headers
 - Short Name setting that shortens the menu button to MCM

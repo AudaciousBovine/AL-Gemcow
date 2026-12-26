@@ -10,6 +10,8 @@
     - GameKeys.Quick() is the one for Quick Action, as it was when GameKeys.ReadQuick last ran.
     - GameKeys.Modifier(key) is SHIFT, CONTROL or ALT if it's one of those, on either side of the keyboard.
     - GameKeys.IsDown(key) is whether the game sees it being held. It can't while something else has the keyboard.
+    - GameKeys.UNBOUND is what a key is called when there isn't one. NO_KEY is what the game's own keys are set
+      to then, by the game's name for it.
     - GameKeys.PressesButtons(key) is whether the game presses the button you last clicked when you press it.
 ]]
 
@@ -18,6 +20,11 @@ local IsReal = require("Framework.Pieces").IsReal
 local State = require("Framework.State.State")
 
 local GameKeys = {}
+
+GameKeys.UNBOUND = "NONE"
+-- The game only lets a key take the place of another of the same kind, so this has to be one from a keyboard. Hardly any
+-- have it, and SortKeybinds makes sure it does nothing on the ones that do.
+GameKeys.NO_KEY = "Section"
 
 local QUICK_NAME = "ShiftQuick" -- what the game calls Quick Action
 local QUICK_DEFAULT = "LEFT_SHIFT" -- the game's default, used until the real setting has been read
@@ -35,7 +42,11 @@ local NAMES = {
     NumPadEight = "NUM_EIGHT", NumPadNine = "NUM_NINE",
     MiddleMouseButton = "MIDDLE_MOUSE_BUTTON",
     ThumbMouseButton = "XBUTTON_ONE", ThumbMouseButton2 = "XBUTTON_TWO",
+    Semicolon = "OEM_ONE", Slash = "OEM_TWO", Tilde = "OEM_THREE", LeftBracket = "OEM_FOUR", Backslash = "OEM_FIVE",
+    RightBracket = "OEM_SIX", Apostrophe = "OEM_SEVEN", Equals = "OEM_PLUS", Hyphen = "OEM_MINUS",
+    Comma = "OEM_COMMA", Period = "OEM_PERIOD",
 }
+NAMES[GameKeys.NO_KEY] = GameKeys.UNBOUND
 local GAME_NAMES = {}
 for game, ours in pairs(NAMES) do GAME_NAMES[ours] = game end
 
@@ -54,7 +65,7 @@ function GameKeys.For(inputAction)
         local isPlain, name = pcall(function() return key.KeyName:ToString() end)
         if not isPlain then name = key:get().KeyName:ToString() end
         name = NAMES[name] or name:upper()
-        if Key[name] or MODIFIERS[name] then return name end
+        if Key[name] or MODIFIERS[name] or name == GameKeys.UNBOUND then return name end
     end
     return nil
 end

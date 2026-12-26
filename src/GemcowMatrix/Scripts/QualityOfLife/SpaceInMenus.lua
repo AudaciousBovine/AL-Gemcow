@@ -61,7 +61,7 @@ function SpaceInMenus.Start(context)
     local function Add(setting, isCareful, place, what, run, button, line)
         local action = {
             What = what, In = place, Context = context, Button = button, Line = line,
-            Setting = setting, Default = "SPACE", Quick = isCareful,
+            Row = setting, Setting = setting, Default = "SPACE", Quick = isCareful,
             Run = function()
                 if not Wait.IsWaiting() then run() end
             end,

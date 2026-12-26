@@ -49,7 +49,8 @@ function HoldToUnlock.ShowKeys(context, menu, kind, getKeys)
     local function OnOpened(teller, window)
         if not context.Active() then return end
         if kind.Path then window = teller else window = window:get() end
-        if IsReal(window) then Keycap.PutAfter(window, window[kind.Picture], getKeys()) end
+        local keys = getKeys()
+        if IsReal(window) and #keys > 0 then Keycap.PutAfter(window, window[kind.Picture], keys) end
     end
 
     local unitPath -- found the first time the menu opens

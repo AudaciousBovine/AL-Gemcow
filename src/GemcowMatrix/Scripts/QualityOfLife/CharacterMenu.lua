@@ -60,7 +60,8 @@ function CharacterMenu.Start(context)
     end
 
     Actions.Add({
-        What = "Character Menu", Setting = "Key", Default = "TAB", In = WHERE, Context = context, Run = Press,
+        What = "Character Menu", Row = "CharacterMenu", Setting = "Key", Default = "TAB", In = WHERE,
+        Context = context, Run = Press,
     })
 
     ExtraKeyRows.Add({

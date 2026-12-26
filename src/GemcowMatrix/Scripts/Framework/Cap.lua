@@ -5,6 +5,8 @@
 
     - Cap.Make(controller, owner, key, scale) is one key, by its name in UE4SS. Gives back the piece and how wide it is.
       Scale is how many times bigger than on the game's small buttons. Leave it out for those.
+    - For one that isn't bound to a key, that's only the word for it.
+    - Cap.NameOf(key) is its name for in a sentence: its symbol if that's what's on it, or else plain words.
     - Cap.Word(controller, words) is text to go beside them.
 ]]
 
@@ -55,8 +57,13 @@ local FACES = {
     PAGE_DOWN = { Icon = "Direction_Down" },
     CAPS_LOCK = { Tag = "Keys.Caps", Icon = "PadLock" },
     ESCAPE = { Tag = "Keys.Escape" },
-    ADD = { Words = "+" }, SUBTRACT = { Words = "-" }, MULTIPLY = { Words = "*" }, DIVIDE = { Words = "/" },
-    DECIMAL = { Words = "." },
+    -- Everything on the number pad has a # first.
+    ADD = { Words = "#+" }, SUBTRACT = { Words = "#-" }, MULTIPLY = { Words = "#*" }, DIVIDE = { Words = "#/" },
+    DECIMAL = { Words = "#." },
+    -- UE4SS numbers these ones. This is where they are on a US keyboard.
+    OEM_ONE = { Words = ";" }, OEM_TWO = { Words = "/" }, OEM_THREE = { Words = "`" }, OEM_FOUR = { Words = "[" },
+    OEM_FIVE = { Words = "\\" }, OEM_SIX = { Words = "]" }, OEM_SEVEN = { Words = "'" }, OEM_PLUS = { Words = "=" },
+    OEM_MINUS = { Words = "-" }, OEM_COMMA = { Words = "," }, OEM_PERIOD = { Words = "." },
 }
 local ICON_SIZE, MOST = 13, HEIGHT - 2 -- anything taller than a key's face would get squashed
 
@@ -73,7 +80,8 @@ local HELD_FACES = {
     ALT = { Tag = "Keys.Alt", Width = WIDE },
 }
 
-local function NameOf(key)
+function Cap.NameOf(key)
+    if FACES[key] and FACES[key].Words then return FACES[key].Words end
     local words = key:gsub("_", " "):lower():gsub("(%a)(%a*)", function(first, rest) return first:upper() .. rest end)
     return words
 end
@@ -135,7 +143,11 @@ function Cap.Make(controller, owner, key, scale)
         line:SetRenderTranslation({ X = 0, Y = LINE_DROP * scale })
         return Draw(owner, line, width, scale), width
     end
-    local face = HELD_FACES[GameKeys.Modifier(key) or ""] or FACES[key] or { Words = NameOf(key) }
+    if key == GameKeys.UNBOUND then
+        local words = Text("Keybinds.Unbound")
+        return Cap.Word(controller, words, scale), #words * LETTER_WIDTH * scale
+    end
+    local face = HELD_FACES[GameKeys.Modifier(key) or ""] or FACES[key] or { Words = Cap.NameOf(key) }
     local words = face.Tag and Text(face.Tag) or face.Words
     local width = words and (face.Width or #words * LETTER_WIDTH + LETTER_WIDTH) or 0
     local content = words and Cap.Word(controller, words, scale)

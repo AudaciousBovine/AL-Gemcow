@@ -399,10 +399,11 @@ local function AddMod(ours, controller, mod)
         elseif setting.IsKey then
             Attempt("Adding a key", function()
                 local box, content = MakeKeyBox(ours, controller, mod, setting)
-                local row = MakeRow(ours, controller, setting.Name, setting.Description, content)
+                local description = ((setting.Description or "") .. " " .. Say("Key.Unbind")):gsub("^ ", "")
+                local row = MakeRow(ours, controller, setting.Name, description, content)
                 table.insert(entry.Rows, row)
                 Follow(row:GetClass():GetFullName():match("^%S+%s+(.+)$"), "Construct", OnRowDrawn)
-                KeepName(ours, row, setting.Name, setting.Description)
+                KeepName(ours, row, setting.Name, description)
                 KeyRow.Show(box)
             end)
         else

@@ -62,8 +62,8 @@ function BarPieces.Start(shared)
     bar = shared
     local context = { Active = bar.Settings, Log = bar.Log }
     Actions.Add({
-        What = "Shrinking the Commissions Bar", Setting = "ToggleKey", Default = "J", In = WHERE, Context = context,
-        Run = OnKey,
+        What = "Shrinking the Commissions Bar", Row = "CommissionsBar", Setting = "ToggleKey", Default = "J",
+        In = WHERE, Context = context, Run = OnKey,
     })
     ExtraKeyRows.Add({
         Name = "CommissionsBar", Words = "Mod.Commissions", Info = "Mod.ToggleKey.Info",
