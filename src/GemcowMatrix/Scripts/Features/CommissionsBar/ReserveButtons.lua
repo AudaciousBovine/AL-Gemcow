@@ -17,6 +17,7 @@ local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
 local Commissions = require("Features.CommissionsBar.Commissions")
 local Found = require("Framework.Found")
 local Keycaps = require("QualityOfLife.Keycaps")
+local KeptOres = require("Framework.KeptOres")
 local Pieces = require("Framework.Pieces")
 local Reservations = require("Features.CommissionsBar.Reservations")
 local Scrolls = require("Features.CommissionsBar.Scrolls")
@@ -188,8 +189,18 @@ local function OnKey(place)
     Toggle(commission.Id, id)
 end
 
+local function IsKept(ore)
+    if not bar.Settings() then return false end
+    local id = Stones.IdText(ore.Guid)
+    for _, commission in ipairs((Commissions.All())) do
+        if Reservations.Of(commission.Id) == id then return true end
+    end
+    return false
+end
+
 function ReserveButtons.Start(shared)
     bar = shared
+    KeptOres.AddCheck(IsKept)
     Actions.Add({
         What = "Reserving", Row = "RotateOre", GameKey = ROTATE_ORE .. ".IA_RotateOre", Default = "R", Quick = true,
         In = { "Ore Box", "Gem Case" }, Context = { Active = bar.Settings, Log = bar.Log }, Run = OnKey,

@@ -75,7 +75,8 @@ return {
             Enabled = true,
         },
 
-        -- Which tutorial popups you get, and whether to skip the guided lesson on your first rock sample.
+        -- Which tutorial popups you get, and whether to skip the guided lesson on your first rock
+        -- sample and the Jewelry Station's guide.
         SkipTutorials = {
             -- Turning this off also stops it remembering which ones you've seen.
             Enabled = true,
@@ -83,6 +84,12 @@ return {
             -- "Enabled" shows them like the game normally does, "NewOnly" only shows ones you haven't
             -- seen on any save, and "Disabled" closes them all as soon as they open.
             Show = "Enabled",
+        },
+
+        -- The Jewelry Station only gives you its free copper and gem if you start its guide. Your save notes it, so
+        -- turning it off later doesn't bring them back.
+        NoFreeJewelleryKit = {
+            Enabled = false,
         },
 
         -- While you're sitting at a station, moves you to the one on the left or right.
@@ -146,6 +153,16 @@ return {
         DiscardOre = {
             Enabled = true,
             Key = "X",
+        },
+
+        -- Our own version of the bar at the top of the ore box. Turn this off to get the game's back.
+        OreBoxBar = {
+            Enabled = true,
+        },
+
+        -- While ores are selected in the ore box, the keys to sell and discard work on all of them. Both ask first.
+        SelectedOres = {
+            Enabled = true,
         },
 
         -- A bar at your stations that lists the commissions you've accepted.

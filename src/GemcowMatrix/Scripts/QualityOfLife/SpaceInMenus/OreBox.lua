@@ -8,6 +8,8 @@
     - OreBox.Press(context, action) presses another button on an ore's card. Action has What for the log, and the
       Button's name. AsksFirst = true is for one where the game asks if you're sure, so you may end up keeping the ore.
     - OreBox.CardButton(name) is that button, if an ore is picked.
+    - OreBox.ForSelection has a function for some of the buttons, by name, for when several ores are selected. It gets
+      the ore box, and gives back whether it did something. If it did, nothing gets pressed.
 ]]
 
 local OreCard = require("Framework.OreCard")
@@ -16,7 +18,7 @@ local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
 local State = require("Framework.State.State")
 local Wait = require("QualityOfLife.SpaceInMenus.Wait")
 
-local OreBox = {}
+local OreBox = { ForSelection = {} }
 
 local IsReal = Pieces.IsReal
 
@@ -54,6 +56,8 @@ function OreBox.Press(context, action)
     local box = State.Player().Pawn
     -- A click does something else in these.
     if box.bQuickDiscardMode or box.InManualIgnoreArrange or box.bOreInspectionActive or box.InDrag then return end
+    local forSelection = OreBox.ForSelection[action.Button]
+    if forSelection and forSelection(box) then return end
 
     local card, pointedAt = CardOf(box), box.CastingVoxelWorldCtl
     local isPointing = IsReal(pointedAt)

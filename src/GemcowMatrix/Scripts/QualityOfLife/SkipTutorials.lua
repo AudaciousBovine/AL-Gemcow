@@ -12,18 +12,19 @@
     Show is set to, and it's filled in from your save's own history when you load one. Delete that file
     to start fresh.
 
-    The guided lesson on your first rock sample is different: the game asks if you want it. "NewOnly"
-    presses Skip for you if you've been asked or had the lesson before, and "Disabled" always does. Once
-    you've started the lesson its popups are left alone, because its steps need them.
+    The guided lesson on your first rock sample and the Jewelry Station's guide are different: the game asks
+    if you want them. "NewOnly" presses Skip for you if you've been asked before, and "Disabled" always does.
+    That's in SkipTutorials/Questions.lua. Once you've started one its popups are left alone, because its steps
+    need them.
 
     Left alone:
-      The jewellery bench's own guide, which also asks first. It can give you free materials.
       Any popup the game has locked open, or that's showing your progress.
       Reading old tutorials from the pause menu.
 ]]
 
 local Follow = require("Framework.Follow")
 local IsReal = require("Framework.Pieces").IsReal
+local Questions = require("QualityOfLife.SkipTutorials.Questions")
 local State = require("Framework.State.State")
 
 local SkipTutorials = {}
@@ -31,15 +32,12 @@ local SkipTutorials = {}
 local FOLDER = "/Game/AGCMC/Tutorial/"
 local SMALL_CLASS = FOLDER .. "WBP_Tutorial_AtCornerSmallWindow.WBP_Tutorial_AtCornerSmallWindow_C"
 local BIG_CLASS = FOLDER .. "WBP_Tutorial_BigWindow.WBP_Tutorial_BigWindow_C"
-local QUESTION_CLASS = FOLDER .. "RockSample/WBP_TutorialConfirmWindow.WBP_TutorialConfirmWindow_C"
 local GAME_CLASS = FOLDER .. "BP_TutorialSubsystem.BP_TutorialSubsystem_C"
 local TABLE = FOLDER .. "DT_Tutorial.DT_Tutorial" -- the game's list of every tutorial
 -- The game's own name in that list. The long ending belongs to the game and could change with an update.
 local DESCRIPTION = "DescriptionText_41_A70E360D4B7E8CB6CD01CC9BC51360EF"
 
 local LESSON = "^RockSample_" -- what the names of the guided lesson's popups start with
-local LESSON_QUESTION = "RockSample_Question" -- our name for the game asking if you want it
-local JEWELLERY_BENCH = "BP_AdornmentWorkbench_C"
 local HIDDEN = 1
 local FRAMES_TO_WAIT = 2 -- the game finishes setting a popup up just after it opens
 local MOST_WAIT = 1.5 -- in seconds, how long closing one can take before it's shown again
@@ -50,7 +48,6 @@ local SAVE_FILE = modFolder .. "/tutorials_seen.lua"
 
 local seen = {} -- the names of the ones you've been shown
 local skipped = {} -- ones that were closed for you before you ever saw them
-local lessonSkipped = false -- whether Skip was pressed for you since the game started
 local decided = {} -- popups that have been left open or closed already, by address
 
 -- Saving -----------------------------------------------------------------------
@@ -172,7 +169,7 @@ function SkipTutorials.Start(context)
     local function OnSmall(popup)
         if popup.ReviewMode then return end
         local name = popup["Tutorial Name"]:ToString()
-        local isLesson = name:find(LESSON) and not lessonSkipped
+        local isLesson = name:find(LESSON) and not Questions.WasLessonSkipped()
         if popup.bLockedByCode or popup.bHasRows or popup.bCompactMode or isLesson then
             Remember({ name }, seen)
             return
@@ -180,22 +177,24 @@ function SkipTutorials.Start(context)
         Decide(popup, { name })
     end
 
-    -- The game asking if you want the lesson. The jewellery bench asks about its guide the same way.
-    local function OnQuestion(popup)
-        local controller = FindFirstOf("BP_GCMCPlayerController_C")
-        local seat = IsReal(controller) and controller.Pawn
-        if seat and IsReal(seat) and seat:GetClass():GetFName():ToString() == JEWELLERY_BENCH then return end
-        if not IsReal(FindFirstOf("BP_RockSampleTutorialDirector_C")) then return end -- it runs the lesson
-
-        local hadLesson = false
-        for name in pairs(seen) do hadLesson = hadLesson or name:find(LESSON) ~= nil end
-        local show = context.Active().Show
-        lessonSkipped = show == "Disabled" or show == "NewOnly" and hadLesson
-        if lessonSkipped then
-            Close(popup, "the rock sample lesson", "Button_Cancel") -- this one says Skip
-        else
-            Remember({ LESSON_QUESTION }, seen)
+    -- A question can't be answered until it has faded in, so it's hidden and then skipped once it can be.
+    local function CloseQuestion(popup, words)
+        local visibility, began = popup:GetVisibility(), os.clock()
+        popup:SetVisibility(HIDDEN)
+        local function Check()
+            if not (IsReal(popup) and popup:IsInViewport()) then return end
+            local isReady = false
+            local worked = Attempt("Skipping a question", function() isReady = popup:GetIsEnabled() end)
+            if worked and not isReady and os.clock() - began < MOST_WAIT then
+                ExecuteInGameThreadAfterFrames(1, Check)
+                return
+            end
+            popup:SetVisibility(visibility) -- so it's never stuck behind something you can't see
+            if isReady then
+                Attempt("Skipping a question", function() Close(popup, words, "Button_Cancel") end) -- it says Skip
+            end
         end
+        Check()
     end
 
     -- The pause menu uses the same big window for reading old ones, so only look at the game's own.
@@ -249,17 +248,18 @@ function SkipTutorials.Start(context)
 
     -- Made once, since Follow goes by the function it's given to tell if it's connected.
     local onSmallOpened, onBigOpened = Opened(OnSmall), Opened(OnBig)
-    local onPageAdded, onQuestionOpened = Soon(OnBig), Soon(OnQuestion)
+    local onPageAdded = Soon(OnBig)
+    local FollowQuestions = Questions.Start(context, seen, Remember, Soon, CloseQuestion)
 
     local function Connect()
         Attempt("Following tutorials", function()
-            for _, class in ipairs({ SMALL_CLASS, BIG_CLASS, QUESTION_CLASS }) do
+            for _, class in ipairs({ SMALL_CLASS, BIG_CLASS }) do
                 if not IsReal(StaticFindObject(class)) then LoadAsset(class:match("^[^.]+")) end
             end
             Follow(SMALL_CLASS, "Construct", onSmallOpened, Attempt)
             Follow(BIG_CLASS, "Construct", onBigOpened, Attempt)
             Follow(BIG_CLASS, "AddTutorial", onPageAdded, Attempt) -- another page, on one that's already open
-            Follow(QUESTION_CLASS, "Construct", onQuestionOpened, Attempt)
+            FollowQuestions()
             if Follow(GAME_CLASS, "LoadGame", ReadHistory, Attempt) then
                 local game = FindFirstOf("BP_TutorialSubsystem_C") -- a save may be loaded already
                 if IsReal(game) then ReadHistory(game) end

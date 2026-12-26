@@ -50,6 +50,14 @@
 #### Discard Ore
 - "Shift + X" discards an Ore in the Ore Box or on the Workbench. The game still asks you first. The key can be changed in the mod's settings.
 
+#### Ore Box Bar
+- The bar at the top of the Ore Box is our own version now. It has the same buttons as the game's, including the ones from Shop Upgrades once you have them, and changes to show what you can do while Ores are selected. Turn it off in the mod's settings to get the game's back.
+
+#### Sell and Discard Selected
+- While Ores are selected in the Ore Box, the bar at the top says how many, with the keys to move them, add more, discard, sell or cancel. The game had a line for this that never showed.
+- "Shift + X" or the game's Delete key discards them all. It asks first, and tells you if any are reserved.
+- With a buyer, "Shift + Space" sells them all and shows the total first. Ores that are reserved, or that the buyer won't take, stay in the box.
+
 #### Vendors Show Owned
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).
 
@@ -81,7 +89,8 @@
 - Don't Auto-Track Quests: getting a new quest doesn't change which one you're tracking.
 
 #### Tutorial Popups
-- Choose Enabled, New Only (just the ones you haven't seen on any save) or Disabled. New Only and Disabled also skip the guided lesson on your first rock sample.
+- Choose Enabled, New Only (just the ones you haven't seen on any save) or Disabled. New Only and Disabled also skip the guided lesson on your first rock sample and the Jewelry Station's guide. You still get the guide's free materials, and can ask to see it again.
+- No Free Jewellery Kit (off by default): the Jewelry Station only gives you its free copper and gem if you start its guide. Turn it on before you first use the station.
 
 #### Localization
 - All text is in `Localization\en.json`, so it can be translated. Copy it, name it after your language's code (like `fr.json`) and change the text on the right.

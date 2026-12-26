@@ -113,6 +113,18 @@
         },
         {
             "type": "toggle",
+            "name": "Mod.OreBoxBar",
+            "setting": "Features.OreBoxBar.Enabled",
+            "description": "Mod.OreBoxBar.Info"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.SelectedOres",
+            "setting": "Features.SelectedOres.Enabled",
+            "description": "Mod.SelectedOres.Info"
+        },
+        {
+            "type": "toggle",
             "name": "Mod.CharacterMenu",
             "setting": "Features.CharacterMenu.Enabled",
             "description": "Mod.CharacterMenu.Info"
@@ -184,6 +196,12 @@
                 { "value": "NewOnly", "name": "Mod.Tutorials.NewOnly" },
                 { "value": "Disabled", "name": "Mod.Tutorials.Disabled" }
             ]
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.NoFreeKit",
+            "setting": "Features.NoFreeJewelleryKit.Enabled",
+            "description": "Mod.NoFreeKit.Info"
         },
         {
             "type": "toggle",
