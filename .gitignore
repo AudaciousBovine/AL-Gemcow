@@ -1,2 +1,6 @@
 # VS Code folder colours, only for my own editor
 .vscode/settings.json
+
+# Not part of the mods, so only kept on my computer
+/CLAUDE.md
+/GemcowModTemplate/
