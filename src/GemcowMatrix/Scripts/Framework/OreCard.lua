@@ -14,6 +14,14 @@ function OreCard.IsOpen(card)
     return Pieces.IsReal(card) and card:IsInViewport() and not card.InDestroy
 end
 
+-- The card for the ore on the Workbench, if it's open.
+function OreCard.OnBench(bench)
+    for _, card in ipairs({ bench.ToolHandling.OreInfoCard, bench.WBP_InfoClickOre, bench["WBP Info Click Ore"] }) do
+        if OreCard.IsOpen(card) then return card end
+    end
+    return nil
+end
+
 -- Keeps the card see-through. The game fades either the card or what's in it, so this covers both.
 function OreCard.Hide(card)
     card:SetRenderOpacity(0)

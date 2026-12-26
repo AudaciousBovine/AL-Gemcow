@@ -118,13 +118,13 @@ function Stones.OnWheel()
     }
 end
 
--- The ore you're pointing at, or the one you've picked, or nil.
+-- The ore you've picked, or the one you're pointing at, or nil.
 function Stones.InOreBox(pointedOre)
     local controller = State.Player()
     local box = Pieces.IsReal(controller) and controller.Pawn
     if not (box and Pieces.IsReal(box)) or box:GetClass():GetFName():ToString() ~= Stones.ORE_BOX then return nil end
-    local ore = pointedOre
-    if not Pieces.IsReal(ore) then ore = box.VoxelWorldCtlCLicked end
+    local ore = box.VoxelWorldCtlCLicked
+    if not Pieces.IsReal(ore) then ore = pointedOre end
     if not Pieces.IsReal(ore) then return nil end
     local facts = CommissionChecks.Read(ore)
     return { Name = ("ore %s %s"):format(ore:GetAddress(), facts.Identified), Ore = facts }

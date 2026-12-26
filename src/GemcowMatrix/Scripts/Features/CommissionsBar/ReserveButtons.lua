@@ -1,7 +1,9 @@
 --[[
     ReserveButtons
     Keeping a gem or ore for a commission, for the Commissions Bar. In the Gem Case, a gem that fits the open
-    commission gets a Reserve button. At the ore box, the ore you've picked does.
+    commission gets a Reserve button. At the ore box, the ore you've picked does. Storage Action, the game's key for
+    turning an ore, does the same with Quick Action held. At the ore box, that's for the one you've picked, or else the
+    one you're pointing at. The game doesn't turn the ore while Quick Action or Ctrl is held.
 
     Whatever's kept gets a scroll: gold for the open commission, or the one you're delivering, and silver for another.
     It's only a marker, so it can still be sold or used.
@@ -9,12 +11,16 @@
     ReserveButtons.Start(bar) gets the table that CommissionsBar shares with its parts.
 ]]
 
+local Actions = require("Framework.Actions")
+local BlockWhileHeld = require("Framework.BlockWhileHeld")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
 local Commissions = require("Features.CommissionsBar.Commissions")
 local Found = require("Framework.Found")
+local Keycaps = require("QualityOfLife.Keycaps")
 local Pieces = require("Framework.Pieces")
 local Reservations = require("Features.CommissionsBar.Reservations")
 local Scrolls = require("Features.CommissionsBar.Scrolls")
+local State = require("Framework.State.State")
 local Stones = require("Features.CommissionsBar.Stones")
 local Text = require("Framework.Localization").Text
 local Ticks = require("Features.CommissionsBar.Ticks")
@@ -23,12 +29,13 @@ local ReserveButtons = {}
 
 local IsReal = Pieces.IsReal
 
+local ROTATE_ORE = "/Game/AGCMC/Input/InputActions/IA_RotateOre"
+local NO_ID = "0,0,0,0"
+
 local bar
 local reserveButton -- ours, under the gem's info in the Gem Case
 local oreButton -- ours, under the picked ore's info at the ore box
 local gemRows = {} -- the rows in the Gem Case's list
-
-function ReserveButtons.Start(shared) bar = shared end
 
 -- A reservation only counts while you still have the gem or ore.
 function ReserveButtons.IsReserved(commissionId)
@@ -36,16 +43,23 @@ function ReserveButtons.IsReserved(commissionId)
     return id ~= nil and Stones.Owns(id)
 end
 
-local function Reserving(change)
-    return function()
-        change()
-        bar.RefreshReserved()
+-- Keeps it for that commission, or lets it go if it was already.
+local function Toggle(commissionId, id)
+    if Reservations.Of(commissionId) == id then
+        Reservations.LetGo(commissionId)
+    else
+        Reservations.Keep(commissionId, id)
     end
+    bar.RefreshReserved()
 end
 
--- Whether the mouse is on the ore's Reserve button. There can be another ore behind it, which doesn't count.
-function ReserveButtons.IsOnOreButton()
-    return oreButton ~= nil and IsReal(oreButton.Button) and oreButton.Button.Button:IsHovered()
+-- The commission that's open on the bar, if you can see it.
+local function OpenCommission()
+    if not (IsReal(bar.Window) and bar.IsListShown() and bar.OpenId) then return nil end
+    for _, commission in ipairs((Commissions.All())) do
+        if commission.Id == bar.OpenId then return commission end
+    end
+    return nil
 end
 
 local function ReserveText(isKept) return Text(isKept and "Commissions.Unreserve" or "Commissions.Reserve") end
@@ -68,11 +82,11 @@ function ReserveButtons.UpdateForGem()
             local buttons = page.VerticalBox_ItemButtons
             reserveButton = {
                 Row = buttons:GetChildAt(buttons:GetChildrenCount() - 1),
+                Button = made.WBP_Button,
                 Address = made.WBP_Button:GetAddress(),
-                Click = Reserving(function()
-                    if isKept then Reservations.LetGo(commission.Id) else Reservations.Keep(commission.Id, gem.Name) end
-                end),
+                Click = function() Toggle(commission.Id, gem.Name) end,
             }
+            Keycaps.Look()
         end
     end
 end
@@ -88,7 +102,7 @@ function ReserveButtons.UpdateForOre()
             if ore and commission.Id == bar.OpenId then quest = commission.Quest end
         end
     end
-    if quest and quest.CustomerRequest.RequestType == Commissions.ORE and Stones.IdText(ore.Guid) ~= "0,0,0,0" then
+    if quest and quest.CustomerRequest.RequestType == Commissions.ORE and Stones.IdText(ore.Guid) ~= NO_ID then
         isKept = Reservations.Of(bar.OpenId) == Stones.IdText(ore.Guid)
         if not isKept and not Ticks.OreFits(quest, CommissionChecks.Read(ore)) then quest = nil end
     else
@@ -136,12 +150,63 @@ function ReserveButtons.UpdateForOre()
         Button = button,
         IsKept = isKept,
         Address = button:GetAddress(),
-        Click = Reserving(function()
-            local isNowKept = Reservations.Of(commissionId) == oreId
-            if isNowKept then Reservations.LetGo(commissionId) else Reservations.Keep(commissionId, oreId) end
-        end),
+        Click = function() Toggle(commissionId, oreId) end,
     }
+    Keycaps.Look()
 end
+
+-- The key --------------------------------------------------------------------------
+
+-- The gem that's picked in the Gem Case. The game always has one picked, so pointing at one doesn't count. Gives back
+-- its ID, and whether it fits.
+local function GemFor(quest)
+    local gem = Stones.PickedGem(bar.GemCase)
+    if not gem then return nil end
+    return gem.Name, Ticks.GemFits(State.Player(), quest, gem)
+end
+
+-- The same for the ore you've picked in the ore box, or else the one you're pointing at. Not while you're moving one.
+local function OreFor(quest)
+    local box = State.Player().Pawn
+    if box.InDrag or box.bOreInspectionActive then return nil end
+    local ore = box.VoxelWorldCtlCLicked
+    if not IsReal(ore) then ore = box.CastingVoxelWorldCtl end
+    if not IsReal(ore) then return nil end
+    local wantsOre = quest.CustomerRequest.RequestType == Commissions.ORE
+    return Stones.IdText(ore.Guid), wantsOre and Ticks.OreFits(quest, CommissionChecks.Read(ore))
+end
+
+local function OnKey(place)
+    local commission = OpenCommission()
+    if not commission then return bar.Log("Not reserving anything, because no commission is open on the bar.") end
+    local id, fits
+    if place == "Gem Case" then id, fits = GemFor(commission.Quest) else id, fits = OreFor(commission.Quest) end
+    if not id or id == NO_ID then return bar.Log("Nothing to reserve is picked or pointed at.") end
+    local isKept = Reservations.Of(commission.Id) == id
+    if not fits and not isKept then return bar.Log("That doesn't fit the open commission.") end
+    bar.Log(isKept and "Taking off a reservation with the key." or "Reserving with the key.")
+    Toggle(commission.Id, id)
+end
+
+function ReserveButtons.Start(shared)
+    bar = shared
+    Actions.Add({
+        What = "Reserving", GameKey = ROTATE_ORE .. ".IA_RotateOre", Default = "R", Quick = true,
+        In = { "Ore Box", "Gem Case" }, Context = { Active = bar.Settings, Log = bar.Log }, Run = OnKey,
+        Button = function()
+            local ours = reserveButton or oreButton
+            return ours and ours.Button
+        end,
+    })
+    local function KeepFromTurning()
+        if not bar.Settings() then return end
+        bar.Attempt("Keeping Quick Action from turning the ore", function() BlockWhileHeld(ROTATE_ORE) end)
+    end
+    ExecuteInGameThread(KeepFromTurning)
+    State.OnArrive(KeepFromTurning)
+end
+
+-- Scrolls --------------------------------------------------------------------------
 
 -- Which colour of scroll this gem gets, if any: gold for the commission you're looking at.
 local function MarkColour(gemId, currentId)

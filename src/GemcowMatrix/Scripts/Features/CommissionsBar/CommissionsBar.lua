@@ -222,7 +222,7 @@ function CommissionsBar.Start(context)
     local Attempt = context.Attempt
     local function SaveBar() Attempt("Saving the commissions bar", Save) end
 
-    bar.Log, bar.Settings, Ticks.Log = context.Log, context.Active, context.Log
+    bar.Log, bar.Settings, bar.Attempt, Ticks.Log = context.Log, context.Active, Attempt, context.Log
 
     function bar.Build()
         if not Attempt("Making the commissions bar", BuildBar) then

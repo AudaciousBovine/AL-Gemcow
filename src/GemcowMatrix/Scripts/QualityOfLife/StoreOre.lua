@@ -57,14 +57,6 @@ local function Bench()
     return bench, bench.ToolHandling
 end
 
--- The ore's card, if it's open.
-local function OpenCard(bench, hands)
-    for _, card in ipairs({ hands.OreInfoCard, bench.WBP_InfoClickOre, bench["WBP Info Click Ore"] }) do
-        if OreCard.IsOpen(card) then return card end
-    end
-    return nil
-end
-
 local function Stop()
     isStoring, isHidingCard, nextAction = false, false, nil
 end
@@ -121,7 +113,7 @@ local function StoreWithCard(context, action, wasOpen)
     local askedFor, isPressed = wasOpen, false
     isHidingCard = not wasOpen
     EachFrame(context, action, function(bench, hands)
-        local card = OpenCard(bench, hands)
+        local card = OreCard.OnBench(bench)
         if card and not wasOpen then OreCard.Hide(card) end
         if isPressed then return not card or wasOpen end
         if card then
@@ -146,14 +138,14 @@ function Store(context, action)
         if not action.Step then nextAction = action end
         return
     end
-    local bench, hands = Bench()
+    local bench = Bench()
     if not bench then return end
     if not IsReal(bench.CurrentVoxelWorldCtl) then
         context.Log("Not storing anything, because there's no ore on the bench.")
         return
     end
     isStoring = true
-    local isCardOpen = OpenCard(bench, hands) ~= nil
+    local isCardOpen = OreCard.OnBench(bench) ~= nil
     -- A tutorial can limit what you can do at the bench, and the card knows about that.
     if action.Step and not isCardOpen and not bench.bTutorialLock then
         StoreDirectly(context, action)
@@ -164,8 +156,8 @@ end
 
 -- The button on the ore's card that does the same, if you have the card open.
 local function CardButton(action)
-    local bench, hands = Bench()
-    local card = bench and not isHidingCard and OpenCard(bench, hands)
+    local bench = Bench()
+    local card = bench and not isHidingCard and OreCard.OnBench(bench)
     return card and card.EnabledInteraction and card[action.Button] or nil
 end
 

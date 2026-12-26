@@ -1,6 +1,6 @@
 --[[
     Space In Menus
-    A key presses the main button of these menus, for what you're pointing at, or else what you've selected. There are
+    A key presses the main button of these menus, for what you've selected, or else what you're pointing at. There are
     two, which can be the same one: Continue for conversations, and Action for the rest. StoreOre uses Action too.
     - By itself: starts work on an ore in the ore box, takes out, repairs and crafts tools, opens the list of what
       you can deliver at the hatch, opens a book in Items, confirms a wait, and presses Continue in dialogue. It
@@ -10,8 +10,8 @@
       Hold it to unlock an ability, a shop upgrade, a tool upgrade or a display cabinet.
     - With Quick Action held: delivers, sells, buys, places a gem in a stele, and enjoys an indulgence at the tea
       table. These need Quick Action so you can't use something up by accident.
-    In a list, those and crafting only work on what you've selected, not what you're pointing at. Ores go by what
-    you're pointing at, like the game's own Quick Action and click.
+    In a list, the game always has something selected, so pointing doesn't count there. An ore seller is the other way
+    around and goes by what you're pointing at first, like the game's own Quick Action and click.
     Crafting, buying and selling do just one. Click the button instead to choose how many.
 
     In a list of items that isn't one of these, Quick Action and the key press the button for what's selected. If

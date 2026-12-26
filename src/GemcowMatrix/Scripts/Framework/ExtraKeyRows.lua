@@ -6,6 +6,7 @@
         Setting = "Features.CharacterMenu.Key", Context = context })
     - Name is what SortKeybinds calls it. Words and Info are tags for its name and description.
     - Setting is where its key is in config.lua. For a key that can't be changed, use Key instead.
+    - Quick = true is for one that needs Quick Action held too, so the row shows both.
     - IsAny = true is for one that can be Shift, Ctrl or Alt too.
     - Context is the feature's, so there's no row while it's off. Leave it out for a row that's always there.
 
@@ -15,8 +16,9 @@
     Picking a key and saving it are Gemcow Settings' own parts. Without that mod, the rows only show their keys.
 ]]
 
-local Cap = require("Framework.Cap")
 local Follow = require("Framework.Follow")
+local GameKeys = require("Framework.GameKeys")
+local Keycap = require("Framework.Keycap")
 local Pieces = require("Framework.Pieces")
 local Text = require("Framework.Localization").Text
 
@@ -55,6 +57,11 @@ local function OnRowDrawn(row)
     if PutWords then PutWords() end
 end
 
+-- The keycap, or both of them if it needs Quick Action.
+local function Caps(menu, info, key)
+    return (Keycap.Line(menu, info.Quick and { GameKeys.Quick(), key } or { key }, CAP_SCALE))
+end
+
 -- A box for picking a key, with its keycap.
 local function KeyBox(menu, controller, info, attempt)
     local box = Pieces.Make(KeyRow.Class(menu):GetFullName():match("^%S+%s+(.+)$"), controller)
@@ -68,18 +75,18 @@ local function KeyBox(menu, controller, info, attempt)
         end,
         function(name) Tell(menu, Text("Keybinds.CantUse", { key = name })) end, info.IsAny)
     boxes[#boxes + 1] = box
-    return KeyRow.Dress(box, controller, menu)
+    return KeyRow.Dress(box, controller, menu, function(picked) return Caps(menu, info, picked) end)
 end
 
 local function PathOf(piece) return piece:GetClass():GetFullName():match("^%S+%s+(.+)$") end
 
 -- Only a keycap, for a key that can't be changed. It's over a key box you can't see, so it lines up with the others.
-local function OnlyCap(menu, controller, key)
+local function OnlyCap(menu, controller, info, key)
     local holder = Pieces.Plain("Overlay", menu)
     local room = Pieces.Make(PathOf(menu.WBP_SettingBar_QuickMove_0_Content), controller)
     room:SetVisibility(SEE_THROUGH)
     Pieces.Layer(holder, room, Pieces.FILL, Pieces.FILL)
-    Pieces.Layer(holder, (Cap.Make(controller, menu, key, CAP_SCALE)), Pieces.MIDDLE, Pieces.MIDDLE)
+    Pieces.Layer(holder, Caps(menu, info, key), Pieces.MIDDLE, Pieces.MIDDLE)
     return holder
 end
 
@@ -91,7 +98,7 @@ local function MakeRow(menu, controller, info, attempt)
     if info.Setting and KeyRow then
         content = KeyBox(menu, controller, info, attempt)
     else
-        content = OnlyCap(menu, controller, info.Key or settings[info.Setting:match("[^.]+$")])
+        content = OnlyCap(menu, controller, info, info.Key or settings[info.Setting:match("[^.]+$")])
     end
     row.CanResetToDefault = false
     row.NamedSlot:SetContent(content)

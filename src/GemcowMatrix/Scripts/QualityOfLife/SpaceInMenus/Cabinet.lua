@@ -1,7 +1,7 @@
 --[[
     Cabinet
     At a locked display cabinet, hold the key to unlock it. It has just the one button, so you don't have to point.
-    Once it's unlocked, the key chooses what goes in the slot you're pointing at, or else the one you've picked. If
+    Once it's unlocked, the key chooses what goes in the slot you've picked, or else the one you're pointing at. If
     there's something in it already, it replaces that.
 ]]
 
@@ -124,8 +124,8 @@ local function IsSame(slot, other) return IsReal(slot) and IsReal(other) and slo
 local function FillSlot(context, owner)
     local cabinet = owner.CabinetRuntime
     if not IsReal(cabinet) then return end
-    local slot = cabinet.HoveredUnit
-    if not IsReal(slot) then slot = cabinet.SelectedUnit end
+    local slot = cabinet.SelectedUnit
+    if not IsReal(slot) then slot = cabinet.HoveredUnit end
     if not IsReal(slot) then return end
     if not IsSame(slot, cabinet.SelectedUnit) then cabinet:Click(false) end -- picks the one you're pointing at
     -- Its buttons take a moment to show up.

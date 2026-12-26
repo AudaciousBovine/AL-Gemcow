@@ -11,6 +11,7 @@
     - Keycap.Take(put) takes off what Put or PutBefore did, and puts the words back where they were.
     - Keycap.ShowInBox(box) puts one over the key in a box for changing a key, on the game's Keybinds page. Run it again
       when the box changes. While it's waiting for a key, or doesn't have one, the game's own words show instead.
+    - Keycap.Line(owner, keys, scale) is only the keys, with a plus between them, and how wide that is.
     - Keycap.AddIcon(button, icon, colour) only adds an icon, for a button without a key that's beside ones with icons.
 
     The words stay in the middle of the button. Ones that don't fit there use all the room beside the keys instead.
@@ -67,7 +68,7 @@ function Keycap.AddIcon(button, icon, colour)
 end
 
 -- All the keys in a row, and how wide that is.
-local function KeyLine(owner, keys, scale)
+function Keycap.Line(owner, keys, scale)
     local controller = owner:GetOwningPlayer()
     local line, width = Pieces.Plain("HorizontalBox", owner), 0
     local function Add(piece, pieceWidth)
@@ -87,7 +88,7 @@ local function KeyLine(owner, keys, scale)
 end
 
 function Keycap.Put(button, keys, name, icon)
-    local line, width = KeyLine(button, keys, 1)
+    local line, width = Keycap.Line(button, keys, 1)
     line:SetRenderOpacity(button.Button:GetIsEnabled() and 1 or CANT_PRESS)
     Pieces.Layer(button.Overlay_1, line, Pieces.LEFT, Pieces.MIDDLE, { Left = BUTTON_EDGE })
 
@@ -117,7 +118,7 @@ local function OverlayAround(owner, text)
 end
 
 function Keycap.PutBefore(owner, words, keys)
-    local line, width = KeyLine(owner, keys, BESIDE_SCALE)
+    local line, width = Keycap.Line(owner, keys, BESIDE_SCALE)
     Pieces.Layer(OverlayAround(owner, words[1]), line, Pieces.LEFT, Pieces.MIDDLE)
     for _, text in ipairs(words) do
         text.Slot:SetPadding({ Left = width + BESIDE_GAP, Top = 0, Right = 0, Bottom = 0 })
@@ -137,7 +138,7 @@ function Keycap.PutAfter(owner, picture, keys)
     local both = Pieces.Plain("HorizontalBox", owner)
     local width, height = box.WidthOverride, box.HeightOverride
     Pieces.NextInLine(both, Pieces.InBox(owner, picture, width, height), 0)
-    Pieces.NextInLine(both, KeyLine(owner, keys, BESIDE_SCALE), BESIDE_GAP)
+    Pieces.NextInLine(both, Keycap.Line(owner, keys, BESIDE_SCALE), BESIDE_GAP)
     box:ClearWidthOverride()
     box:SetContent(both)
     after[picture:GetAddress()] = both

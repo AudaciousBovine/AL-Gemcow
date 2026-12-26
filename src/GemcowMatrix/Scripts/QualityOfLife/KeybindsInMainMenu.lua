@@ -62,7 +62,11 @@ function KeybindsInMainMenu.Start(context)
         if State.Place() == "Main Menu" then FillKeys() end
         if State.Is("System") then Connect() end
     end)
-    ExecuteInGameThread(Connect)
+    ExecuteInGameThread(function()
+        Connect()
+        -- The main menu can open while the mod is still starting, before this hears about it.
+        if State.Place() == "Main Menu" and State.Player() then FillKeys() end
+    end)
 end
 
 return KeybindsInMainMenu

@@ -5,6 +5,9 @@
 
     - OreBox.Use(context, isCareful) does it. isCareful is whether Quick Action was held.
     - OreBox.Button(isCareful) is the button it would press, if an ore is picked.
+    - OreBox.Press(context, action) presses another button on an ore's card. Action has What for the log, and the
+      Button's name. AsksFirst = true is for one where the game asks if you're sure, so you may end up keeping the ore.
+    - OreBox.CardButton(name) is that button, if an ore is picked.
 ]]
 
 local OreCard = require("Framework.OreCard")
@@ -46,11 +49,9 @@ local function StopQuickClicks(box)
     return not box.InShiftQuick
 end
 
--- Works on the ore you're pointing at, or else the one you've picked.
-function OreBox.Use(context, isCareful)
+-- Works on the ore you've picked, or else the one you're pointing at.
+function OreBox.Press(context, action)
     local box = State.Player().Pawn
-    local action = ActionFor(box, isCareful)
-    if not action then return end
     -- A click does something else in these.
     if box.bQuickDiscardMode or box.InManualIgnoreArrange or box.bOreInspectionActive or box.InDrag then return end
 
@@ -63,7 +64,6 @@ function OreBox.Use(context, isCareful)
 
     -- Pointing at an ore shows its card too, but the buttons only work once it's picked.
     local isPicked = card and card.EnabledInteraction
-        and (not isPointing or card["Voxel World Ctl"]:GetAddress() == pointedAt:GetAddress())
     local isNew = isPointing and not isPicked
     local isPressed = isNew and StopQuickClicks(box)
     if isPressed then box:LMBPressed() end
@@ -79,8 +79,9 @@ function OreBox.Use(context, isCareful)
         if not card then return false end
         if isNew then
             if card["Voxel World Ctl"]:GetAddress() ~= pointedAt:GetAddress() then return false end
-            OreCard.Hide(card)
+            if not action.AsksFirst then OreCard.Hide(card) end
         end
+        if action.AsksFirst and not StopQuickClicks(box) then return false end -- those don't ask
         if not card.EnabledInteraction or not PressOnce(card[action.Button]) then return false end
         context.Log(action.What .. (isNew and ", the one you're pointing at." or "."))
         return true
@@ -89,10 +90,19 @@ function OreBox.Use(context, isCareful)
     end)
 end
 
+function OreBox.Use(context, isCareful)
+    local action = ActionFor(State.Player().Pawn, isCareful)
+    if action then OreBox.Press(context, action) end
+end
+
+function OreBox.CardButton(name)
+    local card = CardOf(State.Player().Pawn)
+    return card and card.EnabledInteraction and card[name] or nil
+end
+
 function OreBox.Button(isCareful)
-    local box = State.Player().Pawn
-    local action, card = ActionFor(box, isCareful), CardOf(box)
-    return action and card and card.EnabledInteraction and card[action.Button] or nil
+    local action = ActionFor(State.Player().Pawn, isCareful)
+    return action and OreBox.CardButton(action.Button)
 end
 
 return OreBox

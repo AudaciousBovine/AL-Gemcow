@@ -36,13 +36,16 @@ local GROUPS = {
         "TryInteract", "QuickMove" },
     { "Keybinds.Station", "LeaveWorkPawn", "LeftKey", "RightKey", "ActionKey", "ShiftQuick",
         "MonocleShow", "MonocleSwitch" },
-    { "Keybinds.Storage", "RotateOre", "InspectOre", "ShowMineralTypes" },
+    { "Keybinds.Storage", "RotateOre", "DiscardOre", "InspectOre", "ShowMineralTypes" },
     -- With a tool in your hand.
     { "Keybinds.ToolMode", "PutToolDown", "ToolAdjust1", "ToolAdjust2", "ToolFunction", "CycleConsumable" },
     { "Keybinds.Jewellery", "CompControlMove", "CompControlRotate", "CompControlScale", NoPrefix = true },
 }
--- Clearer names for some of the game's keys.
-local NAMES = { QuickMove = "Keybinds.QuickTravel" }
+-- Clearer names for some of the game's keys. Info is a new description, for one that we made do more.
+local NAMES = {
+    QuickMove = { Tag = "Keybinds.QuickTravel" },
+    RotateOre = { Tag = "Keybinds.StorageAction", Info = "Keybinds.StorageAction.Info" },
+}
 local RESET_SIZE, RESET_GAP = 37.5, 10 -- as wide as the game makes it tall, and the game's space beside it
 -- It goes over the empty space before the key instead of taking up its own, which would push the key over.
 local RESET_EDGES = { Left = -RESET_SIZE - RESET_GAP, Top = -20, Right = RESET_GAP, Bottom = -20 }
@@ -65,6 +68,7 @@ local function Rename(row)
     local name = change.Tag and Text(change.Tag) or WithoutPrefix(row.Text_Name.Text:ToString())
     if not name then return end
     row.Text, row.Text_Name.Text = FText(name), FText(name)
+    if change.Info then row.DetailText = FText(Text(change.Info)) end
     row.Text_Name:Refresh()
 end
 
@@ -132,7 +136,8 @@ local function Sort(menu, attempt)
             local key = group[i]
             local row = byKey[key]
             if row then
-                if NAMES[key] or group.NoPrefix then renamed[row:GetAddress()] = { Row = row, Tag = NAMES[key] } end
+                local new = NAMES[key] or group.NoPrefix and {}
+                if new then renamed[row:GetAddress()] = { Row = row, Tag = new.Tag, Info = new.Info } end
                 Move(row)
             end
         end

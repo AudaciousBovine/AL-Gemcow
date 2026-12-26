@@ -31,11 +31,14 @@
 - "Space" starts work on an ore in the Ore Box, takes out, repairs or crafts a tool, opens the delivery list at the hatch, and presses Continue in dialogue. It never picks an answer for you.
 - Hold "Space" to unlock a Display Cabinet, or the Ability, Shop Upgrade or Tool Upgrade you're pointing at.
 - At an Ore Seller, "Space" inspects an Ore, then puts it back.
-- At a Display Cabinet, "Space" chooses an Exhibit for the slot you're pointing at, or replaces the one that's there, and displays the item you've selected.
+- At a Display Cabinet, "Space" chooses an Exhibit for the slot you've selected or are pointing at, or replaces the one that's there, and displays the item you've selected.
 - "Shift + Space" delivers, sells, buys, places a gem in a Stele, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
-- They use what you're pointing at, or else what you've selected.
+- They use what you've selected, or else what you're pointing at. Ore Sellers go by what you're pointing at first.
 - There are two keys, and they're both "Space" until you change them: Continue for conversations, and Action for the rest.
 - Buttons show the key that presses them, like Space or Shift + Space, in the menus with a list of items, on the window for an Ore, at the Delivery Hatch and Display Cabinets, when waiting, and beside Continue and Leave in conversations. Hold to Learn and Hold to Upgrade show it too. The Ore window's buttons are wider, so there's room for them, and its longest names are shorter: "Store" and "Store Pieces".
+
+#### Discard Ore
+- "Shift + X" discards an Ore in the Ore Box or on the Workbench. The game still asks you first. The key can be changed in the mod's settings.
 
 #### Vendors Show Owned
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).
@@ -54,6 +57,7 @@
 - Click a Commission to open it. Icons show its type and when it's due: yellow for tomorrow, red for today.
 - Ticks and crosses show how your ore, stone or gem does against each condition.
 - Reserve an Ore or Faceted Gem for a Commission. Reserved ones get a scroll icon, gold for the open Commission and silver for others, and also show when you deliver.
+- "Shift + R" reserves the Gem you've selected, or the Ore you've selected or are pointing at, for the open Commission. Press it again to take it off. "R" by itself still rotates an Ore. It uses the game's key for rotating an Ore, which is called Storage Action on the Keybinds page now.
 - Sort the list by time left, type or mineral, or keep the game's order. Right-click the sort button to flip it.
 - Drag it by its header, or minimize it to a small button that can be dragged too. Settings for the button's size, and for one shared location or a separate one for each station and menu.
 

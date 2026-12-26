@@ -1,7 +1,7 @@
 --[[
     ReadBook
-    In Items, on the Documents tab, opens the book or note you're pointing at, or the one you've picked. It does
-    nothing on the other tabs, since their buttons can use something up.
+    In Items, on the Documents tab, opens the book or note you've picked. It does nothing on the other tabs, since
+    their buttons can use something up.
 ]]
 
 local ItemMenus = require("QualityOfLife.SpaceInMenus.ItemMenus")

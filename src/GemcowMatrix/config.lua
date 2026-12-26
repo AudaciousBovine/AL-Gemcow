@@ -118,6 +118,12 @@ return {
             ActionKey = "SPACE",
         },
 
+        -- With Quick Action held, discards an ore in the ore box or on the Workbench. The game still asks first.
+        DiscardOre = {
+            Enabled = true,
+            Key = "X",
+        },
+
         -- A bar at your stations that lists the commissions you've accepted.
         CommissionsBar = {
             Enabled = true,

@@ -7,8 +7,9 @@
     - KeyRow.Connect(box, key, follow, onPick, onCant, isAny) sets one up. Key is what it's set to now, by its name in
       UE4SS, which is also how it's saved. onPick gets the new one, and gives back whether it was saved. onCant gets the
       game's name for a key that can't be used. That includes Shift, Ctrl and Alt, unless isAny is true.
-    - KeyRow.Dress(box, controller, owner) gives back what to put in the row: the box with a keycap over it. The keycap
-      is Gemcow Matrix's. Without that mod it's only the box, which shows the key as plain text.
+    - KeyRow.Dress(box, controller, owner, draw) gives back what to put in the row: the box with a keycap over it. The
+      keycap is Gemcow Matrix's. Without that mod it's only the box, which shows the key as plain text. Draw is only for
+      a row that shows more than the key. It gets the key, and gives back what to show.
     - KeyRow.Show(box) shows the key it's set to. Do this once it's on the page.
 ]]
 
@@ -57,7 +58,7 @@ function KeyRow.Class(menu) return menu.WBP_SettingBar_QuickMove_0_Content:GetCl
 -- Puts the right key on the keycap.
 local function DrawCap(known)
     if not known.Holder or known.Drawn == known.Key then return end
-    local cap = Cap.Make(known.Controller, known.Owner, known.Key, CAP_SCALE)
+    local cap = known.Draw and known.Draw(known.Key) or Cap.Make(known.Controller, known.Owner, known.Key, CAP_SCALE)
     if known.Cap then known.Cap:RemoveFromParent() end
     Pieces.Layer(known.Holder, cap, Pieces.MIDDLE, Pieces.MIDDLE)
     known.Cap, known.Drawn = cap, known.Key
@@ -72,10 +73,10 @@ local function ShowCap(box)
     box.InputKeySelector:SetTextBlockVisibility(isWaiting and VISIBLE or SEE_THROUGH)
 end
 
-function KeyRow.Dress(box, controller, owner)
+function KeyRow.Dress(box, controller, owner, draw)
     if not hasCaps then return box end
     local known = boxes[box:GetAddress()]
-    known.Controller, known.Owner = controller, owner
+    known.Controller, known.Owner, known.Draw = controller, owner, draw
     known.Holder = Pieces.Plain("Overlay", owner)
     Pieces.Layer(known.Holder, box, Pieces.FILL, Pieces.FILL)
     DrawCap(known)

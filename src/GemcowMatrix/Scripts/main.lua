@@ -24,6 +24,7 @@ local FEATURES = {
     "QualityOfLife.Crouch",
     "QualityOfLife.StoreOre",
     "QualityOfLife.SpaceInMenus",
+    "QualityOfLife.DiscardOre",
     "QualityOfLife.Keycaps",
     "Features.CommissionsBar.CommissionsBar",
 }

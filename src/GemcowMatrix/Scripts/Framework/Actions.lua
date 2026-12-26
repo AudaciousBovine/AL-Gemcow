@@ -7,6 +7,7 @@
     Actions.Add({ What = "Storing the ore", Setting = "Key", Default = "SPACE", In = "Workbench", Context = context,
         Run = function })
     - Setting is what the key is called in the feature's settings. Key is the key itself, if it's not from there.
+    - GameKey is instead of those, for a key from the game's own settings. It's the path of the game's input action.
     - Default is the key to use if that one isn't a key.
     - Quick = true is for one that needs Quick Action held too. That's Left Shift, unless it's changed in the game's
       settings.
@@ -224,16 +225,22 @@ function Actions.Try(action)
 end
 
 -- Keys can only be changed in the pause menu, or before a save is loaded.
-local function ReadQuick()
-    local worked, problem = pcall(GameKeys.ReadQuick)
-    if not worked then print("[GemcowMatrix] Reading Quick Action didn't work: " .. tostring(problem) .. "\n") end
+local function ReadGameKeys()
+    local worked, problem = pcall(function()
+        GameKeys.ReadQuick()
+        for _, action in ipairs(all) do
+            if action.GameKey then action.Key = GameKeys.For(StaticFindObject(action.GameKey)) or action.Key end
+        end
+        Actions.ReadKeys()
+    end)
+    if not worked then print("[GemcowMatrix] Reading the game's keys didn't work: " .. tostring(problem) .. "\n") end
 end
 local wasInSystem = false
 State.Follow(function()
     local isInSystem = State.Is("System")
-    if wasInSystem and not isInSystem then ReadQuick() end
+    if wasInSystem and not isInSystem then ReadGameKeys() end
     wasInSystem = isInSystem
 end)
-State.OnArrive(ReadQuick)
+State.OnArrive(ReadGameKeys)
 
 return Actions

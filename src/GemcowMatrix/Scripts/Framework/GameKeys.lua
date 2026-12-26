@@ -6,6 +6,7 @@
     - GameKeys.For(inputAction) is the key one of the game's input actions is set to, by its name in UE4SS. Nil if it
       can't be read right now, or if UE4SS can't hear that key.
     - GameKeys.NameOf(key) is what we call a key, from the game's name for it. It works for ones UE4SS can't hear too.
+    - GameKeys.QuickAction() is the game's input action for Quick Action. Nil if it hasn't loaded yet.
     - GameKeys.Quick() is the one for Quick Action, as it was when GameKeys.ReadQuick last ran.
     - GameKeys.Modifier(key) is SHIFT, CONTROL or ALT if it's one of those, on either side of the keyboard.
     - GameKeys.IsDown(key) is whether the game sees it being held. It can't while something else has the keyboard.
@@ -70,7 +71,9 @@ local function FindQuick()
     return nil
 end
 
-function GameKeys.ReadQuick() quick = GameKeys.For(Found.Keep("Quick Action", FindQuick)) or quick end
+function GameKeys.QuickAction() return Found.Keep("Quick Action", FindQuick) end
+
+function GameKeys.ReadQuick() quick = GameKeys.For(GameKeys.QuickAction()) or quick end
 
 function GameKeys.Quick() return quick end
 
