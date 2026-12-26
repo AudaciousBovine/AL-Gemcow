@@ -177,7 +177,7 @@ end
 function StoreOre.Start(context)
     local function Add(action, isQuick)
         Actions.Add({
-            What = action.What, Setting = "Key", Default = "SPACE", Quick = isQuick,
+            What = action.What, Setting = "ActionKey", Default = "SPACE", Quick = isQuick,
             In = "Workbench", Context = context,
             Run = function() Store(context, action) end,
             Button = function() return CardButton(action) end, ButtonName = function() return Text(action.Name) end,

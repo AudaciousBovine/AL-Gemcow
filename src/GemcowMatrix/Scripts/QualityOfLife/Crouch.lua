@@ -9,6 +9,7 @@
 ]]
 
 local Actions = require("Framework.Actions")
+local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local IsReal = require("Framework.Pieces").IsReal
 local State = require("Framework.State.State")
 
@@ -105,6 +106,10 @@ function Crouch.Start(context)
     Actions.Add({
         What = "Crouching", Setting = "Key", Default = "LEFT_CONTROL", AnyHeld = true, In = "World",
         Context = context, Run = function() Toggle(Attempt) end,
+    })
+    ExtraKeyRows.Add({
+        Name = "Crouch", Words = "Mod.Crouch", Info = "Mod.CrouchKey.Info", Setting = "Features.Crouch.Key",
+        IsAny = true, Context = context,
     })
     State.Follow(function()
         if crouched and (State.Is("Loading") or State.Is("Sitting")) then Attempt("Standing up", StandUp) end

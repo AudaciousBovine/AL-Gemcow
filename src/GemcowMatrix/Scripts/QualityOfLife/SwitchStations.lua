@@ -17,6 +17,7 @@
 ]]
 
 local Actions = require("Framework.Actions")
+local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
@@ -269,6 +270,10 @@ function SwitchStations.Start(context)
         Actions.Add({
             What = what, Setting = setting, Default = default, In = names, Context = context,
             Run = function(stationName) Move(context, direction, stationName) end,
+        })
+        ExtraKeyRows.Add({
+            Name = setting, Words = "Mod." .. setting, Info = "Mod." .. setting .. ".Info",
+            Setting = "Features.SwitchStations." .. setting, Context = context,
         })
     end
     Add("Going to the station on the left", "LeftKey", "A", -1)

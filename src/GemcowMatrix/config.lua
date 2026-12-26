@@ -104,15 +104,18 @@ return {
             Key = "LEFT_CONTROL",
         },
 
-        -- One key that presses the main button for you, for what you're pointing at or have selected. The buttons show
-        -- which key it is.
+        -- Keys that press the main button for you, for what you're pointing at or have selected. The buttons show which
+        -- key it is. They can all be the same key.
         ActionHotkeys = {
             Enabled = true,
 
-            -- By itself, it works on and stores ores, and takes out, repairs and crafts tools. With Quick Action held
-            -- too, it stores small ores, delivers, sells, buys and enjoys. Quick Action is Left Shift, unless you
-            -- change it in the game's settings.
-            Key = "SPACE",
+            -- Continues a conversation.
+            ContinueKey = "SPACE",
+
+            -- Presses the main button for ores, tools and menus: it works on and stores ores, and takes out, repairs
+            -- and crafts tools. Hold it to unlock things. With Quick Action held too, it stores small ores, delivers,
+            -- sells, buys and enjoys. Quick Action is Left Shift, unless you change it in the game's settings.
+            ActionKey = "SPACE",
         },
 
         -- A bar at your stations that lists the commissions you've accepted.

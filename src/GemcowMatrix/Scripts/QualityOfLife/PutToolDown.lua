@@ -8,6 +8,7 @@
 ]]
 
 local Actions = require("Framework.Actions")
+local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local Follow = require("Framework.Follow")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
@@ -164,6 +165,10 @@ function PutToolDown.Start(context)
     Actions.Add({
         What = "Putting the tool down", Setting = "Key", Default = "W", In = { "Workbench", "Reception" },
         Context = context, Run = function() PutDown(context) end,
+    })
+    ExtraKeyRows.Add({
+        Name = "PutToolDown", Words = "Mod.PutDown", Info = "Mod.PutDownKey.Info",
+        Setting = "Features.PutToolDown.Key", Context = context,
     })
 end
 

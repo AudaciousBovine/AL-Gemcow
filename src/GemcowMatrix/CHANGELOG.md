@@ -33,15 +33,17 @@
 - At an Ore Seller, "Space" inspects an Ore, then puts it back.
 - At a Display Cabinet, "Space" chooses an Exhibit for the slot you're pointing at, or replaces the one that's there, and displays the item you've selected.
 - "Shift + Space" delivers, sells, buys, places a gem in a Stele, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
-- They use what you're pointing at, or else what you've selected. The key can be changed in the mod's settings.
+- They use what you're pointing at, or else what you've selected.
+- There are two keys, and they're both "Space" until you change them: Continue for conversations, and Action for the rest.
 - Buttons show the key that presses them, like Space or Shift + Space, in the menus with a list of items, on the window for an Ore, at the Delivery Hatch and Display Cabinets, when waiting, and beside Continue and Leave in conversations. Hold to Learn and Hold to Upgrade show it too. The Ore window's buttons are wider, so there's room for them, and its longest names are shorter: "Store" and "Store Pieces".
 
 #### Vendors Show Owned
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).
 
 #### Sort Keybinds
-- The game's Keybinds settings are sorted by where you use each key: General, Character, Gameplay, Station, Tool Mode and Jewellery Editing. Your keys stay the same.
-- Character Menu and Close / Pause are on the page too. Close / Pause is Escape, and can't be changed.
+- The game's Keybinds settings are sorted by where you use each key: General, Character, Gameplay, Station, Storage, Tool Mode and Jewellery Editing. Your keys stay the same.
+- The mod's own keys are on the page too, for each feature that's on. Changing them there needs Gemcow Settings.
+- So is Close / Pause, which is Escape and can't be changed.
 - Every key is shown as a keycap, and the reset buttons are icons.
 
 #### Keybinds in Main Menu

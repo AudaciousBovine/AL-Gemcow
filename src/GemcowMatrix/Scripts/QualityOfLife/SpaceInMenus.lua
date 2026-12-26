@@ -1,6 +1,7 @@
 --[[
     Space In Menus
-    One key presses the main button of these menus, for what you're pointing at, or else what you've selected.
+    A key presses the main button of these menus, for what you're pointing at, or else what you've selected. There are
+    two, which can be the same one: Continue for conversations, and Action for the rest. StoreOre uses Action too.
     - By itself: starts work on an ore in the ore box, takes out, repairs and crafts tools, opens the list of what
       you can deliver at the hatch, opens a book in Items, confirms a wait, and presses Continue in dialogue. It
       never picks an answer.
@@ -26,6 +27,7 @@ local Cabinet = require(FOLDER .. "Cabinet")
 local ConfirmWait = require(FOLDER .. "ConfirmWait")
 local Continue = require(FOLDER .. "Continue")
 local DeliveryHatch = require(FOLDER .. "DeliveryHatch")
+local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local HoldToUnlock = require(FOLDER .. "HoldToUnlock")
 local ItemMenus = require(FOLDER .. "ItemMenus")
 local OreBox = require(FOLDER .. "OreBox")
@@ -40,12 +42,22 @@ local WHAT = {
     Dialogue = "Pressing Continue", Items = "Opening the book", Wait = "Confirming the wait",
 }
 
+-- What each key is called in the settings.
+local CONTINUE, ACTION = "ContinueKey", "ActionKey"
+
 function SpaceInMenus.Start(context)
+    for _, setting in ipairs({ CONTINUE, ACTION }) do
+        ExtraKeyRows.Add({
+            Name = setting, Words = "Mod." .. setting, Info = "Mod." .. setting .. ".Info",
+            Setting = "Features.ActionHotkeys." .. setting, Context = context,
+        })
+    end
+
     -- Button gives back the one the key would press, so it can show the key. Line is for one in a conversation.
-    local function Add(isCareful, place, what, run, button, line)
+    local function Add(setting, isCareful, place, what, run, button, line)
         local action = {
             What = what, In = place, Context = context, Button = button, Line = line,
-            Setting = "Key", Default = "SPACE", Quick = isCareful,
+            Setting = setting, Default = "SPACE", Quick = isCareful,
             Run = function()
                 if not Wait.IsWaiting() then run() end
             end,
@@ -55,28 +67,32 @@ function SpaceInMenus.Start(context)
     end
 
     for _, isCareful in ipairs({ false, true }) do
-        Add(isCareful, "Ore Box", "Using the ore box", function()
+        Add(ACTION, isCareful, "Ore Box", "Using the ore box", function()
             OreBox.Use(context, isCareful)
         end, function() return OreBox.Button(isCareful) end)
-        Add(isCareful, "Reception", "Using the seller's ore", function()
+        Add(ACTION, isCareful, "Reception", "Using the seller's ore", function()
             OreSeller.Use(context, isCareful)
         end, function() return OreSeller.Button(isCareful) end)
     end
     for menu, action in pairs(ItemMenus.Menus) do
-        Add(action.Careful or false, menu, action.What, function()
+        Add(ACTION, action.Careful or false, menu, action.What, function()
             ItemMenus.Use(context, action)
         end, function() return ItemMenus.Button(action) end)
     end
-    Add(true, "Any New List", ItemMenus.New.What, function()
+    Add(ACTION, true, "Any New List", ItemMenus.New.What, function()
         ItemMenus.Use(context, ItemMenus.New)
     end, function() return ItemMenus.Button(ItemMenus.New) end)
     for menu, kind in pairs(HoldToUnlock.Units) do
-        local action = Add(false, menu, "Holding to unlock", function() HoldToUnlock.Use(context, kind) end)
+        local action = Add(ACTION, false, menu, "Holding to unlock", function()
+            HoldToUnlock.Use(context, kind)
+        end)
         HoldToUnlock.ShowKeys(context, menu, kind, function() return Actions.KeysOf(action) end)
     end
     for menu, file in pairs({ ["Display Cabinet"] = Cabinet, ["Delivery Hatch"] = DeliveryHatch, Dialogue = Continue,
         Items = ReadBook, Wait = ConfirmWait }) do
-        Add(false, menu, WHAT[menu], function() file.Use(context) end, file.Button, file.Line)
+        Add(menu == "Dialogue" and CONTINUE or ACTION, false, menu, WHAT[menu], function()
+            file.Use(context)
+        end, file.Button, file.Line)
     end
     Cabinet.Start(context)
 end

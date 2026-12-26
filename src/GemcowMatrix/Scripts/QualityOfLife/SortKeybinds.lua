@@ -28,36 +28,43 @@ local PAGE_OPENS = "Button_Setting_Keybinds" -- part of the name of what runs wh
 -- they're used, such as "Jewellery Editing: ". NoPrefix takes that off, since the heading already says it.
 local GROUPS = {
     -- These work almost anywhere.
-    { "Keybinds.General", "ClosePause", "PocketWatch", "CloseTutorial", "CharacterMenu" },
+    { "Keybinds.General", "ClosePause", "PocketWatch", "CloseTutorial", "CharacterMenu", "ContinueKey" },
     -- The pages of your own menu.
     { "Keybinds.Character", "InventoryWindow", "AbilityWindow", "AdornmentWindow", "ReputationWindow", "CodexWindow" },
     -- While walking around.
-    { "Keybinds.Gameplay", "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Sprint", "TryInteract",
-        "QuickMove" },
-    { "Keybinds.Station", "LeaveWorkPawn", "RotateOre", "InspectOre", "ShowMineralTypes", "ShiftQuick",
+    { "Keybinds.Gameplay", "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Sprint", "Crouch",
+        "TryInteract", "QuickMove" },
+    { "Keybinds.Station", "LeaveWorkPawn", "LeftKey", "RightKey", "ActionKey", "ShiftQuick",
         "MonocleShow", "MonocleSwitch" },
+    { "Keybinds.Storage", "RotateOre", "InspectOre", "ShowMineralTypes" },
     -- With a tool in your hand.
-    { "Keybinds.ToolMode", "ToolAdjust1", "ToolAdjust2", "ToolFunction", "CycleConsumable" },
+    { "Keybinds.ToolMode", "PutToolDown", "ToolAdjust1", "ToolAdjust2", "ToolFunction", "CycleConsumable" },
     { "Keybinds.Jewellery", "CompControlMove", "CompControlRotate", "CompControlScale", NoPrefix = true },
 }
+-- Clearer names for some of the game's keys.
+local NAMES = { QuickMove = "Keybinds.QuickTravel" }
 local RESET_SIZE, RESET_GAP = 37.5, 10 -- as wide as the game makes it tall, and the game's space beside it
 -- It goes over the empty space before the key instead of taking up its own, which would push the key over.
 local RESET_EDGES = { Left = -RESET_SIZE - RESET_GAP, Top = -20, Right = RESET_GAP, Bottom = -20 }
 local OTHER = "Keybinds.Other" -- for any that an update adds
 
 local boxes = {} -- the game's key boxes on the page that's open, by address
-local shortened = {} -- the rows whose names lose their first part, by address
+local renamed = {} -- the rows whose names change, by address. Tag is the new one, or it only loses its first part.
 
 local function PathOf(piece) return piece:GetClass():GetFullName():match("^%S+%s+(.+)$") end
 
--- The game writes the name again each time the row is drawn, so this runs after that too. A long one pushes the key
--- over.
-local function ShortenName(row)
-    if not shortened[row:GetAddress()] then return end
-    local name = row.Text_Name.Text:ToString()
-    local short = name:match("^.-:%s*(.+)$") or name:match("^.-：%s*(.+)$") -- Chinese and Japanese have a wider one
-    if not short then return end
-    row.Text, row.Text_Name.Text = FText(short), FText(short)
+-- A long name pushes the key over.
+local function WithoutPrefix(name)
+    return name:match("^.-:%s*(.+)$") or name:match("^.-：%s*(.+)$") -- Chinese and Japanese have a wider one
+end
+
+-- The game writes the name again each time the row is drawn, so this runs after that too.
+local function Rename(row)
+    local change = renamed[row:GetAddress()]
+    if not change then return end
+    local name = change.Tag and Text(change.Tag) or WithoutPrefix(row.Text_Name.Text:ToString())
+    if not name then return end
+    row.Text, row.Text_Name.Text = FText(name), FText(name)
     row.Text_Name:Refresh()
 end
 
@@ -93,7 +100,7 @@ end
 local function Sort(menu, attempt)
     local list, controller = menu.VerticalBox_KeyBinds, menu:GetOwningPlayer()
     local headings, rows, byKey = {}, {}, {}
-    boxes, shortened = {}, {}
+    boxes, renamed = {}, {}
     for i = 0, list:GetChildrenCount() - 1 do
         local piece = list:GetChildAt(i)
         local key = KeyOf(piece)
@@ -122,9 +129,12 @@ local function Sort(menu, attempt)
     for _, group in ipairs(GROUPS) do
         AddHeading(list, controller, group[1])
         for i = 2, #group do
-            local row = byKey[group[i]]
-            if row and group.NoPrefix then shortened[row:GetAddress()] = row end
-            if row then Move(row) end
+            local key = group[i]
+            local row = byKey[key]
+            if row then
+                if NAMES[key] or group.NoPrefix then renamed[row:GetAddress()] = { Row = row, Tag = NAMES[key] } end
+                Move(row)
+            end
         end
     end
     local hasOther = false
@@ -136,9 +146,9 @@ local function Sort(menu, attempt)
         end
     end
     attempt("Showing our keys", ExtraKeyRows.Show)
-    for _, row in pairs(shortened) do
-        attempt("Shortening a name", function() ShortenName(row) end)
-        Follow(PathOf(row), "Construct", ShortenName, attempt)
+    for _, change in pairs(renamed) do
+        attempt("Changing a name", function() Rename(change.Row) end)
+        Follow(PathOf(change.Row), "Construct", Rename, attempt)
     end
 end
 
@@ -149,7 +159,7 @@ local function OnBoxChanged(box)
     local known = boxes[box:GetAddress()]
     if not known then return end
     Keycap.ShowInBox(box)
-    ShortenName(known.Row)
+    Rename(known.Row)
 end
 
 local function AddKeycaps(attempt)

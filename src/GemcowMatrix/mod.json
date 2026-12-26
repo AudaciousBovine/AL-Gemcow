@@ -17,9 +17,15 @@
         },
         {
             "type": "key",
-            "name": "Mod.HotkeysKey",
-            "setting": "Features.ActionHotkeys.Key",
-            "description": "Mod.HotkeysKey.Info"
+            "name": "Mod.ContinueKey",
+            "setting": "Features.ActionHotkeys.ContinueKey",
+            "description": "Mod.ContinueKey.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.ActionKey",
+            "setting": "Features.ActionHotkeys.ActionKey",
+            "description": "Mod.ActionKey.Info"
         },
         {
             "type": "toggle",
