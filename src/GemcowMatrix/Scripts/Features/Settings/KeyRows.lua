@@ -1,10 +1,11 @@
 --[[
     Key Rows
-    The Key Bindings tab: the game's keys and ours together, under the headings and in the order from KeyGroups. The
-    game's names and keys come from the rows on its own page, which stays open behind ours, and ExtraKeyRows has ours.
+    The Key Bindings tab: the game's keys and ours together, in the order from KeyGroups, with a subtab for each of its
+    headings. The game's names and keys come from the rows on its own page, which stays open behind ours, and
+    ExtraKeyRows has ours.
 
-    KeyRows.Fill(list, add, owner, helpers) adds them all. List is the game's, and helpers has Attempt, and Tell(words)
-    for the bar along the bottom.
+    KeyRows.Sections(list, helpers) is the subtabs, for SettingsScreen. List is the game's, and helpers has Attempt, and
+    Tell(words) for the bar along the bottom.
 
     Picking a key of ours needs Gemcow Settings. Without that mod, those rows only show their keys.
 ]]
@@ -12,10 +13,12 @@
 local Actions = require("Framework.Actions")
 local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local GameKeys = require("Framework.GameKeys")
+local Icons = require("Framework.Icons")
 local KeyGroups = require("Framework.KeyGroups")
 local Pieces = require("Framework.Pieces")
 local SettingRow = require("Framework.SettingRow")
 local Text = require("Framework.Localization").Text
+local KEY_ICONS = require("Features.Settings.SettingsTabs").KEY_ICONS
 
 local KeyRows = {}
 
@@ -98,38 +101,45 @@ local function ReadTheirs(list)
     return theirs, order
 end
 
-function KeyRows.Fill(list, add, owner, helpers)
-    local page = { Owner = owner, Attempt = helpers.Attempt, Tell = helpers.Tell, Ours = {} }
-    local path = owner:GetFullName():match("^%S+%s+(.+)$")
-    function page.IsOpen()
-        local now = StaticFindObject(path)
+function KeyRows.Sections(list, helpers)
+    local page = { Attempt = helpers.Attempt, Tell = helpers.Tell, Ours = {} }
+    function page:Open(owner)
+        self.Owner, self.Path = owner, owner:GetFullName():match("^%S+%s+(.+)$")
+    end
+    function page:IsOpen()
+        local now = StaticFindObject(self.Path)
         return Pieces.IsReal(now) and now:IsInViewport()
     end
     function page:Redraw()
         for _, row in ipairs(self.Ours) do row:Redraw() end
     end
     local theirs, order = ReadTheirs(list)
-    local ours, hasHeading = {}, false
+    local ours, isUsed, sections = {}, {}, {}
     for _, info in ipairs(ExtraKeyRows.All()) do ours[info.Name] = info end
     for old, new in pairs(KeyGroups.Replaced) do
         if ours[new] then theirs[old] = nil end
     end
 
     local function AddGroup(tag, names, group)
-        local isEmpty = true
+        local here = {}
         for _, name in ipairs(names) do
-            if ours[name] or theirs[name] then
-                if isEmpty then add(SettingRow.Heading(owner, Text(tag), hasHeading)) end
-                isEmpty, hasHeading = false, true
+            if (ours[name] or theirs[name]) and not isUsed[name] then
+                here[#here + 1], isUsed[name] = name, true
+            end
+        end
+        if #here == 0 then return end
+        sections[#sections + 1] = { Name = Text(tag), Icon = Icons.Path(KEY_ICONS[tag]), Fill = function(add, owner)
+            page:Open(owner)
+            for _, name in ipairs(here) do
                 page.Attempt("Adding a key, " .. name, function()
                     add(ours[name] and MakeOurs(page, ours[name]) or MakeTheirs(page, name, theirs[name], group))
                 end)
-                ours[name], theirs[name] = nil, nil
             end
-        end
+        end }
     end
     for _, group in ipairs(KeyGroups.Groups) do AddGroup(group[1], { table.unpack(group, 2) }, group) end
     AddGroup("Keybinds.Other", order) -- any that an update adds
+    return sections
 end
 
 return KeyRows

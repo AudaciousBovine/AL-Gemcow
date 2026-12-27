@@ -1,38 +1,50 @@
 --[[
     Game Rows
-    Reads one tab of the game's own Settings page, and makes our rows for what's on it. The names, explanations and
-    choices all come from there, so they're already in the right language, and anything new in an update shows up too.
+    Makes our rows for the settings on the game's own Settings page. The names, explanations and choices all come from
+    there, so they're already in the right language.
 
-    - GameRows.New(log) is for one time the settings are open.
-    - rows:Fill(list, add, owner, look) adds a row for each setting on the game's list, which is the "VerticalBox" of
-      one of its tabs. Some settings wait until a button under them is pressed. Look has that button's Name and its
-      Words, and IsOnTop to have another one at the top. It can have Specials, for anything that needs its own
-      function, by the name of the game's class. Those get the rows, the game's piece, add, owner and the tab's group.
-    - A group is what waits for the same button. It has the Items on the tab, and what's Waiting, by name.
+    - GameRows.New(log, attempt) is for one time the settings are open.
+    - rows:Find(list, specials) looks through one of the game's tabs, which is a "VerticalBox", for what's on it.
+      Specials is for anything that needs its own function, by the name of the game's class. Those get the rows, the
+      game's piece, add, owner and the group.
+    - rows:Fill(names, add, owner, look) adds a row for each name, as SettingsTabs has them. Some settings wait until a
+      button under them is pressed. Look has that button's Name and its Words, and IsOnTop to have another at the top.
+    - rows:Has(names) is whether there's anything to show for them, and rows:Rest(used) is the names of what was found
+      that isn't in used, which goes by GameRows.KeyOf(name).
+    - A group is what waits for the same button. It has the Items on the page, and what's Waiting, by name.
     - rows:Now(item) is what a setting shows now, rows:Pick(item, value) changes it, and rows:Refresh() looks at them
       all again, since changing one can change another. rows:Watch(row, now) adds a row of your own to that.
-    - rows.OnSaved runs each time something has been changed and saved.
+    - rows.OnSaved runs each time something has been changed and saved, and rows.OnOurs(setting, problem) for our own.
 ]]
 
 local GameSettings = require("Framework.GameSettings")
 local Localization = require("Framework.Localization")
+local OurRows = require("Features.Settings.OurRows")
+local OurSettings = require("Framework.OurSettings")
 local Pieces = require("Framework.Pieces")
 local SettingRow = require("Framework.SettingRow")
 
 local GameRows = {}
 GameRows.__index = GameRows
 
-local ROW, HEADING, WORDS = "WBP_SettingBar_C", "WBP_SettingSubTitle_C", "WBP_GCMCText_C"
+local ROW, WORDS = "WBP_SettingBar_C", "WBP_GCMCText_C"
+local OURS = "^Features%." -- how the names of our own start
 local STEPS = { { UpTo = 1, Step = 0.01 }, { UpTo = 10, Step = 0.1 }, { UpTo = math.huge, Step = 1 } } -- by its length
 local TRUE_WORDS = { ["true"] = true, ["1"] = true }
 
-function GameRows.New(log)
+function GameRows.New(log, attempt)
     local worked, defaults = pcall(GameSettings.Defaults)
     if not worked then log("What the settings start as couldn't be read: " .. tostring(defaults)) end
-    return setmetatable({ Watched = {}, Log = log, Defaults = worked and defaults or {} }, GameRows)
+    return setmetatable({ Watched = {}, Found = {}, Order = {}, Log = log, Attempt = attempt,
+        Defaults = worked and defaults or {} }, GameRows)
 end
 
+-- The game doesn't always write a name with the same capitals, such as r.VSync.
+function GameRows.KeyOf(name) return type(name) == "string" and name:lower() or name end
+
 local function KindOf(piece) return piece:GetClass():GetFName():ToString() end
+
+local function IsSetting(kind) return kind:find("Slider") ~= nil or kind:find("Spinner") ~= nil end
 
 local function IsHidden(piece) return piece:GetVisibility() == Pieces.HIDDEN end
 
@@ -136,7 +148,7 @@ end
 -- Everything about a setting, from its row on the game's page. Nothing if it isn't one we know how to show.
 function GameRows:Read(bar, control, group)
     local kind = KindOf(control)
-    if not (kind:find("Slider") or kind:find("Spinner")) then return nil end
+    if not IsSetting(kind) then return nil end
     local item = { Name = control.CVarName:ToString(), Mask = MaskOf(control), Start = AsText(control.CurrentValue),
         Group = group, Waits = control.bAutoSave == false }
     if kind:find("Slider") then
@@ -189,45 +201,97 @@ function GameRows:AddWords(piece, add, owner)
     self:Watch(row, function() return piece.Text:ToString() end)
 end
 
--- What's on the list, apart from what the game hides. The settings are all read first, so the button can go under the
--- last one that waits for it.
-function GameRows:ReadList(list, group, specials)
-    local found = {}
-    for i = 0, list:GetChildrenCount() - 1 do
-        local piece = list:GetChildAt(i)
-        if not IsHidden(piece) then
-            local kind = KindOf(piece)
-            local control = kind == ROW and piece.NamedSlot:GetChildAt(0)
-            local entry = { Piece = piece, Kind = kind, Special = specials[control and KindOf(control) or kind] }
-            entry.Item = control and not entry.Special and self:Read(piece, control, group)
-            found[#found + 1] = entry
-            if entry.Item then group.Items[#group.Items + 1] = entry.Item end
-            if entry.Item and entry.Item.Waits then found.LastToWait = entry end
-        end
-    end
-    return found
+-- What to call one of the game's pieces, and its own function if it has one.
+local function NameOf(piece, kind, specials)
+    if kind ~= ROW then return piece:GetFName():ToString() end
+    local control = piece.NamedSlot:GetChildAt(0)
+    local inside = KindOf(control)
+    if specials[inside] then return inside, specials[inside] end
+    return IsSetting(inside) and control.CVarName:ToString() or inside
 end
 
-function GameRows:Fill(list, add, owner, look)
+-- The game has some settings on two of its tabs. The first one is enough, but one tab can have two rows for the same
+-- setting. What the game hides is left out.
+function GameRows:Find(list, specials)
+    local here = {}
+    for i = 0, list:GetChildrenCount() - 1 do
+        local piece = list:GetChildAt(i)
+        local kind = KindOf(piece)
+        if (kind == ROW or kind == WORDS) and not IsHidden(piece) then
+            local name, special = NameOf(piece, kind, specials)
+            local key = GameRows.KeyOf(name)
+            if not self.Found[key] then
+                here[key], self.Found[key] = true, {}
+                self.Order[#self.Order + 1] = name
+            end
+            if here[key] then table.insert(self.Found[key], { Piece = piece, Kind = kind, Special = special }) end
+        end
+    end
+end
+
+local function IsOurs(name) return type(name) == "string" and name:find(OURS) ~= nil end
+
+function GameRows:Has(names)
+    for _, name in ipairs(names) do
+        if self.Found[GameRows.KeyOf(name)] or IsOurs(name) and OurSettings.IsReady() then return true end
+    end
+    return false
+end
+
+function GameRows:Rest(used)
+    local rest = {}
+    for _, name in ipairs(self.Order) do
+        if not used[GameRows.KeyOf(name)] then rest[#rest + 1] = name end
+    end
+    return rest
+end
+
+-- The settings are all read first, so the button can go under the last one that waits for it.
+function GameRows:ReadAll(names, group)
+    local entries = {}
+    for _, name in ipairs(names) do
+        if type(name) == "table" or IsOurs(name) then
+            entries[#entries + 1] = { Heading = name.Heading, Ours = IsOurs(name) and name }
+        end
+        for _, found in ipairs(self.Found[GameRows.KeyOf(name)] or {}) do
+            local entry = { Piece = found.Piece, Kind = found.Kind, Special = found.Special, Name = name }
+            if found.Kind == ROW and not found.Special then
+                entry.Item = self:Read(found.Piece, found.Piece.NamedSlot:GetChildAt(0), group)
+            end
+            entries[#entries + 1] = entry
+            if entry.Item then group.Items[#group.Items + 1] = entry.Item end
+            if entry.Item and entry.Item.Waits then entries.LastToWait = entry end
+        end
+    end
+    return entries
+end
+
+function GameRows:AddOurs(setting, add, owner)
+    if not OurSettings.IsReady() then return end
+    self.Attempt("Adding " .. setting, function()
+        add(OurRows.Make(setting, owner, function(problem) self.OnOurs(setting, problem) end))
+    end)
+end
+
+function GameRows:Fill(names, add, owner, look)
     local group = { Items = {}, Waiting = {}, Buttons = {} }
-    local found = self:ReadList(list, group, look.Specials or {})
-    for i, entry in ipairs(found) do
-        local piece = entry.Piece
-        if look.IsOnTop and #group.Buttons == 0 and entry.Kind ~= HEADING then
-            self:AddApply(group, add, owner, look) -- right under the first heading
-        end
-        if entry.Special then
-            entry.Special(self, piece, add, owner, group)
+    local entries = self:ReadAll(names, group)
+    if look.IsOnTop and entries.LastToWait then self:AddApply(group, add, owner, look) end
+    for i, entry in ipairs(entries) do
+        if entry.Heading then
+            add(SettingRow.Heading(owner, Localization.Text(entry.Heading), i > 1))
+        elseif entry.Ours then
+            self:AddOurs(entry.Ours, add, owner)
+        elseif entry.Special then
+            entry.Special(self, entry.Piece, add, owner, group)
         elseif entry.Item then
-            self:AddSetting(piece, entry.Item, add, owner)
-        elseif entry.Kind == HEADING then
-            add(SettingRow.Heading(owner, piece.Text:ToString(), i > 1))
+            self:AddSetting(entry.Piece, entry.Item, add, owner)
         elseif entry.Kind == WORDS then
-            self:AddWords(piece, add, owner)
+            self:AddWords(entry.Piece, add, owner)
         else
-            self.Log("Settings: something isn't a kind we can show, a " .. entry.Kind .. ".")
+            self.Log("Settings: something isn't a kind we can show, a " .. entry.Name .. ".")
         end
-        if entry == found.LastToWait then self:AddApply(group, add, owner, look) end
+        if entry == entries.LastToWait then self:AddApply(group, add, owner, look) end
     end
     self.Log("Settings: listed " .. #group.Items .. ".")
 end

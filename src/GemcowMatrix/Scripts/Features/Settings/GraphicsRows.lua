@@ -1,7 +1,7 @@
 --[[
     Graphics Rows
-    What's different about the Graphics tab. The preset isn't a setting of its own. It only picks all the others, and
-    says Custom when they don't match.
+    What's different about the graphics settings. The preset isn't a setting of its own. It only picks all the others,
+    and says Custom when they don't match.
 
     - GraphicsRows.AddPreset is for its row on the game's page (see Specials in GameRows).
     - GraphicsRows.Tell(window) is for after something's been saved. The game's page behind ours keeps what the graphics

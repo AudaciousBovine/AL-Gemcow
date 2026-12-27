@@ -9,6 +9,8 @@
 
     Tracking a quest yourself, or the game moving on after you finish the one you're tracking, works
     like normal.
+
+    AutoTrack in config.lua lets the game do both again. In the settings it's called Quest Auto-Tracking.
 ]]
 
 local Follow = require("Framework.Follow")
@@ -43,6 +45,11 @@ local function CurrentSave()
 end
 
 function DontAutoTrackQuests.Start(context)
+    local function IsOn()
+        local settings = context.Active()
+        return settings ~= nil and not settings.AutoTrack
+    end
+
     -- New quests -------------------------------------------------------------
 
     -- Remembers each change for a moment, in case it turns out to be because of a new quest.
@@ -61,7 +68,7 @@ function DontAutoTrackQuests.Start(context)
     local function OnQuestAdded(quests, questParam)
         local quest, last = questParam:get(), change
         change, checkAgain = nil, false
-        if not (context.Active() and last and IsReal(quest)) then return end
+        if not (IsOn() and last and IsReal(quest)) then return end
         if not (IsSame(last.After, quest) and IsSame(TrackedNow(quests), quest)) then return end
         local before = last.Before
         if IsReal(before) and not quests:HasQuest(before) then before = nil end -- it's finished
@@ -83,7 +90,7 @@ function DontAutoTrackQuests.Start(context)
 
     local function Untrack(quests, why)
         local quest = TrackedNow(quests)
-        if not (context.Active() and quest) then return end
+        if not (IsOn() and quest) then return end
         quests:SetFocusedQuest(nil, false)
         context.Log(("The game started tracking %s %s. Now tracking %s.")
             :format(NameOf(quest), why, NameOf(quests.CurrentFocusedQuest)))
@@ -102,7 +109,7 @@ function DontAutoTrackQuests.Start(context)
 
     -- Make sure the save says so too, in case it still has the last one you tracked.
     local function OnSaved(quests)
-        local save = context.Active() and CurrentSave()
+        local save = IsOn() and CurrentSave()
         if not save or TrackedNow(quests) or not IsReal(save.CurrentFocusedQuest) then return end
         context.Log("The save still had " .. NameOf(save.CurrentFocusedQuest) .. " as tracked, so cleared it.")
         save.CurrentFocusedQuest = nil

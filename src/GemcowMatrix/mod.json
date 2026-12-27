@@ -270,8 +270,8 @@
         {
             "type": "toggle",
             "name": "Mod.AutoTrack",
-            "setting": "Features.DontAutoTrackQuests.Enabled",
-            "default": true,
+            "setting": "Features.DontAutoTrackQuests.AutoTrack",
+            "default": false,
             "description": "Mod.AutoTrack.Info"
         },
         {

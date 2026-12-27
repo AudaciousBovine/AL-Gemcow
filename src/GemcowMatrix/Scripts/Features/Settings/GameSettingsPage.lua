@@ -1,10 +1,12 @@
 --[[
     Game Settings Page
     Shows the game's settings on our own settings screen. The game's Settings page is part of its pause menu, and stays
-    open behind ours, hidden: its rows say what the settings are (see GameRows), and Escape closes it.
+    open behind ours, hidden: its rows say what the settings are (see GameRows), and Escape closes it. SettingsTabs is
+    where each one goes on ours.
 
-    - GameSettingsPage.Show(window, player, isSeparate, start) puts ours over a Settings page that's open. IsSeparate is
-      for the copy over the main menu, which nothing else is on. Start is the tab to begin on.
+    - GameSettingsPage.Show(window, player, isSeparate, start, section) puts ours over a Settings page that's open.
+      IsSeparate is for the copy over the main menu, which nothing else is on. Start and section are the tab and subtab
+      to begin on.
     - Difficulty opens the game's own page.
     - Shares the on/off switch of our main menu, Gemcow Menus.
 ]]
@@ -19,6 +21,7 @@ local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
 local SettingRow = require("Framework.SettingRow")
 local SettingsScreen = require("Framework.SettingsScreen")
+local SettingsTabs = require("Features.Settings.SettingsTabs")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
 local WhenGone = require("Framework.WhenGone")
@@ -92,7 +95,7 @@ local function OpenTheirs(button)
     Close(true)
 end
 
--- The same page again, in the language that was just picked.
+-- The same page again, for a new language or how the tabs line up.
 local function Reopen()
     local mine = open
     ExecuteInGameThreadAfterFrames(FRAMES_TO_CHANGE, function()
@@ -104,16 +107,14 @@ local function Reopen()
     end)
 end
 
--- There's no save to change it for in the main menu.
-local function AddDifficulty(rows, _, add, owner)
-    if not rows.IsInSave then return end
+local function AddDifficulty(add, owner)
     add(SettingRow.Action(owner, { Name = Text("Settings.Difficulty"), Words = Text("Settings.Open"),
         Explain = Text("Settings.Difficulty.Info"), OnClick = function() OpenTheirs("GamePlay") end }))
 end
 
--- The moving picture on Accessibility that shows what its settings look like. It's the game's own piece. The rest of
--- the page is fine without it.
-local function AddPreview(_, _, add, owner)
+-- The moving picture that shows what the visual aids look like. It's the game's own piece. The rest of the page is fine
+-- without it.
+local function AddPreview(add, owner)
     attempt("Adding the preview", function()
         local layers = Pieces.Plain("Overlay", owner)
         Pieces.Layer(layers, Pieces.Block(owner, PREVIEW_BACK), Pieces.FILL, Pieces.FILL)
@@ -123,57 +124,99 @@ local function AddPreview(_, _, add, owner)
     end)
 end
 
--- In the game's order. Button and List are the names of the game's tab and what's on it. One with keys has IsKeys.
--- Apply is the name for its button to use what's been picked, and IsLong puts one at the top too. Language is the bar
--- in the corner.
-local TABS = {
-    { Button = "GamePlay", List = "VerticalBox_Gameplay", Icon = "Click_Manual",
-        Specials = { WBP_DifficultySelector_C = AddDifficulty } },
-    { Button = "Display", List = "VerticalBox_Display", Ours = "Icons/UI_Icon_Loupe_Open",
-        Icon = "Talent_MonocleHighlight", Apply = "Settings.ApplyScreen" },
-    { Button = "Quality", List = "VerticalBox_Quality", Icon = "JewelryDesign_FacetEye",
-        Apply = "Settings.ApplyGraphics", IsLong = true, Specials = { DefaultSpinner_C = GraphicsRows.AddPreset } },
-    { Button = "Audio", List = "VerticalBox_Audio", Icon = "Talent_BuyerForecast" },
-    { Button = "Keybinds", List = "VerticalBox_KeyBinds", Icon = "Key", IsKeys = true },
-    { Button = "Accessibility_0", List = "VerticalBox_Accessibility_0", Icon = "T_UI_EyeOpen",
-        Specials = { SizeBox = AddPreview } },
-    { Button = "Others", List = "VerticalBox_Others", Icon = "Cube" },
+-- The game's own tabs, by their buttons, and the lists of what's on them. The keys are separate.
+local LISTS = {
+    { Button = "GamePlay", List = "VerticalBox_Gameplay" }, { Button = "Display", List = "VerticalBox_Display" },
+    { Button = "Quality", List = "VerticalBox_Quality" }, { Button = "Audio", List = "VerticalBox_Audio" },
+    { Button = "Accessibility_0", List = "VerticalBox_Accessibility_0" },
+    { Button = "Others", List = "VerticalBox_Others" },
 }
+local KEY_LIST = "VerticalBox_KeyBinds"
+local SPECIALS = { DefaultSpinner_C = GraphicsRows.AddPreset }
+local SYSTEM_ALIGN = "Features.MainMenu.SystemAlign"
 
 -- For the keys.
-local HELPERS = {
-    Attempt = function(what, fn) return attempt(what, fn) end,
-    Tell = function(words) if open then open.Screen:Explain(words) end end,
-}
+local function Tell(words)
+    if open then open.Screen:Explain(words) end
+end
+local HELPERS = { Attempt = function(what, fn) return attempt(what, fn) end, Tell = Tell }
+
+local function OnOurs(setting, problem)
+    if problem then return Tell(problem) end
+    if setting == SYSTEM_ALIGN then Reopen() end
+end
+
+local function IsShown(window, button) return window["Button_Setting_" .. button]:GetVisibility() ~= Pieces.HIDDEN end
+
+local function FindRows(window, isSeparate)
+    local rows = GameRows.New(log, attempt)
+    rows.IsInSave, rows.OnOurs = not isSeparate, OnOurs
+    rows.OnSaved = function() GraphicsRows.Tell(Window()) end
+    for _, tab in ipairs(LISTS) do
+        if IsShown(window, tab.Button) then rows:Find(window[tab.List], SPECIALS) end
+    end
+    return rows
+end
+
+-- What's not on any of the tabs, added after the ones that are here.
+local function WithRest(rows, names)
+    local used, all = {}, { table.unpack(names) }
+    for _, tab in ipairs(SettingsTabs.LIST) do
+        for _, section in ipairs(tab.Sections or {}) do
+            for _, name in ipairs(section.Rows) do used[GameRows.KeyOf(name)] = true end
+        end
+    end
+    for _, name in ipairs(rows:Rest(used)) do
+        log("Settings: " .. name .. " isn't in SettingsTabs, so it's in Other.")
+        all[#all + 1] = name
+    end
+    return all
+end
+
+-- Nothing if there's nothing to show on it. There's no save to change the difficulty of in the main menu.
+local function MakeSection(window, section, rows, tabName)
+    local names = section.HasRest and WithRest(rows, section.Rows) or section.Rows
+    if section.InSave and not rows.IsInSave then return nil end
+    if not section.IsDifficulty and not rows:Has(names) then return nil end
+    local words = window.Button_Apply.Text:ToString()
+    local icon = section.Icon and Icons.Path(section.Icon)
+    return { Name = section.Tag and Text(section.Tag) or tabName, Icon = icon,
+        Fill = function(add, owner)
+            if section.IsDifficulty then AddDifficulty(add, owner) end
+            if section.HasPreview then AddPreview(add, owner) end
+            rows:Fill(names, add, owner, { Name = section.Apply and Text(section.Apply), Words = words,
+                IsOnTop = section.IsLong })
+        end }
+end
 
 local function MakeTab(window, tab, rows, player)
-    local name = window["Button_Setting_" .. tab.Button].ButtonText:ToString()
+    local name = tab.Tag and Text(tab.Tag) or window["Button_Setting_" .. tab.Button].ButtonText:ToString()
     local made = { Name = name, Icon = tab.Ours and Picture.Load(player, tab.Ours) or Icons.Path(tab.Icon) }
-    made.Sections = { { Name = name, Fill = function(add, owner)
-        local now = Window() or window
-        if tab.IsKeys then return KeyRows.Fill(now[tab.List], add, owner, HELPERS) end
-        rows:Fill(now[tab.List], add, owner, { Specials = tab.Specials, Name = tab.Apply and Text(tab.Apply),
-            Words = now.Button_Apply.Text:ToString(), IsOnTop = tab.IsLong })
-    end } }
+    if tab.IsKeys then
+        made.Sections = KeyRows.Sections(window[KEY_LIST], HELPERS)
+        return made
+    end
+    made.Sections = {}
+    for _, section in ipairs(tab.Sections) do
+        made.Sections[#made.Sections + 1] = MakeSection(window, section, rows, name)
+    end
     return made
 end
 
-function GameSettingsPage.Show(window, player, isSeparate, start)
+function GameSettingsPage.Show(window, player, isSeparate, start, section)
     local settings = isActive()
     if not settings then return end
     Close()
-    local path, tabs, rows = PathOf(window), {}, GameRows.New(log)
-    rows.IsInSave = not isSeparate
-    rows.OnSaved = function() GraphicsRows.Tell(Window()) end
+    local path, tabs = PathOf(window), {}
     local worked = attempt("Showing the settings", function()
-        for _, tab in ipairs(TABS) do
-            if window["Button_Setting_" .. tab.Button]:GetVisibility() ~= Pieces.HIDDEN then
-                tabs[#tabs + 1] = MakeTab(window, tab, rows, player)
-            end
+        local rows = FindRows(window, isSeparate)
+        for _, tab in ipairs(SettingsTabs.LIST) do
+            local made = MakeTab(window, tab, rows, player)
+            if #made.Sections > 0 then tabs[#tabs + 1] = made end
         end
         local screen = SettingsScreen.New(player, { Layer = LAYER, Tabs = tabs, OnReturn = Return,
-            ReturnWords = window.Button_Return.Text:ToString(), Window = path, Place = start, OnLanguage = Reopen,
-            IsLeft = settings.SystemAlign == "Left" }, attempt)
+            ReturnWords = window.Button_Return.Text:ToString(), Window = path, Place = start, Section = section,
+            OnLanguage = Reopen, IsLeft = settings.SystemAlign == "Left" }, attempt)
         open = { Screen = screen, Path = path, IsSeparate = isSeparate, Player = player }
     end)
     if not worked then return end -- the game's page is still there

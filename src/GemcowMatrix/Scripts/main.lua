@@ -92,8 +92,8 @@ end
 
 LoadConfig()
 
--- For a key that was just changed on the Keybinds page, so the page can show what it shares. LoadConfig still sees the
--- change when the menu closes, and tells the features then.
+-- For one of our settings that was just changed on the game's Settings, so the page can show it. LoadConfig still sees
+-- the change when the menu closes, and tells the features then.
 local function LoadKeys()
     local ok, result = pcall(dofile, configPath)
     if not ok or type(result) ~= "table" then return end
@@ -129,7 +129,7 @@ end
 
 Attempt("Starting the keys", function()
     require("Framework.Actions").Start()
-    require("Framework.ExtraKeyRows").OnSaved = LoadKeys
+    require("Framework.OurSettings").OnSaved = LoadKeys
 end)
 
 -- Read the config again when a save loads and when the pause menu closes. The game is paused while

@@ -85,6 +85,9 @@ return {
         -- Only you choose which quest is tracked. Getting a new quest or loading a save doesn't change it.
         DontAutoTrackQuests = {
             Enabled = true,
+
+            -- Lets the game pick one for you after all, like it normally does.
+            AutoTrack = false,
         },
 
         -- Which tutorial popups you get, and whether to skip the guided lesson on your first rock

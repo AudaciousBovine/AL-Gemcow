@@ -79,7 +79,8 @@
 - The main menu fades away behind Settings and Mod Configuration, so it doesn't show through.
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
 - Buttons from other mods show up on it too. Mod makers can list one in their `mod.json`, with a number for its place, and its own picture as the icon.
-- Settings has the same look as Mod Configuration. On Key Bindings, our own keys have a Reset button now too.
+- Settings has the same look as Mod Configuration, and it's sorted differently: Display, Audio, Interface, Gameplay, Key Bindings, Accessibility and Other, with smaller groups inside. On Key Bindings, our own keys have a Reset button now too.
+- Interface also has the mod's own settings for tutorials, quest tracking and how the menus line up. Changing them there needs Gemcow Settings.
 - A language bar in the bottom right corner changes the game's language from any of our menus. QQ and Discord are smaller, and in the bottom left corner now.
 - The icons and words can be in the middle of the buttons or at the left. The tabs in Mod Configuration have their own setting for it.
 - With Gemcow Settings, the Mod Configuration menu has the same look.
@@ -99,7 +100,7 @@
 - Drag it by its header, or minimize it to a small button that can be dragged too. Settings for the button's size, and for one shared location or a separate one for each station and menu.
 
 #### Quests
-- Don't Auto-Track Quests: getting a new quest doesn't change which one you're tracking.
+- Quest Auto-Tracking (off by default): getting a new quest doesn't change which one you're tracking. Turn it on to have the game pick for you again.
 
 #### Tutorial Popups
 - Choose Enabled, New Only (just the ones you haven't seen on any save) or Disabled. New Only and Disabled also skip the guided lesson on your first rock sample and the Jewelry Station's guide. You still get the guide's free materials, and can ask to see it again.
@@ -111,4 +112,4 @@
 ### FIXES 
 #### (vanilla bug v1.0.7)
 - "Get Up" no longer stands you up and leaves the menu open when the Radio, Calendar or Skip Time is open at the Workbench.
-- Don't Auto-Track Quests: if you untrack your quest, the game no longer starts tracking one again when you reload.
+- With Quest Auto-Tracking off: if you untrack your quest, the game no longer starts tracking one again when you reload.

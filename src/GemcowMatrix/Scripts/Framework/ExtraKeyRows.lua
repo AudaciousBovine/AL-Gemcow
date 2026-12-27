@@ -19,15 +19,13 @@
     is whether its key can be, KeyOf(info) and DefaultOf(info) are its key now and at first, and Save(info, key)
     saves one, and gives back whether it worked and what went wrong. Caps(owner, info, key) draws it.
 
-    ExtraKeyRows.OnSaved is for main.lua, and runs when a key has been saved.
-
     Picking a key and saving it are Gemcow Settings' own parts. Without that mod, the rows only show their keys.
 ]]
 
 local Actions = require("Framework.Actions")
 local Follow = require("Framework.Follow")
-local Json = require("Framework.Json")
 local Keycap = require("Framework.Keycap")
+local OurSettings = require("Framework.OurSettings")
 local Pieces = require("Framework.Pieces")
 local Text = require("Framework.Localization").Text
 
@@ -36,23 +34,18 @@ local ExtraKeyRows = {}
 local CAP_SCALE = 1.5 -- the same as in Gemcow Settings
 local SEE_THROUGH = 2 -- hidden, but keeps its room
 
-local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
-local configPath = modFolder .. "/config.lua"
-
 local all = {}
 local names = {} -- by a row's full name, what puts its words on it
 local boxes = {} -- the key boxes on the page that's open
 
 -- Looked for once, when the page first opens. KeyRow is nil if Gemcow Settings isn't there.
-local hasLooked, KeyRow, Config = false, nil, nil
+local hasLooked, KeyRow = false, nil
 local function FindSettings()
     if hasLooked then return end
     hasLooked = true
-    package.path = package.path .. ";" .. modFolder:gsub("[^/\\]+$", "") .. "GemcowSettings/Scripts/?.lua"
+    if not OurSettings.IsReady() then return end
     local hasRow, row = pcall(require, "KeyRow")
-    local hasConfig, config = pcall(require, "Config")
-    if hasRow and hasConfig then KeyRow, Config = row, config end
+    if hasRow then KeyRow = row end
 end
 
 local function Tell(menu, words)
@@ -77,31 +70,13 @@ function ExtraKeyRows.CanChange(info) return info.Setting ~= nil and KeyRow ~= n
 
 function ExtraKeyRows.KeyOf(info)
     if info.Key then return info.Key end
-    local key = KeyRow and Config.Read(configPath, info.Setting, "string")
-        or not KeyRow and info.Context.Active()[info.Setting:match("[^.]+$")]
-    return key or error("its key wasn't found in config.lua", 0)
+    if KeyRow then return OurSettings.Read(info.Setting) end
+    return info.Context.Active()[info.Setting:match("[^.]+$")] or error("its key wasn't found in config.lua", 0)
 end
 
-local defaults -- by setting, from mod.json
+function ExtraKeyRows.DefaultOf(info) return OurSettings.About(info.Setting).default end
 
-function ExtraKeyRows.DefaultOf(info)
-    if not defaults then
-        defaults = {}
-        local file = io.open(modFolder .. "/mod.json", "rb")
-        local mod = file and Json.Read(file:read("a"))
-        if file then file:close() end
-        for _, setting in ipairs(mod and mod.settings or {}) do
-            if setting.setting then defaults[setting.setting] = setting.default end
-        end
-    end
-    return defaults[info.Setting]
-end
-
-function ExtraKeyRows.Save(info, key)
-    local isSaved, problem = Config.Write(configPath, info.Setting, key)
-    if isSaved then ExtraKeyRows.OnSaved() end
-    return isSaved, problem
-end
+function ExtraKeyRows.Save(info, key) return OurSettings.Save(info.Setting, key) end
 
 local function Redraw(except)
     for _, box in ipairs(boxes) do
@@ -166,8 +141,6 @@ local function MakeRow(menu, controller, info, attempt)
     Follow(path, "Construct", OnRowDrawn, attempt)
     return row
 end
-
-function ExtraKeyRows.OnSaved() end -- until main.lua sets it
 
 function ExtraKeyRows.Redraw() Redraw() end
 
