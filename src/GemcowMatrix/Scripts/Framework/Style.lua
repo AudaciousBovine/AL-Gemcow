@@ -11,6 +11,7 @@ local Style = { STEP = 4 }
 
 -- From is which of the game's text styles the font comes from.
 Style.Text = {
+    Small = { Size = 14, From = "M" }, -- only for a lot of words that wouldn't fit otherwise
     Medium = { Size = 16, From = "M" },
     Large = { Size = 20, From = "L" },
     Header = { Size = 28, From = "L" },
@@ -43,12 +44,13 @@ Style.Button = {
     Square = { Width = 72, Height = 72, Icon = Icon.Huge, Left = Space.Small, Back = "None", Grow = 4,
         Raised = 4, Picked = "Diamond" },
     -- A setting. Its name starts at Start, and wraps at WrapAt. Column is the space for what you change, which sits in
-    -- the middle of it, and Reset is the button at the far right. Faded is for one that can't be changed.
-    Row = { Width = 836, Height = 60, Text = Text.Medium, Left = Space.Medium, Start = 20, WrapAt = 420, Column = 320,
-        Right = Space.Medium, Back = "None", Reset = RESET, Faded = 0.4 },
+    -- the middle of it, and Reset is the button at the far right. Gap is between one and the next.
+    Row = { Width = 1068, Height = 52, Gap = 4, Text = Text.Medium, Left = Space.Medium, Start = 20, WrapAt = 652,
+        Column = 320, Right = Space.Medium, Back = "None", Reset = RESET },
     -- What you change on a setting, when it's a button, and the choices in its list. Most is how many of those show.
+    -- Around is the least space above and below its words, together, before it gets taller.
     Control = { Width = 240, Height = 40, Text = Text.Medium, Left = Space.Medium, Back = "Frame", Picked = "Glow",
-        Raised = 4, Most = 8 },
+        Raised = 4, Around = Space.Small, Most = 8 },
 }
 
 -- A tarot card. The pictures are twice as tall as they're wide, so keep it that way. Six fit in a row like this. Lift
@@ -69,10 +71,14 @@ Style.Hover = { In = 0.1, Out = 0.15, Press = 0.05 }
 
 local function White(opacity) return { R = 1.0, G = 1.0, B = 1.0, A = opacity } end
 
+-- How see-through a picture is when it's on something that can't be used. It comes out about as dark as the grey words.
+Style.Faded = 0.33
+
 Style.Colour = {
     Text = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 },
     Icon = { R = 1.0, G = 0.8306, B = 0.590163, A = 1.0 },
     Grey = { R = 0.089583, G = 0.080249, B = 0.067001, A = 1.0 }, -- anything that can't be used
+    GreyFrame = { R = 0.21, G = 0.31, B = 0.45, A = 1.0 }, -- turns the bronze frame around a button the same grey
     Bronze = { R = 0.42, G = 0.26, B = 0.15, A = 1.0 }, -- to match the frame around a button
     Diamond = { R = 0.476522, G = 0.32643, B = 0.241365, A = 1.0 }, -- on top of a window
     Picked = { R = 1.0, G = 0.847, B = 0.533, A = 1.0 }, -- the glow behind a picked one

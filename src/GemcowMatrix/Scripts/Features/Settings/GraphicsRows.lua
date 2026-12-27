@@ -5,7 +5,7 @@
 
     - GraphicsRows.AddPreset is for its row on the game's page (see Specials in GameRows).
     - GraphicsRows.Tell(window) is for after something's been saved. The game's page behind ours keeps what the graphics
-      were when it opened, and the words about DirectX, so it has to look at them again.
+      were when it opened, so it has to look at them again.
 ]]
 
 local GameRows = require("Features.Settings.GameRows")
@@ -41,7 +41,6 @@ end
 function GraphicsRows.Tell(window)
     if not window then return end
     window:CaptureQualityBaseline()
-    window:RefreshGraphicsAPIStatus()
 end
 
 return GraphicsRows

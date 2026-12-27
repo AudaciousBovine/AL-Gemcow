@@ -1,7 +1,7 @@
 --[[
     Difficulty Page
-    The Difficulty page in Settings, in a save: its tarot card on the left with the buttons under it, and what it
-    changes on the right. The game's own version is on its Settings page behind ours. This reads that one, and has it do
+    The Difficulty page in Settings, in a save: its tarot card on the left, and on the right what it changes, with the
+    buttons under that. The game's own version is on its Settings page behind ours. This reads that one, and has it do
     the changing and locking.
 
     - DifficultyPage.Make(owner, look, attempt) is the page, as a row for SettingsScreen. Look has the Player, the Layer
@@ -24,8 +24,8 @@ DifficultyPage.__index = DifficultyPage
 
 local SPACE, ROW, CONTROL, COLOURS = Style.Space, Style.Button.Row, Style.Button.Control, Style.Colour
 local GAME_CARD = "/Game/AGCMC/MenuAndSetting/WBP_DifficultyCard.WBP_DifficultyCard_C"
-local CARD_WIDTH, CARD_HEIGHT = 120, 240 -- so it all fits without scrolling
-local RIGHT_WIDTH = ROW.Width - ROW.Start * 2 - CONTROL.Width - SPACE.Large
+local CARD_WIDTH, CARD_HEIGHT = 200, 400 -- so it all fits without scrolling
+local RIGHT_WIDTH = ROW.Width - ROW.Start * 2 - CARD_WIDTH - SPACE.Large
 local LOCK_ICON = "PadLock"
 local FRAMES_TO_READ = 2 -- for the game to put the numbers on its pieces
 
@@ -138,7 +138,8 @@ end
 function DifficultyPage.Make(owner, look, attempt)
     local self = setmetatable({ Owner = owner, Player = look.Player, Layer = look.Layer, Find = look.Find,
         BackWords = look.BackWords, Attempt = attempt, Explain = "" }, DifficultyPage)
-    local line, left = Pieces.Plain("HorizontalBox", owner), Pieces.Plain("VerticalBox", owner)
+    local line, right = Pieces.Plain("HorizontalBox", owner), Pieces.Plain("VerticalBox", owner)
+    local under = Pieces.Plain("HorizontalBox", owner)
     local function Button(words, explain, onClick)
         local button = OwnButton.Make(owner, { Words = words, Kind = "Control",
             WrapAt = CONTROL.Width - SPACE.Medium * 2, OnClick = onClick })
@@ -153,13 +154,12 @@ function DifficultyPage.Make(owner, look, attempt)
     self.Card, self.Right = Pieces.Plain("SizeBox", owner), Pieces.Plain("SizeBox", owner)
     self.Card:SetWidthOverride(CARD_WIDTH)
     self.Card:SetHeightOverride(CARD_HEIGHT)
-    left:AddChildToVerticalBox(self.Card):SetHorizontalAlignment(Pieces.MIDDLE)
-    for i, button in ipairs(self.Buttons) do
-        left:AddChildToVerticalBox(button.Piece):SetPadding(Edges(0, i == 1 and SPACE.Medium or SPACE.Small))
-    end
-    Pieces.NextInLine(line, left, ROW.Start):SetVerticalAlignment(Pieces.UP)
-    Pieces.NextInLine(line, self.Right, SPACE.Large):SetVerticalAlignment(Pieces.UP)
-    for _, piece in ipairs({ line, left }) do piece:SetVisibility(Pieces.ONLY_INSIDE) end
+    for i, button in ipairs(self.Buttons) do Pieces.NextInLine(under, button.Piece, i > 1 and SPACE.Medium or 0) end
+    right:AddChildToVerticalBox(self.Right)
+    right:AddChildToVerticalBox(under):SetPadding(Edges(0, SPACE.Large))
+    Pieces.NextInLine(line, self.Card, ROW.Start):SetVerticalAlignment(Pieces.UP)
+    Pieces.NextInLine(line, right, SPACE.Large):SetVerticalAlignment(Pieces.UP)
+    for _, piece in ipairs({ line, right, under }) do piece:SetVisibility(Pieces.ONLY_INSIDE) end
     self.Piece = line
     self:Draw()
     return self

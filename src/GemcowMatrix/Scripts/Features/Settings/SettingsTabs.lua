@@ -10,7 +10,8 @@
     - "Features.MainMenu.Align" is one of ours, by where it is in config.lua.
     - { Heading = "Settings.Volume" } starts a group.
     Some also have:
-    - Apply, for ones that wait until a button is pressed. It's the button's name. IsLong puts one at the top too.
+    - Apply, for ones that wait until a button is pressed. It goes beside the subtab's name. This is what to call it
+      when there's only one subtab, since then it gets a row.
     - HasPreview, for the game's moving picture of the visual aids.
     - InSave, for one that only shows in a save, and IsDifficulty for that page.
     - HasRest, for where to put any setting that isn't on this list, such as from an update.
@@ -18,11 +19,14 @@
 
 local SettingsTabs = {}
 
--- These two don't have a name in the game's files, so they go by the kind of piece they are, or that piece's own name.
-local PRESET, DIRECTX_WORDS = "DefaultSpinner_C", "Text_GraphicsAPIStatus_0"
+-- This doesn't have a name in the game's files, so it goes by the kind of piece it is.
+local PRESET = "DefaultSpinner_C"
 local AID = "gcmc.ComfortVisual."
 local ITEMS = "/Game/AGCMC/CharacterAndItem/ItemSystem/Textures/" -- a few icons are in here
 local BOX = "Icons/UI_Icon_BoxEmpty"
+
+-- What the game shows that isn't worth a row: which DirectX is running, since its setting already says.
+SettingsTabs.LEFT_OUT = { "Text_GraphicsAPIStatus_0" }
 
 SettingsTabs.LIST = {
     { Button = "Display", Icon = ITEMS .. "T_ProbeCore_Q_v2", Sections = {
@@ -30,10 +34,10 @@ SettingsTabs.LIST = {
             "r.SetRes", -- the resolution, and the window mode
             "t.MaxFPS", "r.vsync", "gcmc.Brightness",
         } },
-        { Tag = "Settings.Graphics", Icon = "Film", Apply = "Settings.ApplyGraphics", IsLong = true,
+        { Tag = "Settings.Graphics", Icon = "Film", Apply = "Settings.ApplyGraphics",
             Rows = {
                 PRESET, "sg.TextureQuality", "sg.ShadowQuality", "sg.AntiAliasingQuality", "sg.PostProcessQuality",
-                "sg.EffectsQuality", "r.screenPercentage", "gcmc.Graphics.PreferredRHI", DIRECTX_WORDS,
+                "sg.EffectsQuality", "r.screenPercentage", "gcmc.Graphics.PreferredRHI",
             } },
     } },
     { Button = "Audio", Icon = "Talent_BuyerForecast", Sections = { { Rows = {

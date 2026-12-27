@@ -18,6 +18,8 @@
     - SettingRow.Heading(owner, words, hasLine) is only a name, for the start of a group. The line goes above it, to
       keep it apart from the group before.
     - SettingRow.Text(owner, words) is a few lines to read, as wide as the page. row:Show(words) changes them.
+    - SettingRow.Button(owner, look) is only the button of an Action, for beside a subtab's name. Look is the same,
+      without a Name.
     - row:Redraw() is for a key that's drawn differently now.
     - row:Enable(false) is for one that can't be changed right now. It still explains itself.
     - row.Piece is what goes on the screen. The rest is for the settings screen: row:Look(seconds) once a frame, which
@@ -38,11 +40,11 @@ SettingRow.__index = SettingRow
 
 local SPACE, ROW = Style.Space, Style.Button.Row
 local RESET_ICON = "/Game/AGCMC/UIMisc/Texture/T_Icon_Reset"
-local AROUND = 20 -- the least space above and below what you change, together
+local AROUND = ROW.Height - Style.Button.Control.Height -- the least space above and below what you change, together
 
--- Control is what's in the column. It has a Piece, and can have Set(value), Step(seconds) and Tall(). Parts are buttons
--- of its own. Without those, it has a Button that lights up along with the row. A Catcher goes over the whole row to
--- get its clicks.
+-- Control is what's in the column. It has a Piece, and can have Set(value), Step(seconds), Tall(), and Enable(isOn) if
+-- greying out its Button isn't enough. Parts are buttons of its own. Without those, it has a Button that lights up
+-- along with the row. A Catcher goes over the whole row to get its clicks.
 local function Start(owner, look)
     local self = setmetatable({ Name = look.Name, Explain = look.Explain or "", Value = look.Value,
         Default = look.Default, OnChange = look.OnChange, IsOn = true, Parts = {} }, SettingRow)
@@ -137,6 +139,22 @@ function SettingRow.Heading(owner, words, hasLine)
     return { Piece = Pieces.InBox(owner, column, ROW.Width) }
 end
 
+function SettingRow.Button(owner, look)
+    local button = OwnButton.Make(owner, { Words = look.Words, Kind = "Control", OnClick = look.OnClick,
+        WrapAt = Style.Button.Control.Width - SPACE.Medium * 2 })
+    local row = { Button = button, Piece = button.Piece, Explain = look.Explain }
+    function row.Fit(_) button:FitTall() end
+    function row.Enable(_, isOn) button:Enable(isOn) end
+    function row:Look(seconds)
+        local clicked = button:Look(seconds) and button or nil
+        local isOver = button.Button:IsHovered()
+        local isNew = isOver and not self.WasOver
+        self.WasOver = isOver
+        return clicked, isNew
+    end
+    return row
+end
+
 function SettingRow:ShowReset()
     if not self.Reset then return end
     self.Reset.Piece:SetVisibility(self.Value ~= self.Default and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
@@ -174,8 +192,9 @@ end
 function SettingRow:Enable(isOn)
     self.IsOn = isOn
     self.Button:Enable(isOn)
-    self.Control.Piece:SetRenderOpacity(isOn and 1.0 or ROW.Faded)
-    if self.Reset then self.Reset.Piece:SetRenderOpacity(isOn and 1.0 or ROW.Faded) end
+    local control = self.Control.Enable and self.Control or self.Control.Button
+    if control then control:Enable(isOn) end
+    if self.Reset then self.Reset:Enable(isOn) end
     if self.Control.Catcher then
         self.Control.Catcher:SetVisibility(isOn and Pieces.VISIBLE or Pieces.HIDDEN)
     end

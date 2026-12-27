@@ -6,11 +6,13 @@
 
     - SettingsScreen.New(player, look, attempt) puts one up. Look has its Layer, OnReturn, ReturnWords and Tabs, and the
       Window behind it that Escape closes, by its full name. Each tab has a Name, maybe an Icon, and Sections. Each
-      section has a Name, an Icon, and Fill(add, owner), which runs the first time it's shown. It makes the page's rows
-      with SettingRow, and calls add(row) for each.
+      section has a Name, an Icon, and Fill(add, owner, addBeside), which runs the first time it's shown. It makes the
+      page's rows with SettingRow, and calls add(row) for each. AddBeside(button) puts a SettingRow.Button beside the
+      subtab's name. There isn't one on a tab without subtabs.
     - Look can also have OnLanguage, for when the language is changed, and Place and Section, to start on another page.
       IsLeft puts the tabs' icons and names at the left side.
-    - Each section is a subtab. A tab with only one has no bar and no subtab name, and its page gets that space.
+    - Each section is a subtab. A tab with only one has no bar and no subtab name, and its page gets that space. The
+      tab's name stays in the same place either way.
     - screen:Explain(words) changes what's in the bar along the bottom. Rows do it when the mouse goes on them.
     - screen:MarkTab(place, isRed) makes a tab red, and screen:SetNotice(words) puts some in red above the page.
     - screen:EnableSubtab(place, number, isOn) greys one out, or undoes that. A section that starts that way has IsOff.
@@ -35,6 +37,12 @@ local SPACE = Style.Space
 local function Edges(left, top, right, bottom) return { Left = left, Top = top, Right = right, Bottom = bottom } end
 
 local function Show(piece, isShown) piece:SetVisibility(isShown and Pieces.ONLY_INSIDE or Pieces.HIDDEN) end
+
+-- A section's page, and the button beside its name if it has one.
+local function ShowSection(made, number, isShown)
+    Show(made.Sections[number], isShown)
+    if made.Beside[number] then Show(made.Beside[number], isShown) end
+end
 
 function SettingsScreen.New(player, look, attempt)
     local self = setmetatable({ Tabs = look.Tabs, Made = {}, Buttons = {}, Attempt = attempt }, SettingsScreen)
@@ -111,7 +119,8 @@ end
 
 -- A tab's subtabs, the first time it's picked.
 local function MakeTab(self, place)
-    local owner, made = self.Screen:Holder(), { Sections = {}, Rows = {}, All = {}, Subtabs = {}, Section = 1 }
+    local owner = self.Screen:Holder()
+    local made = { Sections = {}, Rows = {}, All = {}, Subtabs = {}, Beside = {}, Section = 1 }
     local sections = self.Tabs[place].Sections
     if #sections > 1 then
         made.Line = Pieces.Plain("HorizontalBox", owner)
@@ -137,14 +146,14 @@ function SettingsScreen:Pick(place)
     local old = self.Made[self.Place]
     if old then
         if old.Line then Show(old.Line, false) end
-        Show(old.Sections[old.Section], false)
+        ShowSection(old, old.Section, false)
     end
     self.Place = place
     local made = self.Made[place] or MakeTab(self, place)
     self.TabList:Pick(place)
     self.Title:SetText(FText(self.Tabs[place].Name))
     Show(self.Bar, made.Line ~= nil)
-    Show(self.Subtitle, made.Line ~= nil)
+    Show(self.Top, made.Line ~= nil)
     if made.Line then Show(made.Line, true) end
     self:PickSection(made.Section)
 end
@@ -158,25 +167,29 @@ local function MakePageOf(self, made, number, section)
     local function Add(row)
         local slot = page:AddChildToVerticalBox(row.Piece)
         slot:SetHorizontalAlignment(Pieces.LEFT)
-        slot:SetPadding(Edges(0, #all > 0 and SPACE.Small or 0, 0, 0))
+        slot:SetPadding(Edges(0, #all > 0 and Style.Button.Row.Gap or 0, 0, 0))
         all[#all + 1] = row
         if not row.Look then return end
         rows[#rows + 1], row.Screen = row, self
         row:Fit()
     end
-    self.Attempt("Filling " .. section.Name, function() section.Fill(Add, owner) end)
+    local function AddBeside(button)
+        Pieces.Layer(self.Beside, button.Piece, Pieces.MIDDLE, Pieces.MIDDLE)
+        made.Beside[number], rows[#rows + 1] = button.Piece, button
+        button:Fit()
+    end
+    self.Attempt("Filling " .. section.Name, function() section.Fill(Add, owner, made.Line and AddBeside) end)
 end
 
 function SettingsScreen:PickSection(number)
     local made, section = self.Made[self.Place], self.Tabs[self.Place].Sections[number]
-    local old = made.Sections[made.Section]
-    if old then Show(old, false) end
+    if made.Sections[made.Section] then ShowSection(made, made.Section, false) end
     made.Section = number
     for i, button in ipairs(made.Subtabs) do button:Pick(i == number) end
     self.Subtitle:SetText(FText(section.Name))
     self:Explain("") -- the last one was about another page
     if not made.Sections[number] then MakePageOf(self, made, number, section) end
-    Show(made.Sections[number], true)
+    ShowSection(made, number, true)
     self.Scroll:SetScrollOffset(0.0) -- back to the top
 end
 
@@ -186,6 +199,7 @@ function SettingsScreen:Where() return self.Place, self.Made[self.Place].Section
 function SettingsScreen:Explain(words)
     self.OffRows = nil
     self.Info:SetText(FText(words))
+    if words ~= "" then SettingsLayout.FitInfo(self) end
 end
 
 function SettingsScreen:SetNotice(words) self.Notice:SetText(FText(words)) end

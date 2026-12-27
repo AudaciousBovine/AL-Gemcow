@@ -41,12 +41,15 @@ local function Colour(colour) return { SpecifiedColor = colour, ColorUseRule = 0
 function OwnButton.Make(owner, look)
     local size = type(look.Kind) == "table" and look.Kind or Style.Button[look.Kind or "Menu"]
     local self = setmetatable({ OnClick = look.OnClick, Size = size, Width = look.Width or size.Width, IsOn = true,
-        IsPicked = false, Light = 0, Grown = 0, Held = 0, LooksPushed = false }, OwnButton)
+        IsPicked = false, Light = 0, Grown = 0, Held = 0, LooksPushed = false, Carried = {} }, OwnButton)
     ButtonLook.Draw(self, owner, look)
     return self
 end
 
-function OwnButton:Carry(piece, across, edges) Pieces.Layer(self.Face, piece, across, Pieces.MIDDLE, edges) end
+function OwnButton:Carry(piece, across, edges)
+    Pieces.Layer(self.Face, piece, across, Pieces.MIDDLE, edges)
+    self.Carried[#self.Carried + 1] = piece
+end
 
 function OwnButton:Fit()
     self.Line:ForceLayoutPrepass() -- so the engine works out its size now
@@ -60,7 +63,8 @@ end
 
 function OwnButton:FitTall(least)
     self.Line:ForceLayoutPrepass()
-    local needs = math.max(self.Size.Height, least or 0, self.Line:GetDesiredSize().Y + Style.Space.Small * 2)
+    local around = self.Size.Around or Style.Space.Small * 2
+    local needs = math.max(self.Size.Height, least or 0, self.Line:GetDesiredSize().Y + around)
     local tall = math.ceil(needs / Style.STEP) * Style.STEP
     if tall ~= self.Tall then
         self.Tall = tall
@@ -87,6 +91,12 @@ function OwnButton:Enable(isOn)
     self.IsOn = isOn
     if self.Words then self.Words:SetColorAndOpacity(Colour(isOn and COLOURS.Text or COLOURS.Grey)) end
     if self.Icon then self.Icon:SetColorAndOpacity(isOn and COLOURS.Icon or COLOURS.Grey) end
+    local frame = isOn and COLOURS.White or COLOURS.GreyFrame
+    if self.Frame then self.Frame:SetColorAndOpacity(frame) end
+    for _, piece in ipairs(self.Carried) do piece:SetRenderOpacity(isOn and 1.0 or Style.Faded) end
+    if not self.Up then return end
+    self.Down:SetColorAndOpacity(frame)
+    self:Push(false, 0)
 end
 
 -- The icon and words get bigger under the mouse, and go back while they're pressed, like they're being pushed in.
@@ -105,7 +115,7 @@ end
 -- Drops all at once, and stays down for a moment, or a quick click would hardly show.
 function OwnButton:Push(isDown, seconds)
     self.Held = isDown and Style.Hover.Press or math.max(0, self.Held - seconds)
-    local isPushed = self.Held > 0
+    local isPushed = not self.IsOn or self.Held > 0 -- one that can't be used doesn't look like it can be pressed
     if isPushed == self.LooksPushed then return end
     self.LooksPushed = isPushed
     self.Up:SetVisibility(isPushed and Pieces.HIDDEN or Pieces.CLICK_THROUGH)

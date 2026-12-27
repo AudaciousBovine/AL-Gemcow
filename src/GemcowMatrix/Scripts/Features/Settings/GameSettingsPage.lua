@@ -167,6 +167,7 @@ end
 -- What's not on any of the tabs, added after the ones that are here.
 local function WithRest(rows, names)
     local used, all = {}, { table.unpack(names) }
+    for _, name in ipairs(SettingsTabs.LEFT_OUT) do used[GameRows.KeyOf(name)] = true end
     for _, tab in ipairs(SettingsTabs.LIST) do
         for _, section in ipairs(tab.Sections or {}) do
             for _, name in ipairs(section.Rows) do used[GameRows.KeyOf(name)] = true end
@@ -191,11 +192,11 @@ local function MakeSection(window, section, rows, tabName, player)
     local words = window.Button_Apply.Text:ToString()
     local icon = section.Icon and IconOf(section, player)
     return { Name = section.Tag and Text(section.Tag) or tabName, Icon = icon,
-        Fill = function(add, owner)
+        Fill = function(add, owner, addBeside)
             if section.IsDifficulty then AddDifficulty(add, owner) end
             if section.HasPreview then AddPreview(add, owner) end
-            rows:Fill(names, add, owner, { Name = section.Apply and Text(section.Apply), Words = words,
-                IsOnTop = section.IsLong })
+            rows:Fill(names, add, owner, { Name = section.Apply and Text(section.Apply), Words = words },
+                addBeside)
         end }
 end
 

@@ -3,8 +3,8 @@
     Draws one of our buttons. OwnButton is the button itself, and what it does.
 
     - ButtonLook.Draw(button, owner, look) makes all of its pieces, and puts them on the button. Look is the same as for
-      OwnButton.Make. Face is what drops when it's pressed, Line has its icon and words, and Up and Down are the two
-      frames of a raised one.
+      OwnButton.Make. Face is what drops when it's pressed, Line has its icon and words, and Frame is what's
+      around it. A raised one has two instead, Up and Down.
     - ButtonLook.ShowSideLines(button, isShown) is for the thin lines beside a picked tab's words.
 ]]
 
@@ -36,9 +36,10 @@ local function White(opacity) return { R = 1.0, G = 1.0, B = 1.0, A = opacity } 
 local BACKGROUND_COLOUR, LINE_COLOUR = White(0.7), White(0.5)
 
 local function AddBack(layers, owner, back)
-    if back == "None" then return end
+    if back == "None" then return nil end
     local picture = back == "Frame" and Pieces.Frame(owner) or Pieces.Picture(owner, BACKGROUND, BACKGROUND_COLOUR)
     Pieces.Layer(layers, picture, Pieces.FILL, Pieces.FILL)
+    return back == "Frame" and picture or nil
 end
 
 local function MakeGlow(owner, size, fallback, colour)
@@ -112,7 +113,7 @@ function ButtonLook.Draw(button, owner, look)
 
     local back = look.Back or size.Back
     local isRaised = size.Raised and back == "Frame"
-    if not isRaised then AddBack(layers, owner, back) end
+    if not isRaised then button.Frame = AddBack(layers, owner, back) end
     if size.Picked then
         button.Picked = MakePicked(owner, size, size.Picked == "Diamond")
         Pieces.Layer(layers, button.Picked, Pieces.FILL, Pieces.FILL)

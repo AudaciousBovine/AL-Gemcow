@@ -81,7 +81,7 @@
 - The main menu fades away behind Settings and Mod Configuration, so it doesn't show through.
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
 - Buttons from other mods show up on it too. Mod makers can list one in their `mod.json`, with a number for its place, and its own picture as the icon.
-- Settings has the same look as Mod Configuration, and it's sorted differently: Display, Audio, Interface, Gameplay, Key Bindings, Accessibility and Other, with smaller groups inside. On Key Bindings, our own keys have a Reset button now too.
+- Settings has the same look as Mod Configuration, with more room than the game's, and it's sorted differently: Display, Audio, Interface, Gameplay, Key Bindings, Accessibility and Other, with smaller groups inside. Graphics and Screen have their Apply button at the top, where it's always in reach. On Key Bindings, our own keys have a Reset button now too.
 - Interface also has the mod's own settings for tutorials, quest tracking and how the menus line up. Changing them there needs Gemcow Settings.
 - A language bar in the bottom right corner changes the game's language from any of our menus. QQ and Discord are smaller, and in the bottom left corner now.
 - The icons and words can be in the middle of the buttons or at the left. The tabs in Mod Configuration have their own setting for it.

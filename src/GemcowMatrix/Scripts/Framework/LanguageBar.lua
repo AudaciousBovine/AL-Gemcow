@@ -7,6 +7,7 @@
       for once the language has changed, and Hold(cancel), which gives Escape to the list while it's open (see
       SettingsScreen). Without that, it listens for Escape by itself.
     - It goes in the list for OwnButton.Watch, like a button. bar.Piece is what to hide or fade.
+    - LanguageBar.MIDDLE is how far its middle is from the bottom of the screen, to line things up with it.
     - bar:Refresh() is for when the language may have changed somewhere else.
 ]]
 
@@ -32,6 +33,7 @@ local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 local ICON, ARROW = TEXTURES .. "T_Icon_World", TEXTURES .. "T_TriArrow" -- it already points up
 local SIZE, SPACE, ARROW_SIZE = Style.Button.Menu, Style.Space, Style.Icon.Small
 local FROM_RIGHT, FROM_BOTTOM = 200, 80 -- the same spot on every menu
+LanguageBar.MIDDLE = FROM_BOTTOM + SIZE.Height / 2
 local CORNER = { X = 1.0, Y = 1.0 }
 local EVERYWHERE = { Minimum = { X = 0.0, Y = 0.0 }, Maximum = CORNER }
 

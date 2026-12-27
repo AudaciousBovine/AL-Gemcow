@@ -23,7 +23,7 @@ OwnDropdown.__index, List.__index = OwnDropdown, List
 
 local ARROW, POINTS_DOWN = "/Game/AGCMC/UIMisc/Texture/T_TriArrow", 180
 local CONTROL, SHAPE, SPACE = Style.Button.Control, Style.Slider.Arrow, Style.Space
-local WRAP_AT = CONTROL.Width - (SHAPE.Icon + SPACE.Small * 2) * 2 -- the arrow has the space on the right
+local WRAP_AT = CONTROL.Width - (SHAPE.Icon + SPACE.Small) * 2 -- the arrow has the space on the right
 local EDGE = SPACE.Small -- around the choices, and their scroll bar fits in it
 local SPARE = Style.STEP -- a little extra room, or rounding to whole pixels can make a list that fits scroll by one
 

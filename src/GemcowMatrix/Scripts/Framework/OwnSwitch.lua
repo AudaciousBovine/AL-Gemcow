@@ -5,6 +5,7 @@
 
     - OwnSwitch.Make(owner, isOn) makes one. switch.Piece is what goes on the screen.
     - switch:Set(isOn) starts it sliding over.
+    - switch:Enable(false) greys it out.
     - switch:Step(seconds) moves it along. Call it once a frame. It does nothing once it's there.
     - switch.Button is its frame, and the glow for when the mouse is on it.
 ]]
@@ -56,10 +57,18 @@ function OwnSwitch:Draw(now)
     self.Now = now
     local part = now * now * (3 - 2 * now) -- starts and stops gently
     self.Knob:SetRenderTranslation({ X = TRAVEL * part, Y = 0 })
-    self.Fill:SetRenderOpacity(part)
+    self.Fill:SetRenderOpacity(self.IsOff and part * Style.Faded or part)
     local colour = Between(LOOK.Off, COLOURS.Icon, part)
     self.Ring:SetColorAndOpacity(colour)
     self.Core:SetColorAndOpacity(colour)
+end
+
+-- Greys it out, or undoes that. It still shows which way it's set.
+function OwnSwitch:Enable(isOn)
+    self.IsOff = not isOn
+    self.Button:Enable(isOn)
+    self.Knob:SetRenderOpacity(isOn and 1.0 or Style.Faded)
+    self:Draw(self.Now)
 end
 
 function OwnSwitch:Set(isOn) self.Goal = isOn and 1 or 0 end

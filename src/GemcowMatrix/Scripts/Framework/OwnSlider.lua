@@ -7,6 +7,7 @@
       OnPick(value), which runs once you let go, and OnTyping(isTyping) for when you start or stop.
     - slider.Piece is what goes on the screen, and slider.Parts are its buttons.
     - slider:Set(value) shows another one, and slider:StopTyping() forgets what's been typed.
+    - slider:Enable(false) greys it out.
     - slider:Step(seconds) follows the mouse and the typing. Call it once a frame, after looking at the buttons.
 ]]
 
@@ -99,7 +100,8 @@ function OwnSlider.Make(owner, look)
     self.Knob = MakeKnob(self, owner)
     local layers = Pieces.Plain("Overlay", owner)
     layers:SetVisibility(Pieces.ONLY_INSIDE)
-    Pieces.Layer(layers, MakeStrip(self, owner), Pieces.FILL, Pieces.MIDDLE)
+    self.Strip = MakeStrip(self, owner)
+    Pieces.Layer(layers, self.Strip, Pieces.FILL, Pieces.MIDDLE)
     Pieces.Layer(layers, self.Knob, Pieces.LEFT, Pieces.MIDDLE, { Left = LOOK.Arrow.Width })
     Cover(owner, layers, Pieces.LEFT)
     Cover(owner, layers, Pieces.RIGHT)
@@ -123,8 +125,15 @@ function OwnSlider:Show(value)
     self.Knob:SetRenderTranslation({ X = across, Y = 0 })
     self.Filled:SetWidthOverride(across) -- up to the button
     self.Button:SetWords(self:Written(value) .. self.Unit)
-    self.Down:Enable(value > self.Least)
-    self.Up:Enable(value < self.Most)
+    self.Down:Enable(not self.IsOff and value > self.Least)
+    self.Up:Enable(not self.IsOff and value < self.Most)
+end
+
+function OwnSlider:Enable(isOn)
+    self.IsOff, self.Shown = not isOn, nil
+    self.Button:Enable(isOn)
+    self.Strip:SetRenderOpacity(isOn and 1.0 or Style.Faded)
+    self:Show(self.Value) -- the arrows
 end
 
 function OwnSlider:Set(value)

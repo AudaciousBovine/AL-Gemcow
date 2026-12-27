@@ -7,16 +7,16 @@
     - rows:Find(list, specials) looks through one of the game's tabs, which is a "VerticalBox", for what's on it.
       Specials is for anything that needs its own function, by the name of the game's class. Those get the rows, the
       game's piece, add, owner and the group.
-    - rows:Fill(names, add, owner, look) adds a row for each name, as SettingsTabs has them. Some settings wait until a
-      button under them is pressed. Look has that button's Name and its Words, and IsOnTop to have another at the top.
+    - rows:Fill(names, add, owner, look, addBeside) adds a row for each name, as SettingsTabs has them. Some settings
+      wait until a button is pressed. Look has that button's Name and its Words (see ApplyGroup).
     - rows:Has(names) is whether there's anything to show for them, and rows:Rest(used) is the names of what was found
       that isn't in used, which goes by GameRows.KeyOf(name).
-    - A group is what waits for the same button. It has the Items on the page, and what's Waiting, by name.
     - rows:Now(item) is what a setting shows now, rows:Pick(item, value) changes it, and rows:Refresh() looks at them
       all again, since changing one can change another. rows:Watch(row, now) adds a row of your own to that.
     - rows.OnSaved runs each time something has been changed and saved, and rows.OnOurs(setting, problem) for our own.
 ]]
 
+local ApplyGroup = require("Features.Settings.ApplyGroup")
 local GameSettings = require("Framework.GameSettings")
 local Localization = require("Framework.Localization")
 local OurRows = require("Features.Settings.OurRows")
@@ -97,10 +97,6 @@ local function AsRaw(item, value)
     return item.Mask and AsText(item.Mask:RecombineValues(value, Raw(item))) or value
 end
 
-local function IsSame(one, other)
-    return one == other or tonumber(one) ~= nil and tonumber(one) == tonumber(other)
-end
-
 function GameRows:Now(item) return AsShown(item, Raw(item)) end
 
 function GameRows:Watch(row, now) self.Watched[#self.Watched + 1] = { Row = row, Now = now } end
@@ -112,21 +108,10 @@ function GameRows:Refresh()
     end
 end
 
-local function EnableButtons(group, isOn)
-    for _, button in ipairs(group.Buttons) do button:Enable(isOn) end
-end
-
--- Picking what it already was means there's nothing to wait for.
-local function Wait(item, raw)
-    local group = item.Group
-    group.Waiting[item.Name] = not IsSame(raw, GameSettings.Read(item.Name)) and raw or nil
-    EnableButtons(group, next(group.Waiting) ~= nil)
-end
-
 function GameRows:Pick(item, value)
     local raw = AsRaw(item, value)
     self.Log("Settings: " .. item.Name .. " is now " .. raw .. (item.Waits and ", once it's applied." or "."))
-    if item.Waits then return Wait(item, raw) end
+    if item.Waits then return item.Group:Wait(item.Name, raw) end
     if value == item.Default then
         GameSettings.Reset(item.Name)
     else
@@ -134,15 +119,6 @@ function GameRows:Pick(item, value)
         item.Last = raw
     end
     if self.OnSaved then self.OnSaved() end
-end
-
-function GameRows:Apply(group)
-    for name, raw in pairs(group.Waiting) do GameSettings.Set(name, raw) end
-    group.Waiting = {}
-    EnableButtons(group, false)
-    self.Log("Settings: applied.")
-    if self.OnSaved then self.OnSaved() end
-    self:Refresh()
 end
 
 -- Everything about a setting, from its row on the game's page. Nothing if it isn't one we know how to show.
@@ -184,15 +160,7 @@ function GameRows:AddSetting(bar, item, add, owner)
     self:Watch(row, Now)
 end
 
-function GameRows:AddApply(group, add, owner, look)
-    local button = SettingRow.Action(owner, { Name = look.Name, Words = look.Words,
-        Explain = Localization.Text("Settings.Apply.Info"), OnClick = function() self:Apply(group) end })
-    add(button)
-    button:Enable(false)
-    group.Buttons[#group.Buttons + 1] = button
-end
-
--- A few words between the rows, such as which DirectX is running.
+-- A few words between the rows.
 function GameRows:AddWords(piece, add, owner)
     local words = piece.Text:ToString()
     if words == "" then return end
@@ -273,10 +241,13 @@ function GameRows:AddOurs(setting, add, owner)
     end)
 end
 
-function GameRows:Fill(names, add, owner, look)
-    local group = { Items = {}, Waiting = {}, Buttons = {} }
+function GameRows:Fill(names, add, owner, look, addBeside)
+    local group = ApplyGroup.New(function()
+        self.Log("Settings: applied.")
+        if self.OnSaved then self.OnSaved() end
+        self:Refresh()
+    end)
     local entries = self:ReadAll(names, group)
-    if look.IsOnTop and entries.LastToWait then self:AddApply(group, add, owner, look) end
     for i, entry in ipairs(entries) do
         if entry.Heading then
             add(SettingRow.Heading(owner, Localization.Text(entry.Heading), i > 1))
@@ -291,7 +262,7 @@ function GameRows:Fill(names, add, owner, look)
         else
             self.Log("Settings: something isn't a kind we can show, a " .. entry.Name .. ".")
         end
-        if entry == entries.LastToWait then self:AddApply(group, add, owner, look) end
+        if entry == entries.LastToWait then group:AddButton(look, add, owner, addBeside) end
     end
     self.Log("Settings: listed " .. #group.Items .. ".")
 end
