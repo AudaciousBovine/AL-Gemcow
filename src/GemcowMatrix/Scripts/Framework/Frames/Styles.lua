@@ -1,26 +1,32 @@
 --[[
     Styles
-    What a piece is made of besides its words: the game's window or our own version of it, the backing, and the lines
-    and diamonds on top. Part of Frames.
+    What a piece is made of besides its words: the game's window or our own version of it, the back and the glow, and
+    the lines and diamonds on top. Part of Frames.
 ]]
 
 local Colours = require("Framework.Frames.Colours")
+local Panel = require("Framework.Panel")
 local Pieces = require("Framework.Pieces")
 
 local Styles = {}
 
 Styles.WINDOW = { Dark = 0, Copper = 1 } -- the game's own numbers. The rest are put together here.
 
--- Pictures the game puts behind its own names, bright in the middle and dark at the edges.
+local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
+local FADED_BACK = TEXTURES .. "T_WhiteCenterGradient"
+local FADE_PART = { Left = 0.4, Top = 0.0, Right = 0.4, Bottom = 0.0 } -- its fade, which stays as wide on any size
+
+-- The game's own coloured glows. They aren't see-through, only darker at the edges.
 local GLOWS = {
-    Soft = "/Game/AGCMC/UIMisc/Texture/T_GFCenterGradient", -- gem names
-    Bright = "/Game/AGCMC/UIMisc/Texture/T_GFWindow_CenterGradient", -- commissions
+    Soft = "T_GFCenterGradient", -- behind gem names
+    Bright = "T_GFWindow_CenterGradient", -- behind commissions
 }
 
--- How far the backing stays from the edges, so it meets the lines without covering them.
+-- How far the back and the glow stay from the edges, so it meets the lines without covering them.
 Styles.EDGES = {
     Dark = { Left = 0, Top = 0, Right = 0, Bottom = 3 },
     Copper = { Left = 17, Top = 7, Right = 17, Bottom = 17 },
+    Faded = { Left = 0, Top = 2, Right = 0, Bottom = 2 },
     Panel = { Left = 8, Top = 8, Right = 8, Bottom = 8 },
     Upgrade = { Left = 8, Top = 8, Right = 8, Bottom = 8 },
     Button = { Left = 6, Top = 6, Right = 6, Bottom = 6 },
@@ -28,7 +34,6 @@ Styles.EDGES = {
     None = { Left = 0, Top = 0, Right = 0, Bottom = 0 },
 }
 
-local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
 local CLEAR = { R = 0.0, G = 0.0, B = 0.0, A = 0.0 }
 Styles.SPEECH_BLACK = { R = 0.0, G = 0.0, B = 0.0, A = 0.85 } -- the game's own, like the diamond's
 local DIAMOND_COLOUR = { R = 0.706, G = 0.58, B = 0.478, A = 1.0 }
@@ -42,9 +47,11 @@ function Styles.ClearWindow(window)
     window.BackgroundBlur_37:SetVisibility(Pieces.HIDDEN)
 end
 
--- What goes behind the backing.
+-- What goes behind the back. Gives back its blur, if it has one of its own.
 function Styles.AddBase(inside, window, controller, style)
-    if style == "Button" then
+    if style == "Faded" then -- the one behind Matrix's own menus
+        return (select(2, Panel.AddBack(inside, window)))
+    elseif style == "Button" then
         local button = Pieces.Button(controller)
         button:SetVisibility(Pieces.CLICK_THROUGH)
         Pieces.Layer(inside, Pieces.InBox(window, button, 1, 1), Pieces.FILL, Pieces.FILL)
@@ -69,10 +76,24 @@ function Styles.AddLines(inside, window, controller, style, diamondSize, diamond
     end
 end
 
-function Styles.MakeBacking(window, look)
-    local backing = Pieces.Block(window, Colours.BLACK)
-    if GLOWS[look.Glow] then backing:SetBrushFromTexture(Pieces.Load(GLOWS[look.Glow]), false) end
-    return backing
+-- The back, which is all one colour, and the glow over it. On a faded one, the back fades out at the sides too.
+function Styles.AddBacks(inside, window, look)
+    local backs = { Back = look.Style == "Faded" and Pieces.Stretched(window, FADED_BACK, FADE_PART, Colours.WHITE)
+        or Pieces.Block(window, Colours.BLACK) }
+    backs.Glow = Pieces.Picture(window, TEXTURES .. GLOWS[look.GlowStyle], Colours.WHITE)
+    backs.BackSlot = Pieces.Layer(inside, backs.Back, Pieces.FILL, Pieces.FILL)
+    backs.GlowSlot = Pieces.Layer(inside, backs.Glow, Pieces.FILL, Pieces.FILL)
+    return backs
+end
+
+-- Their colours and strengths. Edges is how far they stay from the sides.
+function Styles.ShowBacks(backs, look, controller, edges)
+    backs.Back:SetColorAndOpacity(Colours.Of(look.BackColour, controller) or Colours.BLACK)
+    backs.Back:SetRenderOpacity(look.Backing / 100)
+    backs.Glow:SetColorAndOpacity(Colours.Of(look.GlowColour, controller) or Colours.WHITE)
+    backs.Glow:SetRenderOpacity(look.GlowStrength / 100)
+    backs.BackSlot:SetPadding(edges)
+    backs.GlowSlot:SetPadding(edges)
 end
 
 return Styles

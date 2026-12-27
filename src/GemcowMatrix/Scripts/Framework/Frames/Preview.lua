@@ -38,10 +38,7 @@ return function(owner, controller, look, name)
     else
         Styles.AddBase(inside, owner, controller, look.Style)
     end
-    local backing = Styles.MakeBacking(owner, look)
-    backing:SetColorAndOpacity(Colours.Of(look.BackColour, controller) or Colours.BLACK)
-    backing:SetRenderOpacity(look.Backing / 100)
-    Pieces.Layer(inside, backing, Pieces.FILL, Pieces.FILL, SMALL_EDGES[look.Style] or SMALL_EDGE)
+    Styles.ShowBacks(Styles.AddBacks(inside, owner, look), look, controller, SMALL_EDGES[look.Style] or SMALL_EDGE)
     Styles.AddLines(inside, owner, controller, look.Style, SMALL_DIAMOND, SMALL_DIAMOND_EDGE)
     Pieces.Layer(inside, Pieces.Text(controller, name, "S", Colours.Of(look.TextColour, controller)),
         Pieces.MIDDLE, Pieces.MIDDLE)

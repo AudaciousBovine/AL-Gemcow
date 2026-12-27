@@ -39,6 +39,7 @@ local function Flip(piece, look)
     piece.Frame:SetRenderScale(scale)
     piece.Label:SetRenderScale(scale)
     piece.Frame.BackgroundBlur_37:SetRenderScale(scale)
+    if piece.Blur then piece.Blur:SetRenderScale(scale) end
 end
 
 -- Four thin lines around the edges, hidden until the piece is picked.
@@ -102,9 +103,7 @@ function Frames.New(set)
         local right = look.TextAlign == "Right" and math.max(sides, look.Padding) or sides
         piece.Words:SetHorizontalAlignment(Label.ALIGN[look.TextAlign].Side)
         piece.Words:SetPadding({ Left = left, Top = space, Right = right, Bottom = space })
-        piece.Backing:SetColorAndOpacity(Colours.Of(look.BackColour, on.Player) or Colours.BLACK)
-        piece.Backing:SetRenderOpacity(look.Backing / 100)
-        piece.BackingSlot:SetPadding(Styles.EDGES[look.Style])
+        Styles.ShowBacks(piece.Backs, look, on.Player, Styles.EDGES[look.Style])
         frame:SetRenderOpacity(look.Opacity / 100)
         if Styles.WINDOW[look.Style] then frame:SetWindowStyle(Styles.WINDOW[look.Style]) end
         frame.Image_Rec:SetVisibility(look.Ornament and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
@@ -185,9 +184,8 @@ function Frames.New(set)
         local piece = { Frame = window }
 
         local inside = Pieces.Plain("Overlay", window)
-        Styles.AddBase(inside, window, on.Player, look.Style)
-        piece.Backing = Styles.MakeBacking(window, look)
-        piece.BackingSlot = Pieces.Layer(inside, piece.Backing, Pieces.FILL, Pieces.FILL)
+        piece.Blur = Styles.AddBase(inside, window, on.Player, look.Style)
+        piece.Backs = Styles.AddBacks(inside, window, look)
         Styles.AddLines(inside, window, on.Player, look.Style)
         local texts
         piece.Label, texts = Label.Make(window, on.Player, look)

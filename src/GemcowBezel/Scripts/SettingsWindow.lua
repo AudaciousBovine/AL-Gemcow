@@ -37,7 +37,7 @@ local THIRD_WIDTH, BUTTON_GAP = 117, 8 -- three buttons across the window
 local LAYERS_BUTTON_WIDTH, LAYERS_ARROW_SIZE = 68, 12
 local POINT_RIGHT, POINT_LEFT = 90, 270 -- how far to turn the arrow
 local TAB_WIDTH = 86
-local TAB_HEIGHT = ROW_HEIGHT * 5 + BUTTON_ROW_HEIGHT * 2 -- the tallest one's, so the window stays the same size
+local TAB_HEIGHT = ROW_HEIGHT * 9 -- the tallest one's, so the window stays the same size
 local TAB_LINE_WIDTH, TAB_LINE_HEIGHT = 20, 2 -- under the open tab's icon
 
 -- The list of layers, which opens beside the settings.
@@ -280,9 +280,11 @@ local function AddColour(column, name, setting, list, afterwards, needsNewFrame)
     swatches[setting] = swatch
 end
 
--- Picking what's behind the words does nothing while it's at 0%, so show it.
-local function MakeBackingShow()
-    if Look.Now.Backing == 0 then Look.Now.Backing = 100 end
+-- Picking a colour does nothing while its strength is 0%, so this turns it up.
+local function MakeShow(strength, percent)
+    return function()
+        if Look.Now[strength] == 0 then Look.Now[strength] = percent end
+    end
 end
 
 local function AddPercent(column, name, setting)
@@ -463,9 +465,12 @@ end
 
 -- Layers -----------------------------------------------------------------------
 
--- A layer is named after its words.
+-- A layer is named after its words, or its image if it has none.
 local function LayerName(piece, depth)
-    if not Look.HasWords(piece) then return Look.HasIcon(piece) and "" or Text("Layer.Empty") end
+    if not Look.HasWords(piece) then
+        if Look.HasImage(piece) then return Text("Image." .. piece.Image) end
+        return Look.HasIcon(piece) and "" or Text("Layer.Empty")
+    end
     local name = Words.Plain(piece.Text)
     if name == "" then name = piece.Text end -- only icons, so their names
     local cut = utf8.len(name) and utf8.offset(name, LONGEST_NAME - depth * 2 + 1)
@@ -474,8 +479,9 @@ end
 
 -- Everything the preview shows, so it's only made again when one of these changes.
 local function LayerLook(piece, depth)
-    return table.concat({ depth, piece.Style, piece.TextColour, piece.BackColour, piece.Glow, piece.Backing,
-        piece.IconLeft, piece.IconRight, piece.IconColour, piece.Text }, "|")
+    return table.concat({ depth, piece.Style, piece.TextColour, piece.BackColour, piece.Backing, piece.GlowStyle,
+        piece.GlowColour, piece.GlowStrength, piece.IconLeft, piece.IconRight, piece.IconColour, piece.Image,
+        piece.Text }, "|")
 end
 
 -- Shows where a dragged layer would go.
@@ -697,12 +703,14 @@ local function FillFrame(column)
     AddRow(column, "Settings.Style", function() return Text("Style." .. Look.Now.Style) end, Look.TurnStyle, true)
     AddSize(column, "Settings.Width", "Width")
     AddSize(column, "Settings.Height", "Height")
-    AddColour(column, "Settings.BackColour", "BackColour", Look.BACK_COLOURS, MakeBackingShow)
-    AddRow(column, "Settings.Glow", function() return Text("Glow." .. Look.Now.Glow) end, function(direction)
-        Look.Turn("Glow", Look.GLOWS, direction)
-        MakeBackingShow()
-    end, true)
+    AddColour(column, "Settings.BackColour", "BackColour", Look.BACK_COLOURS, MakeShow("Backing", 100))
     AddPercent(column, "Settings.Backing", "Backing")
+    AddRow(column, "Settings.GlowStyle", function() return Text("Glow." .. Look.Now.GlowStyle) end, function(direction)
+        Look.Turn("GlowStyle", Look.GLOW_STYLES, direction)
+        MakeShow("GlowStrength", 50)()
+    end, true)
+    AddColour(column, "Settings.GlowColour", "GlowColour", Look.BACK_COLOURS, MakeShow("GlowStrength", 50))
+    AddPercent(column, "Settings.GlowStrength", "GlowStrength")
     AddPercent(column, "Settings.Opacity", "Opacity")
 end
 
@@ -777,6 +785,13 @@ local function FillAdditions(column)
     AddNumber(column, "Settings.IconSize", "IconSize", function() return tostring(Look.Now.IconSize) end, 1, true)
     AddColour(column, "Settings.IconColour", "IconColour", Look.BACK_COLOURS, function() end, true)
     AddNumber(column, "Settings.IconGap", "IconGap", function() return tostring(Look.Now.IconGap) end, 1, true)
+    AddRow(column, "Settings.Image", function() return Text("Image." .. Look.Now.Image) end, function(direction)
+        Look.ClearIfNew(Look.Now, Text("Frame.Text"))
+        Look.Turn("Image", Look.IMAGES, direction)
+        field:SetText(FText(Look.Now.Text))
+    end, true)
+    AddNumber(column, "Settings.ImageSize", "ImageSize", function() return tostring(Look.Now.ImageSize) end,
+        steps.Size, true)
 end
 
 local FILL_TAB = { Text = FillText, Frame = FillFrame, Position = FillPosition, Additions = FillAdditions }

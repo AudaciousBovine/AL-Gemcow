@@ -5,6 +5,8 @@
 
     - Panel.Make(owner, hasDiamond) is a whole one, with what's behind it blurred. Gives back the panel, and an empty
       "CanvasPanel" that fills it, to put things on.
+    - Panel.AddBack(overlay, owner) puts only what's behind everything on an overlay: the dark part, the blur and the
+      lines. Clicks go through it. Gives back the dark part and the blur.
     - Panel.Line(owner) is one thin line, as wide as what it's in.
     - Panel.AddLines(overlay, owner) puts only the lines on an overlay.
     - Panel.AddDiamond(overlay, owner) puts the ornament on its top line.
@@ -43,17 +45,22 @@ function Panel.AddDiamond(overlay, owner)
     Pieces.Layer(overlay, diamond, Pieces.MIDDLE, Pieces.UP)
 end
 
-function Panel.Make(owner, hasDiamond)
-    local layers, inside = Pieces.Plain("Overlay", owner), Pieces.Plain("CanvasPanel", owner)
+function Panel.AddBack(overlay, owner)
     local back = Pieces.Stretched(owner, BACK, FADE_PART, BACK_COLOUR)
-    back:SetVisibility(Pieces.VISIBLE) -- so clicks don't reach what's behind it
+    back:SetVisibility(Pieces.CLICK_THROUGH)
     local blur = Pieces.Plain("BackgroundBlur", owner)
     blur:SetBlurStrength(BLUR)
     blur:SetApplyAlphaToBlur(true) -- so it fades along with the rest
     blur:SetVisibility(Pieces.CLICK_THROUGH)
-    Pieces.Layer(layers, back, Pieces.FILL, Pieces.FILL)
-    Pieces.Layer(layers, blur, Pieces.FILL, Pieces.FILL, BLUR_EDGES)
-    Panel.AddLines(layers, owner)
+    Pieces.Layer(overlay, back, Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(overlay, blur, Pieces.FILL, Pieces.FILL, BLUR_EDGES)
+    Panel.AddLines(overlay, owner)
+    return back, blur
+end
+
+function Panel.Make(owner, hasDiamond)
+    local layers, inside = Pieces.Plain("Overlay", owner), Pieces.Plain("CanvasPanel", owner)
+    Panel.AddBack(layers, owner):SetVisibility(Pieces.VISIBLE) -- so clicks don't reach what's behind it
     Pieces.Layer(layers, inside, Pieces.FILL, Pieces.FILL)
     if hasDiamond then Panel.AddDiamond(layers, owner) end
     layers:SetVisibility(Pieces.ONLY_INSIDE)

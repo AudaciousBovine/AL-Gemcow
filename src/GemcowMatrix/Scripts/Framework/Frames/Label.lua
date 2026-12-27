@@ -1,10 +1,11 @@
 --[[
     Label
-    The words on a piece, with their icons and title lines. Part of Frames.
+    The words on a piece, with their icons and title lines, and an image above them. Part of Frames.
 ]]
 
 local Colours = require("Framework.Frames.Colours")
 local Icons = require("Framework.Icons")
+local Images = require("Framework.Images")
 local Looks = require("Framework.Looks")
 local Pieces = require("Framework.Pieces")
 local Words = require("Framework.Words")
@@ -130,11 +131,28 @@ local function WithTitleLines(text, window, look)
     return row
 end
 
+-- The rest by itself, or under an image. With nothing else on the piece, it's only the image.
+local function WithImage(rest, window, look)
+    if not Looks.HasImage(look) then return rest end
+    local ok, picture = pcall(Pieces.Picture, window, Images.Path(look.Image), Colours.WHITE)
+    if not ok then
+        log("The image " .. look.Image .. " couldn't be shown: " .. tostring(picture))
+        return rest
+    end
+    local image = Pieces.InBox(window, picture, look.ImageSize, Images.Height(look.Image, look.ImageSize))
+    if not (Looks.HasWords(look) or Looks.HasIcon(look)) then return image end
+    local column, side = Pieces.Plain("VerticalBox", window), Label.ALIGN[look.TextAlign].Side
+    for _, content in ipairs({ image, rest }) do
+        column:AddChildToVerticalBox(content):SetHorizontalAlignment(side)
+    end
+    return column
+end
+
 -- All of it. Also gives back each of the game's texts that are in it.
 function Label.Make(window, controller, look)
     local texts = {}
     local words = WithIcons(MakeWords(window, controller, look, texts), window, controller, look)
-    return WithTitleLines(words, window, look), texts
+    return WithImage(WithTitleLines(words, window, look), window, look), texts
 end
 
 return Label
