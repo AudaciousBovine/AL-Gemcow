@@ -9,6 +9,8 @@
       can have a Width, and Most, which is how many show before it scrolls. Put its Behind over the whole screen, which
       closes it when it's clicked, and its Piece on top of that.
     - list:Fit() works out its size, once it's on the screen, and gives back how tall it is.
+    - list.Place is what puts it in its place. If it's set, it runs again for the first few frames, since the engine
+      only gets a wrapped name's height right once it's been drawn.
     - list:Look(seconds) looks at the mouse. Call it once a frame. Gives back the choice that was just clicked. When
       list.IsDone is true, take it off the screen.
 ]]
@@ -25,6 +27,7 @@ local ARROW, POINTS_DOWN = "/Game/AGCMC/UIMisc/Texture/T_TriArrow", 180
 local CONTROL, SHAPE, SPACE = Style.Button.Control, Style.Slider.Arrow, Style.Space
 local WRAP_AT = CONTROL.Width - (SHAPE.Icon + SPACE.Small) * 2 -- the arrow has the space on the right
 local EDGE = SPACE.Small -- around the choices, and their scroll bar fits in it
+local SETTLING = 3 -- how many frames it's measured again for, while it's still fading in
 local SPARE = Style.STEP -- a little extra room, or rounding to whole pixels can make a list that fits scroll by one
 
 local function NameOf(options, value)
@@ -51,7 +54,7 @@ function OwnDropdown:Set(value) self.Button:SetWords(NameOf(self.Options, value)
 function OwnDropdown:Tall() return self.Button:FitTall() end
 
 function OwnDropdown.List(owner, look)
-    local self = setmetatable({ Choices = {}, Opacity = 0, Most = look.Most or CONTROL.Most,
+    local self = setmetatable({ Choices = {}, Opacity = 0, Frames = 0, Most = look.Most or CONTROL.Most,
         Scroll = OwnScroll.Make(owner) }, List)
     local width = (look.Width or CONTROL.Width) - EDGE * 2
     self.Behind = Pieces.Plain("Button", owner)
@@ -91,6 +94,10 @@ function List:Fit()
 end
 
 function List:Look(seconds)
+    if self.Place and self.Frames < SETTLING then
+        self.Frames = self.Frames + 1
+        self.Place()
+    end
     if self.Opacity < 1 then
         self.Opacity = math.min(1, self.Opacity + seconds / Style.Hover.In)
         self.Piece:SetRenderOpacity(self.Opacity)

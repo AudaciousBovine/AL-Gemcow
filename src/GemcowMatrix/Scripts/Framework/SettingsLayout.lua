@@ -195,14 +195,17 @@ function SettingsLayout.PlaceList(screen, list, row)
     behind:SetAnchors(EVERYWHERE)
     behind:SetOffsets(Edges(0, 0, 0, 0))
     local slot = screen.Screen.Canvas:AddChildToCanvas(list.Piece)
-    local height = list:Fit()
-    local away = row.Control:Tall() / 2 + SPACE.Small / 2
-    local middle = MiddleOf(screen, row)
-    local top = middle + away
-    if top + height > HEIGHT then top = math.max(0, middle - away - height) end
     slot:SetAnchors({ Minimum = CENTRE, Maximum = CENTRE })
-    slot:SetPosition({ X = LIST_LEFT - WIDTH / 2, Y = top - HEIGHT / 2 - UP })
-    slot:SetSize({ X = CONTROL.Width, Y = height })
+    function list.Place()
+        local height = list:Fit()
+        local away = row.Control:Tall() / 2 + SPACE.Small / 2
+        local middle = MiddleOf(screen, row)
+        local top = middle + away
+        if top + height > HEIGHT then top = math.max(0, middle - away - height) end
+        slot:SetPosition({ X = LIST_LEFT - WIDTH / 2, Y = top - HEIGHT / 2 - UP })
+        slot:SetSize({ X = CONTROL.Width, Y = height })
+    end
+    list.Place()
 end
 
 return SettingsLayout
