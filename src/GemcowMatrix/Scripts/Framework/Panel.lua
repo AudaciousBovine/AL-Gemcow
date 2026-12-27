@@ -1,0 +1,60 @@
+--[[
+    Panel
+    The dark see-through box behind our windows. It fades out at the sides, like the main menu's buttons, with a thin
+    line along the top and bottom. Only the pictures are the game's.
+
+    - Panel.Make(owner, hasDiamond) is a whole one, with what's behind it blurred. Gives back the panel, and an empty
+      "CanvasPanel" that fills it, to put things on.
+    - Panel.AddLines(overlay, owner) puts only the lines on an overlay.
+    - Panel.AddDiamond(overlay, owner) puts the ornament on its top line.
+]]
+
+local Pieces = require("Framework.Pieces")
+local Style = require("Framework.Style")
+
+local Panel = {}
+
+local TEXTURES = "/Game/AGCMC/UIMisc/Texture/"
+local BACK, LINE, DIAMOND = TEXTURES .. "T_GFGradient_Black_Center", TEXTURES .. "T_GFWindow_Line",
+    TEXTURES .. "T_WindowRec_New"
+-- The fade is a fifth of the picture on each side. It stays this wide on any size, so the middle is good to read on.
+local FADE, FADE_PART = 40, { Left = 0.2, Top = 0.0, Right = 0.2, Bottom = 0.0 }
+local BACK_COLOUR, LINE_COLOUR = { R = 1.0, G = 1.0, B = 1.0, A = 0.75 }, { R = 1.0, G = 1.0, B = 1.0, A = 0.5 }
+local LINE_HEIGHT = 2
+local BLUR, BLUR_EDGES = 3.0, { Left = FADE, Top = LINE_HEIGHT, Right = FADE, Bottom = LINE_HEIGHT }
+local DIAMOND_SIZE, DIAMOND_UP = 25, -14.5 -- so it sits on the line
+
+function Panel.AddLines(overlay, owner)
+    for _, side in ipairs({ Pieces.UP, Pieces.DOWN }) do
+        local line = Pieces.Picture(owner, LINE, LINE_COLOUR)
+        Pieces.Layer(overlay, Pieces.InBox(owner, line, nil, LINE_HEIGHT), Pieces.FILL, side)
+    end
+end
+
+function Panel.AddDiamond(overlay, owner)
+    local diamond = Pieces.InBox(owner, Pieces.Picture(owner, DIAMOND, Style.Colour.Diamond), DIAMOND_SIZE,
+        DIAMOND_SIZE)
+    diamond:SetRenderTranslation({ X = 0, Y = DIAMOND_UP })
+    diamond:SetVisibility(Pieces.CLICK_THROUGH)
+    Pieces.Layer(overlay, diamond, Pieces.MIDDLE, Pieces.UP)
+end
+
+function Panel.Make(owner, hasDiamond)
+    local layers, inside = Pieces.Plain("Overlay", owner), Pieces.Plain("CanvasPanel", owner)
+    local back = Pieces.Stretched(owner, BACK, FADE_PART, BACK_COLOUR)
+    back:SetVisibility(Pieces.VISIBLE) -- so clicks don't reach what's behind it
+    local blur = Pieces.Plain("BackgroundBlur", owner)
+    blur:SetBlurStrength(BLUR)
+    blur:SetApplyAlphaToBlur(true) -- so it fades along with the rest
+    blur:SetVisibility(Pieces.CLICK_THROUGH)
+    Pieces.Layer(layers, back, Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(layers, blur, Pieces.FILL, Pieces.FILL, BLUR_EDGES)
+    Panel.AddLines(layers, owner)
+    Pieces.Layer(layers, inside, Pieces.FILL, Pieces.FILL)
+    if hasDiamond then Panel.AddDiamond(layers, owner) end
+    layers:SetVisibility(Pieces.ONLY_INSIDE)
+    inside:SetVisibility(Pieces.ONLY_INSIDE)
+    return layers, inside
+end
+
+return Panel

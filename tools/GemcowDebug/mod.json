@@ -60,6 +60,13 @@
             "button": "Show Test Buttons",
             "script": "Scripts/OwnButtonTest.lua",
             "description": "Puts three of Matrix's own buttons at the top right of the screen, to check how they look and click."
+        },
+        {
+            "type": "button",
+            "name": "Settings Screen",
+            "button": "Show Test Screen",
+            "script": "Scripts/SettingsScreenTest.lua",
+            "description": "Opens the new settings screen with made-up tabs, to check how it looks. Nothing on it changes a setting."
         }
     ]
 }

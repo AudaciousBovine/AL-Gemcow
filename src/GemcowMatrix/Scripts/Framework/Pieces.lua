@@ -162,6 +162,15 @@ function Pieces.UseOurFont(text, preset)
     text:SetFont(text.Font)
 end
 
+-- Some words on a plain "TextBlock". Preset is from Style.Text, and colour from Style.Colour.
+function Pieces.Words(owner, words, preset, colour)
+    local text = Pieces.Plain("TextBlock", owner)
+    Pieces.UseOurFont(text, preset)
+    text:SetText(FText(words))
+    text:SetColorAndOpacity({ SpecifiedColor = colour, ColorUseRule = 0 })
+    return text
+end
+
 -- Makes an "EditableTextBox" look like the one for a jewellery preset's name: its frame, colours, font and spacing.
 -- Do this before putting it in anything, since it only reads its style when it's first drawn.
 function Pieces.UseTextBoxStyle(box)

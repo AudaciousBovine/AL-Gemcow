@@ -8,6 +8,7 @@
     other mods add, such as Gemcow Settings.
 ]]
 
+local BehindSettings = require("Features.MainMenu.BehindSettings")
 local Fade = require("Framework.Fade")
 local Follow = require("Framework.Follow")
 local MenuActions = require("Features.MainMenu.MenuActions")
@@ -86,6 +87,14 @@ end
 
 local function FadeButtons(isSeen)
     if shown then shown.Menu:FadeButtons(isSeen, isSeen and Style.Fade.In or Style.Fade.Out) end
+end
+
+-- The buttons and the title. Gives back whether there's a menu to fade.
+local function FadeAll(isSeen)
+    if not (shown and shown.Menu:Holder()) then return false end
+    FadeButtons(isSeen)
+    shown.Menu:FadeLogo(isSeen, isSeen and Style.Fade.In or Style.Fade.Out)
+    return true
 end
 
 -- What a button's action can do to the menu.
@@ -247,6 +256,7 @@ function MainMenu.Start(context)
             Follow(MENU_CLASS, "CustomDestroy", OnLeaving, attempt)
             Follow(MENU_CLASS, "HideWhileNoSaveFile", RefreshSoon, attempt)
             Follow(BUTTON_CLASS, "Construct", OnButtonMade, attempt)
+            BehindSettings.Connect(FadeAll, attempt)
         end)
     end
 

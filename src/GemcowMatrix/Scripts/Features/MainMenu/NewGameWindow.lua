@@ -29,14 +29,13 @@ local STARTER_CLASS = MENU_FOLDER .. "BP_MenuSubsystem.BP_MenuSubsystem_C"
 local LAYER, WIDTH, EDGE = 2, 640, Style.Space.Medium
 -- The quill and the name are measured from the middle to their middles, and together they're centred.
 local QUILL_SIZE, QUILL_GAP, NAME_WIDTH, NAME_HEIGHT = Style.Icon.Huge, 4, 500, Style.TextBox.Height
-local TOP = Style.Window.Line + EDGE
-local QUILL = { OwnWindow.MIDDLE, -(NAME_WIDTH + QUILL_GAP) / 2, TOP + (NAME_HEIGHT - QUILL_SIZE) / 2,
+local QUILL = { OwnWindow.MIDDLE, -(NAME_WIDTH + QUILL_GAP) / 2, EDGE + (NAME_HEIGHT - QUILL_SIZE) / 2,
     QUILL_SIZE, QUILL_SIZE }
-local NAME = { OwnWindow.MIDDLE, (QUILL_SIZE + QUILL_GAP) / 2, TOP, NAME_WIDTH, NAME_HEIGHT }
+local NAME = { OwnWindow.MIDDLE, (QUILL_SIZE + QUILL_GAP) / 2, EDGE, NAME_WIDTH, NAME_HEIGHT }
 -- The buttons are in the bottom corners, and grow towards each other if their words are longer. The widths are the
 -- smallest they can be. If they'd get closer than the edge's space, the window gets wider.
 local CANCEL_WIDTH, INHERIT_WIDTH = 180, 340
-local BUTTON_TOP = TOP + NAME_HEIGHT + Style.Space.Large
+local BUTTON_TOP = EDGE + NAME_HEIGHT + Style.Space.Large
 local HEIGHT = BUTTON_TOP + Style.Button.Window.Height + EDGE
 local FRAMES_UNTIL_TYPING = 2
 
