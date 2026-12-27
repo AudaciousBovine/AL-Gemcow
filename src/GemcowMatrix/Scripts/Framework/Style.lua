@@ -13,7 +13,7 @@ local Style = { STEP = 4 }
 Style.Text = {
     Medium = { Size = 16, From = "M" },
     Large = { Size = 20, From = "L" },
-    Header = { Size = 24, From = "L" },
+    Header = { Size = 28, From = "L" },
     Title = { Size = 32, From = "XXL" },
 }
 

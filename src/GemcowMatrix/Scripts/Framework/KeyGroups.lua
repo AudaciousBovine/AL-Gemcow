@@ -1,13 +1,19 @@
 --[[
     Key Groups
-    Every key on the Keybinds page, under its heading and in order. SortKeybinds shows them like this, and when a key is
-    used more than once, the one that's higher up comes first (see SharedKeys).
+    Every key on the Keybinds page, under its heading and in order. KeyRows shows them like this on our settings screen,
+    and SortKeybinds on the game's page. When a key is used more than once, the one that's higher up comes first (see
+    SharedKeys).
 
     KeyGroups.Groups is each heading's tag, then its keys, by the game's own names for them or the names of our rows.
     KeyGroups.Place(name) is how far down the page a key is.
     KeyGroups.Game is where the game's keys do something of their own at the same time as ours, by the same names. Path
     is the game's input action, and Default is its key until the real one can be read. Hands is for one that needs a
     tool.
+    KeyGroups.Names is clearer names for some of the game's keys. Tag is the new one, and Info is a new description, for
+    one that we made do more. KeyGroups.WithoutPrefix(name) is what NoPrefix does.
+    KeyGroups.Replaced is the game's keys that ours took over from, and the row of ours to look for.
+    KeyGroups.Defaults is what the game's keys start as, by our names for them. It only decides whether to show Reset,
+    which asks the game.
 ]]
 
 local KeyGroups = {}
@@ -57,12 +63,32 @@ KeyGroups.Game = {
         Hands = "Tool" },
 }
 
+KeyGroups.Names = {
+    QuickMove = { Tag = "Keybinds.QuickTravel" },
+    RotateOre = { Tag = "Keybinds.StorageAction", Info = "Keybinds.StorageAction.Info" },
+    ToolFunction = { Tag = "Keybinds.ConsumableMenu" },
+    CycleConsumable = { Tag = "Keybinds.CycleForward" },
+}
+
+KeyGroups.Replaced = { ToolAdjust1 = "ToolSlidersBack1Key", ToolAdjust2 = "ToolSlidersBack1Key" }
+
+KeyGroups.Defaults = {
+    MoveForward = "W", MoveBackward = "S", MoveLeft = "A", MoveRight = "D", Sprint = "LEFT_SHIFT",
+    ToolAdjust1 = "Q", ToolAdjust2 = "E", ShowMineralTypes = "LEFT_ALT", ShiftQuick = "LEFT_SHIFT",
+    CloseTutorial = "Z", InventoryWindow = "I", CompControlMove = "W", CompControlRotate = "E", CompControlScale = "R",
+}
+for _, theirs in ipairs(KeyGroups.Game) do KeyGroups.Defaults[theirs.Name] = theirs.Default end
+
 local places, count = {}, 0
 for _, group in ipairs(KeyGroups.Groups) do
     for i = 2, #group do
         count = count + 1
         places[group[i]] = count
     end
+end
+
+function KeyGroups.WithoutPrefix(name)
+    return name:match("^.-:%s*(.+)$") or name:match("^.-：%s*(.+)$") -- Chinese and Japanese have a wider one
 end
 
 function KeyGroups.Place(name) return places[name] or math.huge end

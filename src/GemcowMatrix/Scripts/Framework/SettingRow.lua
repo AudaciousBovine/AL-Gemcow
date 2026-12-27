@@ -10,13 +10,15 @@
     - Toggle is an on/off switch.
     - Action is a button that does something. It has its Words, and OnClick.
     - Choice is a list to pick from. It has its Options (see OwnDropdown).
-    - Keybind is a key to press. Value is its name in UE4SS. It can have IsAny and OnCant (see OwnKeyBox).
+    - Keybind is a key to press. Value is its name in UE4SS. It can have IsAny, IsAll, Draw and OnCant (see
+      OwnKeyBox). Its OnChange gets the game's name for the key too, or nothing if it's reset or unbound.
     - Number is a slider. It has its Least, Most, Step and Unit (see OwnSlider).
-    - Note has nothing to change, only its Name and Explain.
+    - Note has nothing to change, only its Name and Explain, and maybe a Piece to show in the column.
 
     - SettingRow.Heading(owner, words, hasLine) is only a name, for the start of a group. The line goes above it, to
       keep it apart from the group before.
     - SettingRow.Text(owner, words) is a few lines to read, as wide as the page. row:Show(words) changes them.
+    - row:Redraw() is for a key that's drawn differently now.
     - row:Enable(false) is for one that can't be changed right now. It still explains itself.
     - row.Piece is what goes on the screen. The rest is for the settings screen: row:Look(seconds) once a frame, which
       gives back what was just clicked, and row:Fit() once it's on the screen.
@@ -101,9 +103,11 @@ end
 
 function SettingRow.Keybind(owner, look)
     local self = Start(owner, look)
-    return Finish(self, owner, OwnKeyBox.Make(owner, { Key = look.Value, IsAny = look.IsAny, OnCant = look.OnCant,
-        OnPick = function(key) self:Change(key) end }))
+    return Finish(self, owner, OwnKeyBox.Make(owner, { Key = look.Value, IsAny = look.IsAny, IsAll = look.IsAll,
+        Draw = look.Draw, OnCant = look.OnCant, OnPick = function(key, name) self:Change(key, name) end }))
 end
+
+function SettingRow:Redraw() self.Control:Redraw() end
 
 function SettingRow.Number(owner, look)
     local self = Start(owner, look)
@@ -118,7 +122,7 @@ end
 
 function SettingRow.Note(owner, look)
     local self = Start(owner, { Name = look.Name, Explain = look.Explain })
-    return Finish(self, owner, { Piece = Pieces.Plain("Overlay", owner), Parts = {} })
+    return Finish(self, owner, { Piece = look.Piece or Pieces.Plain("Overlay", owner), Parts = {} })
 end
 
 function SettingRow.Heading(owner, words, hasLine)
@@ -160,10 +164,11 @@ function SettingRow:Show(value)
     if self.Control.Tall then self:Fit() end
 end
 
-function SettingRow:Change(value)
+-- Name is only for a key.
+function SettingRow:Change(value, name)
     local before = self.Value
     self:Show(value)
-    if self.OnChange(value) == false then self:Show(before) end
+    if self.OnChange(value, name) == false then self:Show(before) end
 end
 
 function SettingRow:Enable(isOn)

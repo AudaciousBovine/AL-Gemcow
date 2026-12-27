@@ -1,6 +1,7 @@
 --[[
     Sort Keybinds
-    Puts the keys on the game's Keybinds page under clearer headings, by where you use them.
+    Puts the keys on the game's Keybinds page under clearer headings, by where you use them. That page only shows while
+    Gemcow Menus is off, since our own settings screen has all of this too (see KeyRows).
 
     It moves the game's own rows, so changing and resetting a key works like it always does. ExtraKeyRows makes the ones
     for our own keys. The page is made again each time the menu opens, so it's sorted the first time you look at it. The
@@ -8,9 +9,9 @@
     Every key is shown as a keycap, like in the rest of the mod, and the reset buttons are icons, so they don't push the
     keys over.
 
-    Right-clicking a key unbinds it. The game goes back to a key's default if it has
-    none, so the game's own keys are set to one that hardly any keyboard has instead, and that one is made to do nothing.
-    The game saves that like any other.
+    Right-clicking a key unbinds it. The game goes back to a key's default if it has none, so the game's own keys are
+    set to one that hardly any keyboard has instead, and that one is made to do nothing. The game saves that like any
+    other.
 ]]
 
 local Actions = require("Framework.Actions")
@@ -32,15 +33,6 @@ local MENU_CLASS = "/Game/AGCMC/MenuAndSetting/WBP_PauseMenu.WBP_PauseMenu_C" --
 local HEADING_CLASS = "/Game/AGCMC/MenuAndSetting/WBP_SettingSubTitle.WBP_SettingSubTitle_C"
 local PAGE_OPENS = "Button_Setting_Keybinds" -- part of the name of what runs when you pick the page
 
--- Clearer names for some of the game's keys. Info is a new description, for one that we made do more.
-local NAMES = {
-    QuickMove = { Tag = "Keybinds.QuickTravel" },
-    RotateOre = { Tag = "Keybinds.StorageAction", Info = "Keybinds.StorageAction.Info" },
-    ToolFunction = { Tag = "Keybinds.ConsumableMenu" },
-    CycleConsumable = { Tag = "Keybinds.CycleForward" },
-}
--- The game's rows that are hidden while ours do their job, and the row of ours to look for.
-local REPLACED = { ToolAdjust1 = "ToolSlidersBack1Key", ToolAdjust2 = "ToolSlidersBack1Key" }
 local RESET_SIZE, RESET_GAP = 37.5, 10 -- as wide as the game makes it tall, and the game's space beside it
 -- It goes over the empty space before the key instead of taking up its own, which would push the key over.
 local RESET_EDGES = { Left = -RESET_SIZE - RESET_GAP, Top = -20, Right = RESET_GAP, Bottom = -20 }
@@ -52,16 +44,11 @@ local renamed = {} -- the rows whose names change. Tag is the new one, or it onl
 
 local function PathOf(piece) return piece:GetClass():GetFullName():match("^%S+%s+(.+)$") end
 
--- A long name pushes the key over.
-local function WithoutPrefix(name)
-    return name:match("^.-:%s*(.+)$") or name:match("^.-：%s*(.+)$") -- Chinese and Japanese have a wider one
-end
-
 -- The game writes the name again each time the row is drawn, so this runs after that too.
 local function Rename(row)
     local change = renamed[row:GetFullName()]
     if not change then return end
-    local name = change.Tag and Text(change.Tag) or WithoutPrefix(row.Text_Name.Text:ToString())
+    local name = change.Tag and Text(change.Tag) or KeyGroups.WithoutPrefix(row.Text_Name.Text:ToString())
     if not name then return end
     row.Text, row.Text_Name.Text = FText(name), FText(name)
     if change.Info then row.DetailText = FText(ExtraKeyRows.WithHint(Text(change.Info))) end
@@ -122,7 +109,7 @@ local function Sort(menu, attempt)
         rows[#rows + 1] = row
         byKey[name] = row
     end
-    for theirs, ours in pairs(REPLACED) do
+    for theirs, ours in pairs(KeyGroups.Replaced) do
         if byKey[theirs] and byKey[ours] then byKey[theirs]:SetVisibility(Pieces.HIDDEN) end
     end
 
@@ -138,7 +125,7 @@ local function Sort(menu, attempt)
             local key = group[i]
             local row = byKey[key]
             if row then
-                local new = NAMES[key] or group.NoPrefix and {}
+                local new = KeyGroups.Names[key] or group.NoPrefix and {}
                 if new then renamed[row:GetFullName()] = { Row = row, Tag = new.Tag, Info = new.Info } end
                 Move(row)
             end

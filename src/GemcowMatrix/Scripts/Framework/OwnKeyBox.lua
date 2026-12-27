@@ -3,10 +3,12 @@
     A button that shows a key, for picking another one. Click it, then press the new key. It stays pressed in until
     then. Escape cancels that, and a right click unbinds it. The engine's own key picker is over it, but can't be seen.
 
-    - OwnKeyBox.Make(owner, look) is one. Look has the Key it starts with, by its name in UE4SS, and OnPick(key).
-      Shift, Ctrl and Alt can only be picked if it has IsAny. OnCant(name) gets the game's name for a key that can't be.
+    - OwnKeyBox.Make(owner, look) is one. Look has the Key it starts with, by its name in UE4SS, and OnPick(key,
+      name), where name is the game's name for it, or nothing when it's unbound. Shift, Ctrl and Alt can only be picked
+      if it has IsAny. OnCant(name) gets the game's name for a key that can't be. IsAll is for one of the game's own
+      keys, which can be anything. Draw(key) gives back something else to show for it.
     - box.Piece is what goes on the screen. box.Catcher is what gets the clicks. It can go over something bigger.
-    - box:Set(key) shows another key.
+    - box:Set(key) shows another key, and box:Redraw() draws the same one again.
     - box:Step(seconds) looks at the mouse. Call it once a frame. Gives back true if it was just clicked.
 ]]
 
@@ -21,13 +23,15 @@ local OwnKeyBox = {}
 OwnKeyBox.__index = OwnKeyBox
 
 local CAP_SCALE = 1.5 -- how much bigger the key is than on the game's small buttons
+local QUIET = 4 -- frames after picking a key when a right click doesn't count, since it can be what was picked
 local NO_KEY, CANCEL = "None", "Escape" -- the game's names for them
 
 local function ShowKey(self, name) self.Catcher:SetSelectedKey({ Key = { KeyName = FName(name) } }) end
 
 function OwnKeyBox.Make(owner, look)
     local self = setmetatable({ Owner = owner, OnPick = look.OnPick, OnCant = look.OnCant,
-        IsAny = look.IsAny, Clicks = RightClick.Count() }, OwnKeyBox)
+        IsAny = look.IsAny, IsAll = look.IsAll, DrawKey = look.Draw, Quiet = 0,
+        Clicks = RightClick.Count() }, OwnKeyBox)
     self.Button = OwnButton.Make(owner, { Words = Text("Keybinds.PressAKey"), Kind = "Control" })
     self.Holder = Pieces.Plain("Overlay", owner)
     self.Button:Carry(self.Holder, Pieces.MIDDLE)
@@ -51,9 +55,14 @@ function OwnKeyBox:IsPressed() return false end
 function OwnKeyBox:Set(key)
     if key == self.Key then return end
     self.Key = key
+    self:Redraw()
+end
+
+function OwnKeyBox:Redraw()
     self.Holder:ClearChildren()
-    Pieces.Layer(self.Holder, Cap.Make(self.Owner:GetOwningPlayer(), self.Owner, key, CAP_SCALE), Pieces.MIDDLE,
-        Pieces.MIDDLE)
+    local piece = self.DrawKey and self.DrawKey(self.Key)
+        or Cap.Make(self.Owner:GetOwningPlayer(), self.Owner, self.Key, CAP_SCALE)
+    Pieces.Layer(self.Holder, piece, Pieces.MIDDLE, Pieces.MIDDLE)
 end
 
 function OwnKeyBox:ShowWaiting(isWaiting)
@@ -69,22 +78,25 @@ function OwnKeyBox:TakeKey()
     if name == NO_KEY or name == CANCEL then return end
     local key = GameKeys.NameOf(name)
     if key == self.Key then return end
-    if Key[key] or self.IsAny and GameKeys.Modifier(key) then return self.OnPick(key) end
+    if self.IsAll or Key[key] or self.IsAny and GameKeys.Modifier(key) then return self.OnPick(key, name) end
     if self.OnCant then self.OnCant(name) end
 end
 
 function OwnKeyBox:Step()
     local clicks, isOver = RightClick.Count(), self:IsHovered()
     local isRightClick, wasOver = clicks ~= self.Clicks, self.WasOver
-    self.Clicks, self.WasOver = clicks, isOver
+    self.Clicks, self.WasOver, self.Quiet = clicks, isOver, math.max(0, self.Quiet - 1)
     if not (isOver or wasOver or self.IsWaiting) then return false end
     local wasWaiting, isWaiting = self.IsWaiting, self.Catcher:GetIsSelectingKey() == true
     if isWaiting ~= wasWaiting then
         self:ShowWaiting(isWaiting)
-        if not isWaiting then self:TakeKey() end
+        if not isWaiting then
+            self.Quiet = QUIET
+            self:TakeKey()
+        end
         return isWaiting
     end
-    if isRightClick and isOver and not isWaiting and self.Key ~= GameKeys.UNBOUND then
+    if isRightClick and self.Quiet == 0 and isOver and not isWaiting and self.Key ~= GameKeys.UNBOUND then
         self.Button:Tap()
         self.OnPick(GameKeys.UNBOUND)
         return true

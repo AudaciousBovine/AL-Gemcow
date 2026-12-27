@@ -5,13 +5,14 @@
 
     - GameSettingsPage.Show(window, player, isSeparate, start) puts ours over a Settings page that's open. IsSeparate is
       for the copy over the main menu, which nothing else is on. Start is the tab to begin on.
-    - The tabs that aren't ours yet open the game's own page. So does Difficulty.
+    - Difficulty opens the game's own page.
     - Shares the on/off switch of our main menu, Gemcow Menus.
 ]]
 
 local Follow = require("Framework.Follow")
 local GameRows = require("Features.Settings.GameRows")
 local GraphicsRows = require("Features.Settings.GraphicsRows")
+local KeyRows = require("Features.Settings.KeyRows")
 local Icons = require("Framework.Icons")
 local Localization = require("Framework.Localization")
 local Picture = require("Framework.Picture")
@@ -122,9 +123,9 @@ local function AddPreview(_, _, add, owner)
     end)
 end
 
--- In the game's order. Button and List are the names of the game's tab and what's on it. One without a List isn't ours
--- yet. Apply is the name for its button to use what's been picked, and IsLong puts one at the top too. Language is the
--- bar in the corner.
+-- In the game's order. Button and List are the names of the game's tab and what's on it. One with keys has IsKeys.
+-- Apply is the name for its button to use what's been picked, and IsLong puts one at the top too. Language is the bar
+-- in the corner.
 local TABS = {
     { Button = "GamePlay", List = "VerticalBox_Gameplay", Icon = "Click_Manual",
         Specials = { WBP_DifficultySelector_C = AddDifficulty } },
@@ -133,21 +134,24 @@ local TABS = {
     { Button = "Quality", List = "VerticalBox_Quality", Icon = "JewelryDesign_FacetEye",
         Apply = "Settings.ApplyGraphics", IsLong = true, Specials = { DefaultSpinner_C = GraphicsRows.AddPreset } },
     { Button = "Audio", List = "VerticalBox_Audio", Icon = "Talent_BuyerForecast" },
-    { Button = "Keybinds", Icon = "Key" },
+    { Button = "Keybinds", List = "VerticalBox_KeyBinds", Icon = "Key", IsKeys = true },
     { Button = "Accessibility_0", List = "VerticalBox_Accessibility_0", Icon = "T_UI_EyeOpen",
         Specials = { SizeBox = AddPreview } },
     { Button = "Others", List = "VerticalBox_Others", Icon = "Cube" },
 }
 
+-- For the keys.
+local HELPERS = {
+    Attempt = function(what, fn) return attempt(what, fn) end,
+    Tell = function(words) if open then open.Screen:Explain(words) end end,
+}
+
 local function MakeTab(window, tab, rows, player)
     local name = window["Button_Setting_" .. tab.Button].ButtonText:ToString()
     local made = { Name = name, Icon = tab.Ours and Picture.Load(player, tab.Ours) or Icons.Path(tab.Icon) }
-    if not tab.List then
-        made.OnClick = function() OpenTheirs(tab.Button) end
-        return made
-    end
     made.Sections = { { Name = name, Fill = function(add, owner)
         local now = Window() or window
+        if tab.IsKeys then return KeyRows.Fill(now[tab.List], add, owner, HELPERS) end
         rows:Fill(now[tab.List], add, owner, { Specials = tab.Specials, Name = tab.Apply and Text(tab.Apply),
             Words = now.Button_Apply.Text:ToString(), IsOnTop = tab.IsLong })
     end } }
