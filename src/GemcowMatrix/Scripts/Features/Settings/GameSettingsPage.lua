@@ -11,6 +11,7 @@
 
 local Follow = require("Framework.Follow")
 local GameRows = require("Features.Settings.GameRows")
+local GraphicsRows = require("Features.Settings.GraphicsRows")
 local Icons = require("Framework.Icons")
 local Localization = require("Framework.Localization")
 local Picture = require("Framework.Picture")
@@ -18,6 +19,7 @@ local Pieces = require("Framework.Pieces")
 local SettingRow = require("Framework.SettingRow")
 local SettingsScreen = require("Framework.SettingsScreen")
 local State = require("Framework.State.State")
+local Style = require("Framework.Style")
 local WhenGone = require("Framework.WhenGone")
 
 local GameSettingsPage = {}
@@ -30,17 +32,8 @@ local CLICK = "BndEvt__WBP_MenuButton_WBP_GCMCButton_" -- part of the name of wh
 local LAYER = 2000 -- above everything else, the same as Mod Configuration
 local FRAMES_TO_CHANGE = 2 -- for the game to change its own words to another language
 
--- In the game's order. Button and List are the names of the game's tab and what's on it. One without a List isn't ours
--- yet. Language is the bar in the corner.
-local TABS = {
-    { Button = "GamePlay", List = "VerticalBox_Gameplay", Icon = "Click_Manual", HasDifficulty = true },
-    { Button = "Display", List = "VerticalBox_Display", Ours = "Icons/UI_Icon_Loupe_Open", Icon = "Talent_MonocleHighlight" },
-    { Button = "Quality", Icon = "JewelryDesign_FacetEye" },
-    { Button = "Audio", List = "VerticalBox_Audio", Icon = "Talent_BuyerForecast" },
-    { Button = "Keybinds", Icon = "Key" },
-    { Button = "Accessibility_0", Icon = "T_UI_EyeOpen" },
-    { Button = "Others", List = "VerticalBox_Others", Icon = "Cube" },
-}
+local PREVIEW, PREVIEW_HEIGHT = "/Script/GCMC.ComfortVisualPreview", 240
+local PREVIEW_BACK = { R = 0.012, G = 0.016, B = 0.02, A = 1.0 }
 
 local attempt, log, isActive
 local open -- the screen that's up, and the game's window behind it, by name
@@ -91,10 +84,10 @@ local function OnLeaves(window)
     if open and open.Path == PathOf(window) then Close() end
 end
 
-local function OpenTheirs(tab)
+local function OpenTheirs(button)
     local window = Window()
     if not window then return end
-    Press(window, "Button_Setting_" .. tab.Button)
+    Press(window, "Button_Setting_" .. button)
     Close(true)
 end
 
@@ -110,22 +103,53 @@ local function Reopen()
     end)
 end
 
-local function AddDifficulty(tab, add, owner)
+-- There's no save to change it for in the main menu.
+local function AddDifficulty(rows, _, add, owner)
+    if not rows.IsInSave then return end
     add(SettingRow.Action(owner, { Name = Text("Settings.Difficulty"), Words = Text("Settings.Open"),
-        Explain = Text("Settings.Difficulty.Info"), OnClick = function() OpenTheirs(tab) end }))
+        Explain = Text("Settings.Difficulty.Info"), OnClick = function() OpenTheirs("GamePlay") end }))
 end
+
+-- The moving picture on Accessibility that shows what its settings look like. It's the game's own piece. The rest of
+-- the page is fine without it.
+local function AddPreview(_, _, add, owner)
+    attempt("Adding the preview", function()
+        local layers = Pieces.Plain("Overlay", owner)
+        Pieces.Layer(layers, Pieces.Block(owner, PREVIEW_BACK), Pieces.FILL, Pieces.FILL)
+        Pieces.Layer(layers, Pieces.Make(PREVIEW, owner:GetOwningPlayer()), Pieces.FILL, Pieces.FILL)
+        layers:SetVisibility(Pieces.CLICK_THROUGH)
+        add({ Piece = Pieces.InBox(owner, layers, Style.Button.Row.Width, PREVIEW_HEIGHT) })
+    end)
+end
+
+-- In the game's order. Button and List are the names of the game's tab and what's on it. One without a List isn't ours
+-- yet. Apply is the name for its button to use what's been picked, and IsLong puts one at the top too. Language is the
+-- bar in the corner.
+local TABS = {
+    { Button = "GamePlay", List = "VerticalBox_Gameplay", Icon = "Click_Manual",
+        Specials = { WBP_DifficultySelector_C = AddDifficulty } },
+    { Button = "Display", List = "VerticalBox_Display", Ours = "Icons/UI_Icon_Loupe_Open",
+        Icon = "Talent_MonocleHighlight", Apply = "Settings.ApplyScreen" },
+    { Button = "Quality", List = "VerticalBox_Quality", Icon = "JewelryDesign_FacetEye",
+        Apply = "Settings.ApplyGraphics", IsLong = true, Specials = { DefaultSpinner_C = GraphicsRows.AddPreset } },
+    { Button = "Audio", List = "VerticalBox_Audio", Icon = "Talent_BuyerForecast" },
+    { Button = "Keybinds", Icon = "Key" },
+    { Button = "Accessibility_0", List = "VerticalBox_Accessibility_0", Icon = "T_UI_EyeOpen",
+        Specials = { SizeBox = AddPreview } },
+    { Button = "Others", List = "VerticalBox_Others", Icon = "Cube" },
+}
 
 local function MakeTab(window, tab, rows, player)
     local name = window["Button_Setting_" .. tab.Button].ButtonText:ToString()
     local made = { Name = name, Icon = tab.Ours and Picture.Load(player, tab.Ours) or Icons.Path(tab.Icon) }
     if not tab.List then
-        made.OnClick = function() OpenTheirs(tab) end
+        made.OnClick = function() OpenTheirs(tab.Button) end
         return made
     end
     made.Sections = { { Name = name, Fill = function(add, owner)
         local now = Window() or window
-        if tab.HasDifficulty and not now.FromMainMenu then AddDifficulty(tab, add, owner) end
-        rows:Fill(now[tab.List], add, owner, now.Button_Apply.Text:ToString())
+        rows:Fill(now[tab.List], add, owner, { Specials = tab.Specials, Name = tab.Apply and Text(tab.Apply),
+            Words = now.Button_Apply.Text:ToString(), IsOnTop = tab.IsLong })
     end } }
     return made
 end
@@ -135,6 +159,8 @@ function GameSettingsPage.Show(window, player, isSeparate, start)
     if not settings then return end
     Close()
     local path, tabs, rows = PathOf(window), {}, GameRows.New(log)
+    rows.IsInSave = not isSeparate
+    rows.OnSaved = function() GraphicsRows.Tell(Window()) end
     local worked = attempt("Showing the settings", function()
         for _, tab in ipairs(TABS) do
             if window["Button_Setting_" .. tab.Button]:GetVisibility() ~= Pieces.HIDDEN then

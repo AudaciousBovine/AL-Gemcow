@@ -16,7 +16,7 @@
 
     - SettingRow.Heading(owner, words, hasLine) is only a name, for the start of a group. The line goes above it, to
       keep it apart from the group before.
-    - SettingRow.Text(owner, words) is a few lines to read, as wide as the page.
+    - SettingRow.Text(owner, words) is a few lines to read, as wide as the page. row:Show(words) changes them.
     - row:Enable(false) is for one that can't be changed right now. It still explains itself.
     - row.Piece is what goes on the screen. The rest is for the settings screen: row:Look(seconds) once a frame, which
       gives back what was just clicked, and row:Fit() once it's on the screen.
@@ -144,7 +144,12 @@ function SettingRow.Text(owner, words)
     local space = Pieces.Plain("Overlay", owner)
     Pieces.Layer(space, text, Pieces.LEFT, Pieces.UP, { Left = ROW.Start, Right = ROW.Start })
     space:SetVisibility(Pieces.CLICK_THROUGH)
-    return { Piece = space }
+    local row = { Piece = space, Value = words }
+    function row:Show(new)
+        self.Value = new
+        text:SetText(FText(new))
+    end
+    return row
 end
 
 -- Only how it looks.
