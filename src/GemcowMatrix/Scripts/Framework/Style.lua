@@ -1,7 +1,8 @@
 --[[
     Style
-    The sizes, spacing and colours our own menus share, so they all match. Changing one here changes it everywhere. Use
-    these instead of writing a number in a menu. Only something there's just one of, like the logo, keeps its own.
+    The sizes, spacing, colours and fades our own menus share, so they all match. Changing one here changes it
+    everywhere. Use these instead of writing a number in a menu. Only something there's just one of, like the logo,
+    keeps its own.
 
     These are the real sizes on the screen, the same as in Bezel. Keep them a multiple of the step.
 ]]
@@ -34,6 +35,10 @@ Style.TextBox = { Height = 68, Text = Text.Title, Edge = Space.Medium }
 
 -- The line at the top of a window is this far below its real edge.
 Style.Window = { Line = 8 }
+
+-- In seconds. Going away is a little quicker, since you've already moved on. Slow is for a whole screen opening,
+-- and Beat is how long the game has to run smoothly before that starts.
+Style.Fade = { In = 0.2, Out = 0.15, Slow = 0.6, Beat = 0.3 }
 
 local function White(opacity) return { R = 1.0, G = 1.0, B = 1.0, A = opacity } end
 

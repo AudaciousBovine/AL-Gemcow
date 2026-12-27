@@ -3,14 +3,15 @@
     A window that's all ours, drawn to look like the game's dark one with the diamond on top. It's put together from the
     engine's plain pieces. Only the pictures are the game's.
 
-    - OwnWindow.New(player, width, height, layer) puts an empty one in the middle of the screen.
+    - OwnWindow.New(player, width, height, layer) puts an empty one in the middle of the screen, and fades it in.
     - window:Put(piece, side, across, top, width, height) puts something in it. Side is OwnWindow.LEFT, MIDDLE or RIGHT:
       what it stays lined up with if the window gets wider. Across is how far it is from there, and top is how far down.
       Leave out the width and height to let it be its own size, so it grows away from its side.
     - window:Widen(width) makes the window wider. It stays in the middle.
-    - window:Holder() is what to make its pieces for, or nil once it's gone. window:Close() takes it down.
+    - window:Holder() is what to make its pieces for, or nil once it's gone. window:Close() fades it out.
 ]]
 
+local Fade = require("Framework.Fade")
 local Pieces = require("Framework.Pieces")
 local Style = require("Framework.Style")
 
@@ -36,6 +37,7 @@ function OwnWindow.New(player, width, height, layer)
     base:SetVisibility(Pieces.VISIBLE) -- so clicks don't reach what's behind the window
     local blur = Pieces.Plain("BackgroundBlur", holder)
     blur:SetBlurStrength(BLUR)
+    blur:SetApplyAlphaToBlur(true) -- so it fades along with the window
     blur:SetVisibility(Pieces.CLICK_THROUGH)
     local diamond = Pieces.InBox(holder, Pieces.Picture(holder, DIAMOND, Style.Colour.Diamond), DIAMOND_SIZE,
         DIAMOND_SIZE)
@@ -56,6 +58,12 @@ function OwnWindow.New(player, width, height, layer)
     holder.WidgetTree.RootWidget = screen
     holder:AddToViewport(layer)
     self.Path = holder:GetFullName():match("^%S+%s+(.+)$")
+    self.Fade = Fade.New(function(opacity)
+        local now = self:Holder()
+        if not now then return false end
+        now:SetRenderOpacity(opacity)
+    end, 0)
+    self.Fade:To(1, Style.Fade.In)
     return self
 end
 
@@ -77,7 +85,12 @@ end
 
 function OwnWindow:Close()
     local holder = self:Holder()
-    if holder then holder:RemoveFromParent() end
+    if not holder then return end
+    holder:SetVisibility(Pieces.CLICK_THROUGH) -- nothing on it can be clicked twice
+    self.Fade:To(0, Style.Fade.Out, function()
+        local now = self:Holder()
+        if now then now:RemoveFromParent() end
+    end)
 end
 
 return OwnWindow

@@ -6,10 +6,13 @@
     MenuPieces.New(player) puts an empty one on the screen. Then:
     - menu:Fill(big, small) makes the buttons again. Each is a look for OwnButton, and one without an OnClick is
       only something to read. Gives back the ones that can be clicked.
-    - menu:SetLogo(picture) changes the logo, and menu:Wipe(from, to, seconds) wipes it in or out.
+    - menu:SetLogo(picture) changes the logo.
+    - menu:FadeLogo(isSeen, seconds) and menu:FadeButtons(isSeen, seconds) fade each part in or out. Both start hidden,
+      and can't be clicked.
     - menu:Holder() is the window, or nil once it's gone.
 ]]
 
+local Fade = require("Framework.Fade")
 local OwnButton = require("Framework.OwnButton")
 local Pieces = require("Framework.Pieces")
 local Style = require("Framework.Style")
@@ -22,18 +25,15 @@ local LAYER = 2
 local LEFT, FROM_BOTTOM = 272, 80
 local LOGO_WIDTH, LOGO_HEIGHT, LOGO_INDENT, LOGO_GAP = 656, 220, 20, 28
 local SMALL_GAP, SMALL_RIGHT = 80, 200
-local WIPE, HOW_FAR = "/Game/AGCMC/UIMisc/TextStyles/M_RetainerFade_Inst", "Progress"
 
 local function Edges(left, top, right) return { Left = left or 0, Top = top or 0, Right = right or 0, Bottom = 0 } end
 
 local function AddColumn(menu, canvas, holder)
     local column = Pieces.Plain("VerticalBox", holder)
     menu.Logo = Pieces.Block(holder, Style.Colour.White)
-    menu.Wiper = Pieces.Plain("RetainerBox", holder)
-    menu.Wiper:SetEffectMaterial(Pieces.Load(WIPE))
-    menu.Wiper:SetContent(Pieces.InBox(holder, menu.Logo, LOGO_WIDTH, LOGO_HEIGHT))
     menu.Big = Pieces.Plain("VerticalBox", holder)
-    column:AddChildToVerticalBox(menu.Wiper):SetPadding(Edges(LOGO_INDENT))
+    local logoBox = Pieces.InBox(holder, menu.Logo, LOGO_WIDTH, LOGO_HEIGHT)
+    column:AddChildToVerticalBox(logoBox):SetPadding(Edges(LOGO_INDENT))
     column:AddChildToVerticalBox(menu.Big):SetPadding(Edges(0, LOGO_GAP))
     local slot = canvas:AddChildToCanvas(column)
     slot:SetAnchors({ Minimum = { X = 0.0, Y = 0.5 }, Maximum = { X = 0.0, Y = 0.5 } })
@@ -41,7 +41,7 @@ local function AddColumn(menu, canvas, holder)
     slot:SetPosition({ X = LEFT, Y = 0.0 })
     slot:SetAutoSize(true)
     column:SetVisibility(Pieces.ONLY_INSIDE)
-    menu.Big:SetVisibility(Pieces.ONLY_INSIDE)
+    menu.Big:SetVisibility(Pieces.CLICK_THROUGH) -- until it fades in
 end
 
 local function AddBottomRow(menu, canvas, holder)
@@ -51,7 +51,15 @@ local function AddBottomRow(menu, canvas, holder)
     slot:SetAlignment({ X = 1.0, Y = 1.0 })
     slot:SetPosition({ X = -SMALL_RIGHT, Y = -FROM_BOTTOM })
     slot:SetAutoSize(true)
-    menu.Small:SetVisibility(Pieces.ONLY_INSIDE)
+    menu.Small:SetVisibility(Pieces.CLICK_THROUGH)
+end
+
+-- For some of the menu's pieces together. They start see-through.
+local function MakeFade(menu, pieces)
+    return Fade.New(function(opacity)
+        if not menu:Holder() then return false end
+        for _, piece in ipairs(pieces) do piece:SetRenderOpacity(opacity) end
+    end, 0)
 end
 
 function MenuPieces.New(player)
@@ -65,6 +73,7 @@ function MenuPieces.New(player)
     holder:SetVisibility(Pieces.ONLY_INSIDE)
     holder:AddToViewport(LAYER)
     menu.Path = holder:GetFullName():match("^%S+%s+(.+)$")
+    menu.LogoFade, menu.ButtonFade = MakeFade(menu, { menu.Logo }), MakeFade(menu, { menu.Big, menu.Small })
     return menu
 end
 
@@ -93,17 +102,15 @@ end
 
 function MenuPieces:SetLogo(picture) self.Logo:SetBrushFromTexture(picture, false) end
 
--- Only runs while it's wiping. A new wipe takes over from one that isn't done.
-function MenuPieces:Wipe(from, to, seconds)
-    local start, mine = os.clock(), {}
-    self.Wiping = mine
-    local function Next()
-        if self.Wiping ~= mine or not self:Holder() then return end
-        local done = math.min(1, (os.clock() - start) / seconds)
-        self.Wiper:GetEffectMaterial():SetScalarParameterValue(FName(HOW_FAR), from + (to - from) * done)
-        if done < 1 then ExecuteInGameThreadAfterFrames(1, function() pcall(Next) end) end
+function MenuPieces:FadeLogo(isSeen, seconds) self.LogoFade:To(isSeen and 1 or 0, seconds) end
+
+-- They can't be clicked from the moment they start fading out.
+function MenuPieces:FadeButtons(isSeen, seconds)
+    if not self:Holder() then return end
+    for _, list in ipairs({ self.Big, self.Small }) do
+        list:SetVisibility(isSeen and Pieces.ONLY_INSIDE or Pieces.CLICK_THROUGH)
     end
-    Next()
+    self.ButtonFade:To(isSeen and 1 or 0, seconds)
 end
 
 return MenuPieces

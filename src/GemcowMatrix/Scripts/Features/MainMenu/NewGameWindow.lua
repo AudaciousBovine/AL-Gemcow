@@ -4,8 +4,9 @@
     ours, because it checks the name, opens the difficulty cards and starts the save. If ours ever fails, the game's
     shows again.
 
-    - NewGameWindow.Show(player, starter) puts ours over the game's, if that one just opened. Starter is the part of the
-      game that opens it.
+    - NewGameWindow.Show(player, starter, menu) puts ours over the game's, if that one just opened. Starter is the part
+      of the game that opens it. Menu has FadeOut and FadeIn for the main menu's buttons, which stay hidden until you're
+      back from here.
     - NewGameWindow.GiveBack() goes back to the game's.
 ]]
 
@@ -22,6 +23,7 @@ local NewGameWindow = {}
 
 local MENU_FOLDER, ICONS = "/Game/AGCMC/MenuAndSetting/", "/Game/AGCMC/UIMisc/Texture/T_Icon_"
 local GAME_CLASS = MENU_FOLDER .. "WBP_NewSave.WBP_NewSave_C"
+local BACK = "OnDifficultyBack"
 local STARTER_CLASS = MENU_FOLDER .. "BP_MenuSubsystem.BP_MenuSubsystem_C"
 
 local LAYER, WIDTH, EDGE = 2, 640, Style.Space.Medium
@@ -38,7 +40,8 @@ local BUTTON_TOP = TOP + NAME_HEIGHT + Style.Space.Large
 local HEIGHT = BUTTON_TOP + Style.Button.Window.Height + EDGE
 local FRAMES_UNTIL_TYPING = 2
 
-local open -- ours, the game's one by name, and who's playing. Kept while the difficulty cards are up.
+-- Our window, the game's one by name, who's playing, and the main menu's fades. Kept while the difficulty cards are up.
+local open
 local attempt, log
 
 local function GameWindow()
@@ -51,11 +54,18 @@ local function Close()
     if open then open.Window = nil end
 end
 
+-- All done here, so back to the main menu.
+local function Leave()
+    if not open then return end
+    Close()
+    open.Menu.FadeIn()
+    open = nil
+end
+
 function NewGameWindow.GiveBack()
     local window = GameWindow()
-    Close()
     if window then window:SetRenderOpacity(1.0) end
-    open = nil
+    Leave()
 end
 
 local function Run(what, fn)
@@ -67,17 +77,18 @@ end
 -- The game hides its window and shows the difficulty cards. Going back from those goes to the main menu.
 local function Inherit()
     local window = GameWindow()
-    if not window then return Close() end
+    if not window then return Leave() end
     window.EditableText_SaveName:SetText(FText(open.Name:Words()))
     if not GameClick(window, "WBP_Button_CreateSave") then error("the game's button has no click", 0) end
-    Close()
+    -- The buttons come back once you're back from the cards. If that can't be noticed, they come back now instead.
+    if Pieces.IsReal(StaticFindObject(GAME_CLASS .. ":" .. BACK)) then Close() else Leave() end
 end
 
 -- The same as Escape, which the game listens for.
 local function Cancel()
     local window = GameWindow()
     if window then window:Esc_Handle() end
-    Close()
+    Leave()
 end
 
 -- The game's own word, since that one's already translated.
@@ -115,23 +126,25 @@ local function Draw()
     end)
 end
 
-local function OnEscape(window)
-    if open and window:GetFullName():match("^%S+%s+(.+)$") == open.Game then Close() end
+-- Escape here, or back from the difficulty cards.
+local function OnBack(window)
+    if open and window:GetFullName():match("^%S+%s+(.+)$") == open.Game then Leave() end
 end
 
 -- The game didn't like the name, and has just finished saying why.
 local function OnRefused() if open then Run("Showing the New Game window again", Draw) end end
 
-function NewGameWindow.Show(player, starter)
-    Close()
-    open = nil
+function NewGameWindow.Show(player, starter, menu)
+    Leave()
     local game = starter.WBP_NewSave
     if not (Pieces.IsReal(game) and game:IsInViewport()) then return end -- the button also closes it
-    open = { Player = player, Game = game:GetFullName():match("^%S+%s+(.+)$") }
+    open = { Player = player, Menu = menu, Game = game:GetFullName():match("^%S+%s+(.+)$") }
     Run("Showing the New Game window", function()
-        Follow(GAME_CLASS, "Esc_Handle", OnEscape, attempt)
+        Follow(GAME_CLASS, "Esc_Handle", OnBack, attempt)
+        Follow(GAME_CLASS, BACK, OnBack, attempt)
         Follow(STARTER_CLASS, "FocusNewSaveName", OnRefused, attempt)
         Draw()
+        menu.FadeOut()
         log("Showing our New Game window.")
     end)
 end

@@ -1,7 +1,8 @@
 --[[
     Menu Actions
     What each button on our main menu does. They run the game's own functions, but don't need the game's menu for any
-    of it. Each one gets the player, and Credits also gets hide and show for our menu.
+    of it. Each one gets the player, and a table for our menu: Hide and Show for all of it, or FadeOut and FadeIn
+    for only the buttons.
 ]]
 
 local NewGameWindow = require("Features.MainMenu.NewGameWindow")
@@ -30,9 +31,9 @@ function MenuActions.Continue() Starter():ButtonClicked_ContinueSave() end
 function MenuActions.LoadGame() Starter():ButtonClicked_LoadSave() end
 
 -- The game opens its own window, and ours goes over it.
-function MenuActions.NewGame(player)
+function MenuActions.NewGame(player, menu)
     Starter():ButtonClicked_NewSave()
-    NewGameWindow.Show(player, Starter())
+    NewGameWindow.Show(player, Starter(), menu)
 end
 
 function MenuActions.PatchNotes(player) StaticFindObject(PATCH_NOTES):OpenPatchNoteHistory(player) end
@@ -44,17 +45,17 @@ function MenuActions.Settings(player)
 end
 
 -- Our menu is put away while they play, like the game's. They close themselves, so look until they're gone.
-function MenuActions.Credits(player, hide, show)
+function MenuActions.Credits(player, menu)
     local credits = Pieces.Make(CREDITS_CLASS, player)
     credits:AddToViewport(LAYER)
-    hide()
+    menu.Hide()
     local path = credits:GetFullName():match("^%S+%s+(.+)$")
     local function Look()
         local worked, isUp = pcall(function()
             local now = StaticFindObject(path)
             return Pieces.IsReal(now) and now:IsInViewport()
         end)
-        if not (worked and isUp) then return show() end
+        if not (worked and isUp) then return menu.Show() end
         ExecuteInGameThreadAfterFrames(FRAMES_BETWEEN_LOOKS, Look)
     end
     ExecuteInGameThreadAfterFrames(FRAMES_BETWEEN_LOOKS, Look)

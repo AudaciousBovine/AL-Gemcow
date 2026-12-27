@@ -8,6 +8,7 @@
     other mods add, such as Gemcow Settings.
 ]]
 
+local Fade = require("Framework.Fade")
 local Follow = require("Framework.Follow")
 local MenuActions = require("Features.MainMenu.MenuActions")
 local MenuList = require("Features.MainMenu.MenuList")
@@ -17,6 +18,7 @@ local OwnButton = require("Framework.OwnButton")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
+local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
 
 local MainMenu = {}
@@ -25,7 +27,6 @@ local MENU_FOLDER, ICONS = "/Game/AGCMC/MenuAndSetting/", "/Game/AGCMC/UIMisc/Te
 local MENU, MENU_CLASS = "WBP_Menu_C", MENU_FOLDER .. "WBP_Menu.WBP_Menu_C"
 local BUTTON_CLASS = MENU_FOLDER .. "WBP_MenuButton.WBP_MenuButton_C"
 local LOGO = MENU_FOLDER .. "logo_en"
-local WIPE_IN, WIPE_OUT = 2, 1 -- seconds, the same as the game
 
 -- Our buttons. Number is the place, from the bottom up, with room for other mods between them. Game is what the game
 -- calls its own one. Ours is a picture from Matrix's Assets folder to use instead of Icon, if it can be loaded.
@@ -83,6 +84,16 @@ local function SetSeen(isSeen)
     if holder then holder:SetVisibility(isSeen and Pieces.ONLY_INSIDE or Pieces.HIDDEN) end
 end
 
+local function FadeButtons(isSeen)
+    if shown then shown.Menu:FadeButtons(isSeen, isSeen and Style.Fade.In or Style.Fade.Out) end
+end
+
+-- What a button's action can do to the menu.
+local FOR_ACTIONS = {
+    Hide = function() SetSeen(false) end, Show = function() SetSeen(true) end,
+    FadeOut = function() FadeButtons(false) end, FadeIn = function() FadeButtons(true) end,
+}
+
 local function LookFor(info, menu, player)
     local game = info.Game and MenuList.OnGame(menu, info.Game)
     if game and game:GetVisibility() == Pieces.HIDDEN then return nil end
@@ -92,9 +103,7 @@ local function LookFor(info, menu, player)
         Words = words ~= "" and words or Text("MainMenu." .. info.Name),
         Icon = info.Ours and Picture.Load(menu, info.Ours) or info.Icon,
         OnClick = not info.IsLabel and function()
-            Run(info.Name, function()
-                MenuActions[info.Name](player, function() SetSeen(false) end, function() SetSeen(true) end)
-            end)
+            Run(info.Name, function() MenuActions[info.Name](player, FOR_ACTIONS) end)
         end or nil,
     }
 end
@@ -165,7 +174,21 @@ local function RefreshSoon()
     end)
 end
 
-local function Show(menu, isNew)
+-- Hidden until the screen can be seen, or the fade would be over before the black is gone.
+local function FadeInWhenReady()
+    local mine = shown
+    Fade.WhenSmooth(Style.Fade.Beat, function(waited)
+        if shown ~= mine or mine.IsLeaving then return end
+        Run("Fading in the main menu", function()
+            mine.Menu:FadeLogo(true, Style.Fade.Slow)
+            mine.Menu:FadeButtons(true, Style.Fade.Slow)
+        end)
+        log(("Fading in the main menu, after waiting %.2f seconds for the screen."):format(waited))
+    end)
+end
+
+-- IsOpening is when the whole screen is, and not only ours.
+local function Show(menu, isOpening)
     if not isActive() or shown and shown.GameMenu == PathOf(menu) and shown.Menu:Holder() then return end
     TakeDown()
     Run("Showing the main menu", function()
@@ -176,15 +199,20 @@ local function Show(menu, isNew)
         menu:SetVisibility(Pieces.CLICK_THROUGH)
         menu:SetRenderOpacity(0.0)
         OwnButton.Watch(shown.Menu:Holder(), shown.Buttons, player, attempt, TakeDown)
-        if isNew then attempt("Wiping the logo in", function() shown.Menu:Wipe(0, 1, WIPE_IN) end) end
+        if isOpening then
+            FadeInWhenReady()
+        else
+            shown.Menu:FadeLogo(true, Style.Fade.In)
+            shown.Menu:FadeButtons(true, Style.Fade.In)
+        end
         log("Showing our main menu.")
     end)
 end
 
 -- One that's already open, since the first can open before the mod is ready.
-local function ShowOpenOne()
+local function ShowOpenOne(isOpening)
     local menu = FindFirstOf(MENU)
-    if Pieces.IsReal(menu) and menu:IsInViewport() then Show(menu, false) end
+    if Pieces.IsReal(menu) and menu:IsInViewport() then Show(menu, isOpening) end
 end
 
 -- A save is starting, and the screen fades to black. Nothing can be clicked from here.
@@ -192,7 +220,8 @@ local function OnLeaving(menu)
     if not shown or shown.GameMenu ~= PathOf(menu) then return end
     shown.IsLeaving = true
     for i = #shown.Buttons, 1, -1 do shown.Buttons[i] = nil end
-    shown.Menu:Wipe(1, 0, WIPE_OUT)
+    shown.Menu:FadeLogo(false, Style.Fade.Slow)
+    shown.Menu:FadeButtons(false, Style.Fade.Slow)
 end
 
 -- Another mod adds its button to the game's menu a moment after it opens.
@@ -229,7 +258,7 @@ function MainMenu.Start(context)
     ExecuteInGameThread(function()
         attempt("Reading other mods' menu buttons", function() MenuList.Read(log) end)
         Connect()
-        attempt("Looking for the main menu", ShowOpenOne)
+        attempt("Looking for the main menu", function() ShowOpenOne(true) end)
     end)
 end
 
@@ -238,7 +267,7 @@ function MainMenu.OnSettingsChanged()
     ExecuteInGameThread(function()
         if not isActive() then return attempt("Going back to the game's menu", TakeDown) end
         if State.Place() ~= "Main Menu" then return end
-        attempt("Looking for the main menu", ShowOpenOne)
+        attempt("Looking for the main menu", function() ShowOpenOne(false) end)
         RefreshSoon()
     end)
 end
