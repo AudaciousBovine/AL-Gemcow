@@ -173,13 +173,17 @@ local function WithRest(rows, names)
     return all
 end
 
+local function IconOf(entry, player)
+    return entry.Ours and Picture.Load(player, entry.Ours) or Icons.Path(entry.Icon)
+end
+
 -- Nothing if there's nothing to show on it. There's no save to change the difficulty of in the main menu.
-local function MakeSection(window, section, rows, tabName)
+local function MakeSection(window, section, rows, tabName, player)
     local names = section.HasRest and WithRest(rows, section.Rows) or section.Rows
     if section.InSave and not rows.IsInSave then return nil end
     if not section.IsDifficulty and not rows:Has(names) then return nil end
     local words = window.Button_Apply.Text:ToString()
-    local icon = section.Icon and Icons.Path(section.Icon)
+    local icon = section.Icon and IconOf(section, player)
     return { Name = section.Tag and Text(section.Tag) or tabName, Icon = icon,
         Fill = function(add, owner)
             if section.IsDifficulty then AddDifficulty(add, owner) end
@@ -191,14 +195,14 @@ end
 
 local function MakeTab(window, tab, rows, player)
     local name = tab.Tag and Text(tab.Tag) or window["Button_Setting_" .. tab.Button].ButtonText:ToString()
-    local made = { Name = name, Icon = tab.Ours and Picture.Load(player, tab.Ours) or Icons.Path(tab.Icon) }
+    local made = { Name = name, Icon = IconOf(tab, player) }
     if tab.IsKeys then
         made.Sections = KeyRows.Sections(window[KEY_LIST], HELPERS)
         return made
     end
     made.Sections = {}
     for _, section in ipairs(tab.Sections) do
-        made.Sections[#made.Sections + 1] = MakeSection(window, section, rows, name)
+        made.Sections[#made.Sections + 1] = MakeSection(window, section, rows, name, player)
     end
     return made
 end

@@ -71,8 +71,12 @@ end
 
 function Icons.IsKnown(name) return known[name] == true end
 
--- A name that starts with T_ is a whole texture name, for the few that are named differently.
-function Icons.Path(name) return TEXTURES .. (name:find("^T_") and "" or "T_Icon_") .. name end
+-- A name that starts with T_ is a whole texture name, for the few that are named differently. One that starts with a
+-- slash is a whole path already.
+function Icons.Path(name)
+    if name:find("^/") then return name end
+    return TEXTURES .. (name:find("^T_") and "" or "T_Icon_") .. name
+end
 
 -- Finds an icon by its name, with or without its group's part. Gives back its full name, or nil.
 function Icons.Find(name)

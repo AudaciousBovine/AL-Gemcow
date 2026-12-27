@@ -51,6 +51,14 @@ Style.Button = {
         Raised = 4, Most = 8 },
 }
 
+-- A tarot card. The pictures are twice as tall as they're wide, so keep it that way. Six fit in a row like this. Lift
+-- is how much bigger one gets under the mouse, and Dim is for the others then. Icon is for the coin in
+-- its panel.
+Style.Card = { Width = 224, Height = 448, Gap = 32, Lift = 1.25, Dim = 0.6, Icon = 24, Back = "None" }
+
+-- In seconds, for cards that move. Beat is how long after the one before it each one is dealt.
+Style.Slide = { Deal = 0.9, Beat = 0.2, Lift = 0.2, Away = 0.6 }
+
 Style.TextBox = { Height = 68, Text = Text.Title, Edge = Space.Medium }
 
 -- In seconds. Going away is a little quicker, since you've already moved on. Slow is for a whole screen opening,

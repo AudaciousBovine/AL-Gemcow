@@ -58,6 +58,10 @@ function Pieces.Class(path)
         LoadAsset(path:match("^[^.]+"))
         class = StaticFindObject(path)
     end
+    if not Pieces.IsReal(class) then -- some are only found by their whole path
+        LoadAsset(path)
+        class = StaticFindObject(path)
+    end
     if not Pieces.IsReal(class) then error(path .. " wasn't found") end
     return class
 end

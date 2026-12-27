@@ -2,9 +2,10 @@
     Settings Tabs
     What's on our settings screen, and where. To move a setting, move its line.
 
-    Each tab has an Icon, or Ours for one of our own pictures, and its Sections, which are its subtabs. Its name is a
-    Tag from en.json, or the one on the game's own Button. The keys have their own order, in KeyGroups.
-    A section has a Tag, an Icon and its Rows, from the top:
+    Each tab has an Icon and its Sections, which are its subtabs. Its name is a Tag from en.json, or the one on the
+    game's own Button. The keys have their own order, in KeyGroups.
+    A section has a Tag, an Icon and its Rows. Ours, on either, is one of our own pictures to use instead. Then the Icon
+    is only for if that can't be loaded. Rows are from the top:
     - "gcmc.FOV" is one of the game's settings, by its name in the game's files. ALL_CAPS ones are explained below.
     - "Features.MainMenu.Align" is one of ours, by where it is in config.lua.
     - { Heading = "Settings.Volume" } starts a group.
@@ -20,14 +21,16 @@ local SettingsTabs = {}
 -- These two don't have a name in the game's files, so they go by the kind of piece they are, or that piece's own name.
 local PRESET, DIRECTX_WORDS = "DefaultSpinner_C", "Text_GraphicsAPIStatus_0"
 local AID = "gcmc.ComfortVisual."
+local ITEMS = "/Game/AGCMC/CharacterAndItem/ItemSystem/Textures/" -- a few icons are in here
+local BOX = "Icons/UI_Icon_BoxEmpty"
 
 SettingsTabs.LIST = {
-    { Button = "Display", Ours = "Icons/UI_Icon_Loupe_Open", Icon = "Talent_MonocleHighlight", Sections = {
-        { Tag = "Settings.Screen", Icon = "Range", Apply = "Settings.ApplyScreen", Rows = {
+    { Button = "Display", Icon = ITEMS .. "T_ProbeCore_Q_v2", Sections = {
+        { Tag = "Settings.Screen", Ours = BOX, Icon = "Range", Apply = "Settings.ApplyScreen", Rows = {
             "r.SetRes", -- the resolution, and the window mode
             "t.MaxFPS", "r.vsync", "gcmc.Brightness",
         } },
-        { Tag = "Settings.Graphics", Icon = "JewelryDesign_FacetEye", Apply = "Settings.ApplyGraphics", IsLong = true,
+        { Tag = "Settings.Graphics", Icon = "Film", Apply = "Settings.ApplyGraphics", IsLong = true,
             Rows = {
                 PRESET, "sg.TextureQuality", "sg.ShadowQuality", "sg.AntiAliasingQuality", "sg.PostProcessQuality",
                 "sg.EffectsQuality", "r.screenPercentage", "gcmc.Graphics.PreferredRHI", DIRECTX_WORDS,
@@ -40,21 +43,22 @@ SettingsTabs.LIST = {
         "gcmc.Volume_Ambience", "gcmc.Volume_Train", "gcmc.Volume_Steps", "gcmc.Volume_Thunder",
         "gcmc.Volume_Faceting", "gcmc.Volume_Impact", "gcmc.Volume_Forge",
     } } } },
-    { Tag = "Settings.Interface", Icon = "Diagram", Sections = {
-        { Tag = "Settings.ScreenHelp", Icon = "QuestionMarkSphere", Rows = {
+    { Tag = "Settings.Interface", Ours = "Icons/UI_Icon_Loupe_Open", Icon = "Talent_MonocleHighlight", Sections = {
+        { Tag = "Settings.ScreenHelp", Icon = "GraduateCap", Rows = {
             "gcmc.ShowInputHints", "Features.SkipTutorials.Show", "Features.SkipTutorials.SkipQuests",
             "Features.DontAutoTrackQuests.AutoTrack",
         } },
-        { Tag = "Settings.Menus", Icon = "CenterAlign", Rows = {
+        { Tag = "Settings.Menus", Icon = "GiftOfKnowledge", Rows = {
             "Features.MainMenu.Align", "Features.MainMenu.SystemAlign",
         } },
     } },
     { Button = "GamePlay", Icon = "Click_Manual", Sections = {
-        { Tag = "Settings.Difficulty", Icon = "JewelryDesign_Dice", InSave = true, IsDifficulty = true, Rows = {} },
+        { Tag = "Settings.Difficulty", Icon = "JewelryDesign_BoneHandGem", InSave = true,
+            IsDifficulty = true, Rows = {} },
         { Tag = "Settings.Movement", Icon = "Compass", Rows = {
             "gcmc.QuickMove", "gcmc.QuickMove.NodeMap", "gcmc.AutoSprint",
         } },
-        { Tag = "Settings.Camera", Icon = "Camera", Rows = {
+        { Tag = "Settings.Camera", Icon = ITEMS .. "T_ItemIcon_ProbeInspector_v2", Rows = {
             "gcmc.FOV", "gcmc.VerticalSensitivity", "gcmc.HorizontalSensitivity", "gcmc.InvertMouseY",
             "gcmc.CameraShake", "gcmc.AnomalyFXLevel", "gcmc.MotionBlur", "gcmc.ComfortVignetteBase",
             "gcmc.ComfortVignette",
@@ -62,28 +66,28 @@ SettingsTabs.LIST = {
     } },
     { Button = "Keybinds", Icon = "Key", IsKeys = true },
     { Button = "Accessibility_0", Icon = "T_UI_EyeOpen", Sections = {
-        { Tag = "Settings.Reticle", Icon = "PositionMarker", HasPreview = true, Rows = {
+        { Tag = "Settings.Reticle", Icon = "JewelryTransformPivot", HasPreview = true, Rows = {
             AID .. "CrosshairShape", AID .. "CrosshairSize", AID .. "CrosshairGap", AID .. "CrosshairThickness",
             AID .. "CrosshairOpacity", AID .. "CrosshairR", AID .. "CrosshairG", AID .. "CrosshairB",
         } },
         { Tag = "Settings.Horror", Icon = "Mask", Rows = { "gcmc.ReducedHorror", "gcmc.MothPhobia" } },
-        { Tag = "Settings.ColorVision", Icon = "Palette", Rows = {
-            "gcmc.ColorVisionDeficiencyType", "gcmc.ColorVisionDeficiencyIntensity",
-        } },
-        { Tag = "Settings.MotionSickness", Icon = "TiredEye", Rows = {
+        { Tag = "Settings.MotionSickness", Icon = "Awkward", Rows = {
             "gcmc.QuickMove", "gcmc.QuickMove.NodeMap", "gcmc.ComfortVignetteBase", "gcmc.ComfortVignette", "gcmc.FOV",
             "gcmc.CameraShake", "gcmc.HorizontalSensitivity", "gcmc.VerticalSensitivity", "gcmc.InvertMouseY",
             "gcmc.MotionBlur", "gcmc.AnomalyFXLevel",
         } },
-        { Tag = "Settings.Border", Icon = "SelectAll", HasPreview = true, Rows = {
-            AID .. "BorderMode", AID .. "BorderLength", AID .. "BorderThickness", AID .. "FrameThickness",
-            AID .. "BorderInsetX", AID .. "BorderInsetY", AID .. "BorderOpacity", AID .. "BorderR", AID .. "BorderG",
-            AID .. "BorderB", AID .. "BorderTop", AID .. "BorderBottom", AID .. "BorderLeft", AID .. "BorderRight",
-        } },
-        { Tag = "Settings.MotionDots", Icon = "JewelryDesign_ConstellationGem", HasPreview = true, Rows = {
+        { Tag = "Settings.MotionDots", Icon = "Talent_老练卖家", HasPreview = true, Rows = {
             AID .. "DotsEnabled", AID .. "DotRows", AID .. "DotColumns", AID .. "DotSize", AID .. "DotZoneWidth",
             AID .. "DotOpacity", AID .. "DotR", AID .. "DotG", AID .. "DotB", AID .. "MotionStrength",
             AID .. "MotionDecay", AID .. "MotionInverted", AID .. "DotParallax",
+        } },
+        { Tag = "Settings.ColorVision", Icon = ITEMS .. "T_ProbeCore_L_v2", Rows = {
+            "gcmc.ColorVisionDeficiencyType", "gcmc.ColorVisionDeficiencyIntensity",
+        } },
+        { Tag = "Settings.Border", Ours = BOX, Icon = "SelectAll", HasPreview = true, Rows = {
+            AID .. "BorderMode", AID .. "BorderLength", AID .. "BorderThickness", AID .. "FrameThickness",
+            AID .. "BorderInsetX", AID .. "BorderInsetY", AID .. "BorderOpacity", AID .. "BorderR", AID .. "BorderG",
+            AID .. "BorderB", AID .. "BorderTop", AID .. "BorderBottom", AID .. "BorderLeft", AID .. "BorderRight",
         } },
     } },
     { Button = "Others", Icon = "Cube", Sections = {
@@ -93,9 +97,9 @@ SettingsTabs.LIST = {
 
 -- For the subtabs of the keys, by their headings in KeyGroups.
 SettingsTabs.KEY_ICONS = {
-    ["Keybinds.General"] = "Key", ["Keybinds.Character"] = "Person", ["Keybinds.Gameplay"] = "Compass",
+    ["Keybinds.General"] = "Key", ["Keybinds.Character"] = "Ability", ["Keybinds.Gameplay"] = "Compass",
     ["Keybinds.Station"] = "JewelryDesign_Anvil", ["Keybinds.Storage"] = "Chest", ["Keybinds.ToolMode"] = "Chisel",
-    ["Keybinds.Jewellery"] = "Ring", ["Keybinds.Other"] = "Cube",
+    ["Keybinds.Jewellery"] = "RingWidth", ["Keybinds.Other"] = "Cube",
 }
 
 return SettingsTabs

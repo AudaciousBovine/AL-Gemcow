@@ -27,6 +27,7 @@
 
     "NewGame.Inherit": "Inherit Vermilion House",
     "NewGame.Cancel": "Cancel",
+    "Difficulty.Accept": "Accept Fortune",
 
     "Vendors.Owned": "{heading} (Owned)",
 
@@ -45,7 +46,7 @@
     "Keybinds.Station": "Station",
     "Keybinds.Storage": "Storage",
     "Keybinds.ToolMode": "Tool Mode",
-    "Keybinds.Jewellery": "Jewellery Editing",
+    "Keybinds.Jewellery": "Jewelry Design",
     "Keybinds.Other": "Other",
     "Keybinds.ClosePause": "Close / Pause",
     "Keybinds.ClosePause.Info": "Closes what's open, or opens the pause menu. This key can't be changed.",

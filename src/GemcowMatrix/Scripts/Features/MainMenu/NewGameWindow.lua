@@ -1,17 +1,18 @@
 --[[
     New Game Window
     Where you name a new save, in place of the game's window. The game's is still there but can't be seen, right behind
-    ours, because it checks the name, opens the difficulty cards and starts the save. If ours ever fails, the game's
-    shows again.
+    ours, because it checks the name, opens the difficulty cards and starts the save. NewGameCards has our own version
+    of those. If ours ever fails, the game's shows again.
 
     - NewGameWindow.Show(player, starter, menu) puts ours over the game's, if that one just opened. Starter is the part
-      of the game that opens it. Menu has FadeOut and FadeIn for the main menu's buttons, which stay hidden until you're
-      back from here.
+      of the game that opens it. Menu has FadeOut for the main menu's buttons, FadeOutAll for its title too, and FadeIn.
+      They stay hidden until you're back from here.
     - NewGameWindow.GiveBack() goes back to the game's.
 ]]
 
 local Follow = require("Framework.Follow")
 local GameClick = require("Framework.GameClick")
+local NewGameCards = require("Features.Difficulty.NewGameCards")
 local OwnButton = require("Framework.OwnButton")
 local OwnTextBox = require("Framework.OwnTextBox")
 local OwnWindow = require("Framework.OwnWindow")
@@ -39,7 +40,8 @@ local BUTTON_TOP = EDGE + NAME_HEIGHT + Style.Space.Large
 local HEIGHT = BUTTON_TOP + Style.Button.Window.Height + EDGE
 local FRAMES_UNTIL_TYPING = 2
 
--- Our window, the game's one by name, who's playing, and the main menu's fades. Kept while the difficulty cards are up.
+-- Our window, the game's one by name, who's playing, and the main menu's fades. Kept while the difficulty cards are up,
+-- and those are Cards.
 local open
 local attempt, log
 
@@ -49,8 +51,10 @@ local function GameWindow()
 end
 
 local function Close()
-    if open and open.Window then open.Window:Close() end
-    if open then open.Window = nil end
+    if not open then return end
+    if open.Window then open.Window:Close() end
+    if open.Cards then open.Cards:Close() end
+    open.Window, open.Cards = nil, nil
 end
 
 -- All done here, so back to the main menu.
@@ -80,7 +84,10 @@ local function Inherit()
     window.EditableText_SaveName:SetText(FText(open.Name:Words()))
     if not GameClick(window, "WBP_Button_CreateSave") then error("the game's button has no click", 0) end
     -- The buttons come back once you're back from the cards. If that can't be noticed, they come back now instead.
-    if Pieces.IsReal(StaticFindObject(GAME_CLASS .. ":" .. BACK)) then Close() else Leave() end
+    if not Pieces.IsReal(StaticFindObject(GAME_CLASS .. ":" .. BACK)) then return Leave() end
+    Close()
+    open.Cards = NewGameCards.Show(open.Player, attempt)
+    if open.Cards then open.Menu.FadeOutAll() end
 end
 
 -- The same as Escape, which the game listens for.

@@ -100,7 +100,8 @@ end
 -- What a button's action can do to the menu.
 local FOR_ACTIONS = {
     Hide = function() SetSeen(false) end, Show = function() SetSeen(true) end,
-    FadeOut = function() FadeButtons(false) end, FadeIn = function() FadeButtons(true) end,
+    FadeOut = function() FadeButtons(false) end, FadeOutAll = function() FadeAll(false) end,
+    FadeIn = function() FadeAll(true) end,
 }
 
 local function LookFor(info, menu, player)

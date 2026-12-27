@@ -1,8 +1,8 @@
 --[[
     Menu Actions
     What each button on our main menu does. They run the game's own functions, but don't need the game's menu for any
-    of it. Each one gets the player, and a table for our menu: Hide and Show for all of it, or FadeOut and FadeIn
-    for only the buttons.
+    of it. Each one gets the player, and a table for our menu: Hide and Show for all of it, FadeOut for only the
+    buttons, FadeOutAll for the title too, and FadeIn to bring them back.
 ]]
 
 local GameSettingsPage = require("Features.Settings.GameSettingsPage")

@@ -62,7 +62,7 @@
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).
 
 #### Sort Keybinds
-- The game's Keybinds settings are sorted by where you use each key: General, Character, Gameplay, Station, Storage, Tool Mode and Jewellery Editing. Your keys stay the same.
+- The game's Keybinds settings are sorted by where you use each key: General, Character, Gameplay, Station, Storage, Tool Mode and Jewelry Design. Your keys stay the same.
 - The mod's own keys are on the page too, for each feature that's on. Changing them there needs Gemcow Settings.
 - So is Close / Pause, which is Escape and can't be changed.
 - Every key is shown as a keycap, and the reset buttons are icons. The part you click to change a key is bigger, and the same size for all of them.
@@ -75,6 +75,7 @@
 #### Gemcow Menus
 - The main menu is our own version now, made to work like the game's. The buttons are a little narrower, the icons are bigger, every button has one, and they're in a new order.
 - New Game opens our own window to name your save, with **Inherit Vermilion House** in place of Create Save.
+- Picking a difficulty for a new save is a tarot reading now. The cards are dealt in a row, lift up under the mouse to show what they do, and picking one shows more about it before you Accept Fortune. Tight has the copper card.
 - The main menu and New Game fade in and out instead of popping.
 - The main menu fades away behind Settings and Mod Configuration, so it doesn't show through.
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
