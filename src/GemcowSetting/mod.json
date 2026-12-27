@@ -7,15 +7,23 @@
     "author": "AudaciousBovine",
     "version": "1.0.0",
     "menuButtons": [
-        { "number": 29, "onGameMenu": ["Menu.Button", "Menu.Button.Short"] }
+        { "number": 29, "onGameMenu": [
+            "Button.ModConfiguration", "Button.ModSettings", "Button.GemcowSettings", "Button.MCM"
+        ] }
     ],
     "settings": [
         {
-            "type": "toggle",
-            "name": "Mod.ShortName",
-            "setting": "ShortName",
-            "description": "Mod.ShortName.Info",
-            "default": false
+            "type": "choice",
+            "name": "Mod.ButtonName",
+            "setting": "ButtonName",
+            "description": "Mod.ButtonName.Info",
+            "default": "ModConfiguration",
+            "choices": [
+                { "value": "ModConfiguration", "name": "Button.ModConfiguration" },
+                { "value": "ModSettings", "name": "Button.ModSettings" },
+                { "value": "GemcowSettings", "name": "Button.GemcowSettings" },
+                { "value": "MCM", "name": "Button.MCM" }
+            ]
         }
     ]
 }

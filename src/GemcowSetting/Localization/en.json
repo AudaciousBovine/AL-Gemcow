@@ -1,11 +1,14 @@
 {
     "Mod.Subtitle": "Mod Configuration Menu",
     "Mod.Description": "Change your mods' settings while you play, and turn whole mods on or off, all in one place.",
-    "Mod.ShortName": "Short Name",
-    "Mod.ShortName.Info": "Shortens Mod Configuration to MCM on the button in the main menu and pause menu.",
+    "Mod.ButtonName": "Button Name",
+    "Mod.ButtonName.Info": "What this menu's button says in the main menu and pause menu.",
 
-    "Menu.Button": "Mod Configuration",
-    "Menu.Button.Short": "MCM",
+    "Button.ModConfiguration": "Mod Configuration",
+    "Button.ModSettings": "Mod Settings",
+    "Button.GemcowSettings": "Gemcow Settings",
+    "Button.MCM": "MCM",
+
     "Menu.Tab": "Mod Configuration Menu",
     "Menu.Return": "Return",
     "Menu.RequiresRestart": "Requires Restart",
@@ -47,6 +50,7 @@
     "Problem.Twice": "{setting} is in the config more than once.",
     "Problem.Missing": "There's no on/off setting called {setting} in the config.",
     "Problem.MissingChoice": "There's no text setting called {setting} in the config.",
+    "Problem.MissingNumber": "There's no number setting called {setting} in the config.",
     "Problem.NotAChoice": "{setting} is set to {value} in the config, which isn't one of its choices.",
     "Problem.CantUseKey": "Mods can't use {key} as a key. Pick another one.",
     "Problem.NoBackup": "A backup couldn't be made, so nothing was changed.",

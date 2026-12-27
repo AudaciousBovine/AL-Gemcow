@@ -9,6 +9,7 @@
 ]]
 
 local Changing = require("Changing")
+local Config = require("Config")
 local KeyRow = require("KeyRow")
 local Localization = require("Localization")
 local Tools = require("Tools")
@@ -24,6 +25,7 @@ local HEADER_PATH = "/Game/AGCMC/MenuAndSetting/WBP_SettingSubTitle.WBP_SettingS
 local HIDDEN = 1 -- hidden, and takes up no room
 local VISIBLE = 0
 local CLICK_THROUGH = 3 -- visible, but clicks go to whatever is behind it
+local MOST_STEPS = 1000 -- a number with more than this goes up by more at a time, so the page opens quickly
 local GREEN = { R = 0.27, G = 0.46, B = 0.17, A = 1.0 } -- a soft green, to go with the game's own warning red
 
 -- The bar along the bottom. The game puts its own tip there whenever the mouse leaves a row.
@@ -72,9 +74,32 @@ function OldRows.Refresh(ours)
     end
 end
 
+-- The game's arrows need a list, so this is every step of a number. What it's set to now is always in there too.
+local function StepsOf(setting)
+    local steps, hasNow = {}, false
+    local range = setting.Most - setting.Least
+    local size = setting.Step * math.max(1, math.ceil(range / setting.Step / MOST_STEPS))
+    local function Add(value)
+        table.insert(steps, { Value = value, Name = Config.Written(value) .. (setting.Unit or "") })
+    end
+    local function AddStep(value)
+        value = tonumber(Config.Written(value))
+        if not hasNow and setting.Value <= value then
+            hasNow = true
+            if setting.Value < value then Add(setting.Value) end
+        end
+        Add(value)
+    end
+    local last = math.floor(range / size + 0.000001)
+    for i = 0, last do AddStep(setting.Least + i * size) end
+    if steps[#steps].Value < setting.Most then AddStep(setting.Most) end
+    if not hasNow then Add(setting.Value) end
+    return steps
+end
+
 -- Where a setting's value is in its control's list, counting from 0. On/off ones are off, then on.
-local function PlaceOf(setting)
-    for i, choice in ipairs(setting.Choices or {}) do
+local function PlaceOf(setting, choices)
+    for i, choice in ipairs(choices or {}) do
         if choice.Value == setting.Value then return i - 1 end
     end
     return setting.Value == true and 1 or 0
@@ -88,15 +113,15 @@ local function OnControlChanged(changed)
             local mod, setting = found.Mod, found.Setting
             local place = changed:GetCurrentIndex()
             local value = place == 1
-            if setting.Choices then
-                local choice = setting.Choices[place + 1]
+            if found.Choices then
+                local choice = found.Choices[place + 1]
                 if not choice then return end
                 value = choice.Value
             end
             if setting.Value == value then return end -- already at the end of the list
             local saved, words = Changing.Set(mod, setting, value)
             if words then OldRows.SetInfo(ours.Menu, words) end
-            if not saved then return changed:SelectIndex(PlaceOf(setting)) end -- put the switch back
+            if not saved then return changed:SelectIndex(PlaceOf(setting, found.Choices)) end -- put the switch back
             if setting.IsLoadSwitch then
                 Attempt("Colouring a mod", function() ColourMod(found.Entry, setting) end)
             end
@@ -148,7 +173,9 @@ local function MakeSwitch(menu, controller, choices)
     Follow(path, "BndEvt__RightButton_", OnControlChanged)
     if choices then
         local options = {}
-        for i, choice in ipairs(choices) do options[i] = { Label = FText(choice.Name), Value = choice.Value } end
+        for i, choice in ipairs(choices) do -- the game only takes text for these, even for a number
+            options[i] = { Label = FText(choice.Name), Value = tostring(choice.Value) }
+        end
         control.Options = options
     else
         control.Options = menu.Gameplay_QuickMove_Content.Options -- the game's own Disabled and Enabled
@@ -204,39 +231,54 @@ local function AddHeader(ours, entry, controller, name)
     table.insert(entry.Rows, header)
 end
 
+local function AddKeyRow(ours, entry, controller, setting)
+    local box, content = MakeKeyBox(ours, controller, entry.Mod, setting)
+    local description = ((setting.Description or "") .. " " .. Say("Key.Unbind")):gsub("^ ", "")
+    local row = MakeRow(ours, controller, setting.Name, description, content)
+    table.insert(entry.Rows, row)
+    Follow(row:GetClass():GetFullName():match("^%S+%s+(.+)$"), "Construct", OnRowDrawn)
+    KeepName(ours, row, setting.Name, description)
+    KeyRow.Show(box)
+end
+
+-- On/off, choices and numbers.
+local function AddSwitchRow(ours, entry, controller, setting)
+    local choices = setting.IsNumber and StepsOf(setting) or setting.Choices
+    local control = MakeSwitch(ours.Menu, controller, choices)
+    local row = MakeRow(ours, controller, setting.Name, setting.Description, control)
+    table.insert(entry.Rows, row)
+    control:SelectIndex(PlaceOf(setting, choices))
+    ours.Controls[control:GetAddress()] = { Control = control, Choices = choices, Mod = entry.Mod,
+        Setting = setting, Entry = entry }
+    if setting.IsLoadSwitch then
+        entry.LoadRow, entry.LoadControl = row, control
+        Attempt("Colouring a mod", function() ColourMod(entry, setting) end)
+    end
+end
+
+local function AddSetting(ours, entry, controller, setting)
+    if setting.Header then return AddHeader(ours, entry, controller, setting.Header) end
+    if setting.Problem then -- show the setting, and say why it can't be changed
+        Log(entry.Mod.Folder .. ": " .. setting.Problem)
+        table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Problem))
+    elseif setting.Press then
+        local button = MakePressButton(ours, controller, setting.ButtonText, setting.Press)
+        table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Description, button))
+    elseif setting.IsKey then
+        AddKeyRow(ours, entry, controller, setting)
+    else
+        AddSwitchRow(ours, entry, controller, setting)
+    end
+end
+
+-- One setting that goes wrong doesn't take the others with it.
 function OldRows.Add(ours, entry, controller)
-    local menu, mod = ours.Menu, entry.Mod
+    local mod = entry.Mod
     if mod.Skipped then Log(mod.Folder .. ": " .. mod.Skipped) end
     for _, setting in ipairs(mod.Settings) do
-        if setting.Header then
-            Attempt("Adding a heading", function() AddHeader(ours, entry, controller, setting.Header) end)
-        elseif setting.Problem then -- show the setting, and say why it can't be changed
-            Log(mod.Folder .. ": " .. setting.Problem)
-            table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Problem))
-        elseif setting.Press then
-            local button = MakePressButton(ours, controller, setting.ButtonText, setting.Press)
-            table.insert(entry.Rows, MakeRow(ours, controller, setting.Name, setting.Description, button))
-        elseif setting.IsKey then
-            Attempt("Adding a key", function()
-                local box, content = MakeKeyBox(ours, controller, mod, setting)
-                local description = ((setting.Description or "") .. " " .. Say("Key.Unbind")):gsub("^ ", "")
-                local row = MakeRow(ours, controller, setting.Name, description, content)
-                table.insert(entry.Rows, row)
-                Follow(row:GetClass():GetFullName():match("^%S+%s+(.+)$"), "Construct", OnRowDrawn)
-                KeepName(ours, row, setting.Name, description)
-                KeyRow.Show(box)
-            end)
-        else
-            local control = MakeSwitch(menu, controller, setting.Choices)
-            local row = MakeRow(ours, controller, setting.Name, setting.Description, control)
-            table.insert(entry.Rows, row)
-            control:SelectIndex(PlaceOf(setting))
-            ours.Controls[control:GetAddress()] = { Control = control, Mod = mod, Setting = setting, Entry = entry }
-            if setting.IsLoadSwitch then
-                entry.LoadRow, entry.LoadControl = row, control
-                Attempt("Colouring a mod", function() ColourMod(entry, setting) end)
-            end
-        end
+        Attempt("Adding " .. (setting.Header or setting.Name), function()
+            AddSetting(ours, entry, controller, setting)
+        end)
     end
     if mod.Problem then
         Log(mod.Folder .. ": " .. mod.Problem)

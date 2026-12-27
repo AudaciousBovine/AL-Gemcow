@@ -1,7 +1,7 @@
 --[[
     Config
     Finds a setting in a mod's config.lua, and changes only that one word. It can be an on/off
-    setting, or a piece of text for settings with a few choices.
+    setting, a number, or a piece of text for settings with a few choices.
     Everything else in the file, comments included, stays exactly as it was.
 
     A setting is named by where it is: "Features.GetUpExitsMore.Enabled" is the Enabled inside
@@ -37,9 +37,21 @@ local function WriteFile(path, text)
     return wrote and closed and ReadFile(path) == text
 end
 
+-- How a number is written in a config, with no more decimals than it needs.
+function Config.Written(number)
+    local whole, decimals = ("%.6f"):format(number):match("^(.-)%.(%d-)0*$")
+    return decimals == "" and whole or whole .. "." .. decimals
+end
+
 -- Splits Lua code into pieces, skipping comments. Each piece is its text, where it starts, and its kind.
 local function Pieces(text)
     local pieces, at = {}, 1
+    -- The minus is part of a number that comes right after an equals sign.
+    local function NumberStop()
+        local last = pieces[#pieces]
+        local _, stop = text:find(last and last.Text == "=" and "^%-?%.?%d[%w%.]*" or "^%.?%d[%w%.]*", at)
+        return stop
+    end
     local function Add(stop, kind, value)
         table.insert(pieces, { Text = value or text:sub(at, stop), Start = at, Stop = stop, Kind = kind })
         at = stop + 1
@@ -65,12 +77,13 @@ local function Pieces(text)
             Add(stop, "text", text:sub(at + 1, stop - 1))
         else
             local _, stop = text:find("^[%a_][%w_]*", at)
-            if stop then Add(stop, "word") else Add(at, "symbol") end
+            local number = not stop and NumberStop()
+            Add(stop or number or at, stop and "word" or number and "number" or "symbol")
         end
     end
 end
 
--- Returns every on/off and text setting: where it is, its value, and where that word starts and stops.
+-- Returns every on/off, number and text setting: where it is, its value, and where that word starts and stops.
 function Config.Settings(text)
     local pieces = Pieces(text)
     if not pieces then return {} end
@@ -80,7 +93,7 @@ function Config.Settings(text)
         if before and before.Text == "=" and before.Kind == "symbol" then
             name = pieces[i - 2]
             if name and name.Text == "]" and name.Kind == "symbol" then name = pieces[i - 3] end -- ["Name"] = ...
-            name = name and name.Kind ~= "symbol" and name.Text or nil
+            name = name and (name.Kind == "word" or name.Kind == "text") and name.Text or nil
         end
         if piece.Kind == "symbol" and piece.Text == "{" then
             inside = inside + 1
@@ -88,7 +101,8 @@ function Config.Settings(text)
         elseif piece.Kind == "symbol" and piece.Text == "}" then
             inside = inside - 1
             if inside < 0 then return {} end
-        elseif name and inside > 0 and (piece.Kind == "word" and (piece.Text == "true" or piece.Text == "false")
+        elseif name and inside > 0 and (piece.Kind == "number" and tonumber(piece.Text)
+            or piece.Kind == "word" and (piece.Text == "true" or piece.Text == "false")
             or piece.Kind == "text" and text:sub(piece.Start, piece.Start) ~= "[") then
             local after = pieces[i + 1]
             if after and (after.Text == "," or after.Text == ";" or after.Text == "}") then -- not part of a sum
@@ -97,6 +111,7 @@ function Config.Settings(text)
                 table.insert(path, name)
                 local value = piece.Text
                 if piece.Kind == "word" then value = value == "true" end
+                if piece.Kind == "number" then value = tonumber(value) end
                 table.insert(found, { Path = table.concat(path, "."), Value = value,
                                       Start = piece.Start, Stop = piece.Stop })
             end
@@ -105,7 +120,9 @@ function Config.Settings(text)
     return found
 end
 
--- The kind is what Lua calls it: "boolean" for on/off, "string" for text.
+local MISSING = { boolean = "Problem.Missing", string = "Problem.MissingChoice", number = "Problem.MissingNumber" }
+
+-- The kind is what Lua calls it: "boolean" for on/off, "string" for text, and "number".
 local function Find(text, path, kind)
     local match
     for _, setting in ipairs(Config.Settings(text)) do
@@ -114,9 +131,7 @@ local function Find(text, path, kind)
             match = setting
         end
     end
-    if not match then
-        return nil, Text(kind == "string" and "Problem.MissingChoice" or "Problem.Missing", { setting = path })
-    end
+    if not match then return nil, Text(MISSING[kind], { setting = path }) end
     return match
 end
 
@@ -161,9 +176,11 @@ function Config.Write(file, path, value)
     if not text then return false, Text("Problem.CantOpen") end
     local setting, problem = Find(text, path, type(value))
     if not setting then return false, problem end
+    if type(value) == "number" then value = tonumber(Config.Written(value)) end
     if setting.Value == value then return true end
 
-    local word = type(value) == "string" and ("%q"):format(value) or tostring(value)
+    local word = type(value) == "string" and ("%q"):format(value)
+        or type(value) == "number" and Config.Written(value) or tostring(value)
     local changed = text:sub(1, setting.Start - 1) .. word .. text:sub(setting.Stop + 1)
     local check = Find(changed, path, type(value))
     if not check or check.Value ~= value or (load(text) and not load(changed)) then

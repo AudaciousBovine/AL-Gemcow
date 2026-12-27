@@ -151,6 +151,10 @@ local function MakeRow(page, place, setting, owner)
         look.OnCant = function(key) page.Screen:Explain(Say("Problem.CantUseKey", { key = key })) end
         return SettingRow.Keybind(owner, look)
     end
+    if setting.IsNumber then
+        look.Least, look.Most, look.Step, look.Unit = setting.Least, setting.Most, setting.Step, setting.Unit
+        return SettingRow.Number(owner, look)
+    end
     if not setting.Choices then return SettingRow.Toggle(owner, look) end
     look.Options = setting.Choices
     return SettingRow.Choice(owner, look)

@@ -1,10 +1,10 @@
 --[[
     Menu Button
-    The "Mod Configuration Menu" button on the main menu and the pause menu.
+    The button that opens the Mod Configuration Menu, on the main menu and the pause menu.
 
     - MenuButton.Add(menu, info) puts it under the menu's Settings button. Info is the menu's, from main.lua.
     - MenuButton.MenuOf(button) is the menu it's on, if that's one of ours, and whether it's the pause menu.
-    - MenuButton.Rename() is for when Short Name changes.
+    - MenuButton.Rename() is for when Button Name changes.
 ]]
 
 local Localization = require("Localization")
@@ -21,6 +21,13 @@ local ICON_FILE = "/Game/AGCMC/UIMisc/Texture/T_Icon_JewelryDesign_GearGem" -- a
 local OWN_ICON = "/Assets/Icons/UI_Icon_MCM.png" -- ours, as big as the game's cog. It needs Gemcow Matrix to load it.
 local MOD_FOLDER = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]")
 local hasPictures, Picture = pcall(require, "Framework.Picture")
+
+local NAMES = {
+    ModConfiguration = "Button.ModConfiguration",
+    ModSettings = "Button.ModSettings",
+    GemcowSettings = "Button.GemcowSettings",
+    MCM = "Button.MCM",
+}
 
 local ourButtons = {} -- each one with its menu, by the menu's address
 
@@ -40,11 +47,13 @@ local function MoveUnder(list, settingsButton, count)
     end
 end
 
+-- The usual name if the config has one that isn't a choice.
 local function ButtonName()
-    return FText(Say(ModList.OwnSetting("ShortName") and "Menu.Button.Short" or "Menu.Button"))
+    local name = NAMES[ModList.OwnSetting("ButtonName", "string") or ""] or NAMES.ModConfiguration
+    return FText(Say(name))
 end
 
--- Renames the buttons that are already on a menu, so a change to Short Name shows right away.
+-- Renames the buttons that are already on a menu, so a change to Button Name shows right away.
 function MenuButton.Rename()
     for _, ours in pairs(ourButtons) do
         if IsReal(ours.Button) then
