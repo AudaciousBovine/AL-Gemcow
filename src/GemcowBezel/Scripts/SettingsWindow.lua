@@ -445,8 +445,12 @@ local function AddButtons(column, buttons)
             refreshes[#refreshes + 1] = function()
                 local icon = button.Icon()
                 if icon == shown then return end
-                local picture, angle = table.unpack(icon ~= "" and { icon } or PICTURES[button.Name])
-                Pieces.ChangePicture(real, Icons.Path(picture), angle)
+                local picture, angle = icon ~= "" and Icons.Picture(window, icon), 0
+                if not picture then
+                    picture, angle = table.unpack(PICTURES[button.Name])
+                    picture = Icons.Path(picture)
+                end
+                Pieces.ChangePicture(real, picture, angle)
                 shown = icon
             end
         end

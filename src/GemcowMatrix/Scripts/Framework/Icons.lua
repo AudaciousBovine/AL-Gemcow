@@ -2,7 +2,10 @@
     Icons
     The game's icons, by group. Most are plain white, so they can be any colour.
     Each name is the end of a texture's name, after T_Icon_ and the group's own part.
+    Icons that come with mods work here too (see ModIcons.lua).
 ]]
+
+local ModIcons = require("Framework.ModIcons")
 
 local Icons = {}
 
@@ -69,7 +72,8 @@ for _, group in ipairs(Icons.GROUPS) do
     end
 end
 
-function Icons.IsKnown(name) return known[name] == true end
+-- One from a mod counts even while that mod isn't installed, so a saved look keeps it.
+function Icons.IsKnown(name) return known[name] == true or ModIcons.IsOne(name) end
 
 -- A name that starts with T_ is a whole texture name, for the few that are named differently. One that starts with a
 -- slash is a whole path already.
@@ -78,17 +82,27 @@ function Icons.Path(name)
     return TEXTURES .. (name:find("^T_") and "" or "T_Icon_") .. name
 end
 
+-- What Pieces takes to show an icon: the game's by its path, or a mod's own picture. Nil if that couldn't be loaded.
+function Icons.Picture(owner, name)
+    if known[name] or not ModIcons.IsOne(name) then return Icons.Path(name) end
+    return ModIcons.Picture(owner, name)
+end
+
 -- Finds an icon by its name, with or without its group's part. Gives back its full name, or nil.
 function Icons.Find(name)
     if known[name] then return name end
     for _, group in ipairs(Icons.GROUPS) do
         if known[group.Start .. name] then return group.Start .. name end
     end
-    return nil
+    return ModIcons.Find(name)
 end
 
 -- The shortest name that still finds this icon.
 function Icons.ShortName(icon)
+    if ModIcons.IsOne(icon) then
+        local short = ModIcons.ShortName(icon)
+        return Icons.Find(short) == icon and short or icon
+    end
     for _, group in ipairs(Icons.GROUPS) do
         local short = group.Start ~= "" and icon:sub(1, #group.Start) == group.Start and icon:sub(#group.Start + 1)
         if short and Icons.Find(short) == icon then return short end

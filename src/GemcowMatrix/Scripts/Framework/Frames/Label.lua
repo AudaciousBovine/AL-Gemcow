@@ -33,8 +33,9 @@ function Label.Start(writeLog) log = writeLog end
 -- Nil if there isn't one, or it can't be loaded.
 function Label.Icon(window, controller, look, name, size)
     if name == "" then return nil end
-    local ok, icon = pcall(Pieces.Picture, window, Icons.Path(name),
-        Colours.Of(look.IconColour, controller) or Colours.WHITE)
+    local picture = Icons.Picture(window, name)
+    if not picture then return nil end -- its mod isn't there anymore
+    local ok, icon = pcall(Pieces.Picture, window, picture, Colours.Of(look.IconColour, controller) or Colours.WHITE)
     if not ok then
         log("The icon " .. name .. " couldn't be shown: " .. tostring(icon))
         return nil

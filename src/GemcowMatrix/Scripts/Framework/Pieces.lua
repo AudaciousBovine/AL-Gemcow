@@ -69,6 +69,9 @@ end
 -- Loads a picture, a text style or anything else that isn't a class.
 function Pieces.Load(path) return Pieces.Class(path .. "." .. path:match("[^/]+$")) end
 
+-- A picture can be a path to one of the game's, or one that's already loaded (see Picture.lua).
+local function Texture(picture) return type(picture) == "string" and Pieces.Load(picture) or picture end
+
 -- For where things are on the screen, and how big it is.
 function Pieces.LayoutLibrary() return StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary") end
 
@@ -132,7 +135,7 @@ function Pieces.Button(controller, words, picture, angle, colour)
     button.Text = FText(words or "")
     button.TextWithButton = false
     button.EnableIcon = picture ~= nil
-    if picture then button.Texture = Pieces.Load(picture) end
+    if picture then button.Texture = Texture(picture) end
     if angle then button.Icon:SetRenderTransformAngle(angle) end
     if colour then button.IconColor = colour end
     return button
@@ -140,7 +143,7 @@ end
 
 -- Changes a button's picture while it's on the screen.
 function Pieces.ChangePicture(button, picture, angle)
-    local texture = Pieces.Load(picture)
+    local texture = Texture(picture)
     button.Texture = texture -- so the game keeps it if it draws the button again
     button.Icon:SetBrushFromTexture(texture, false)
     button.Icon:SetRenderTransformAngle(angle or 0)
@@ -195,7 +198,7 @@ end
 -- Picture is a path, or one that's already loaded.
 function Pieces.Picture(owner, picture, colour)
     local image = Pieces.Block(owner, colour)
-    image:SetBrushFromTexture(type(picture) == "string" and Pieces.Load(picture) or picture, false)
+    image:SetBrushFromTexture(Texture(picture), false)
     return image
 end
 
