@@ -12,6 +12,7 @@ local Follow = require("Framework.Follow")
 local MenuActions = require("Features.MainMenu.MenuActions")
 local MenuList = require("Features.MainMenu.MenuList")
 local MenuPieces = require("Features.MainMenu.MenuPieces")
+local NewGameWindow = require("Features.MainMenu.NewGameWindow")
 local OwnButton = require("Framework.OwnButton")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
@@ -59,6 +60,7 @@ local function PathOf(object) return object:GetFullName():match("^%S+%s+(.+)$") 
 
 local function TakeDown()
     if not shown then return end
+    NewGameWindow.GiveBack()
     local holder, menu = shown.Menu:Holder(), GameMenu()
     if holder then holder:RemoveFromParent() end
     if menu then
@@ -207,6 +209,7 @@ local function OnMenuOpens(menu) Show(menu, true) end
 
 function MainMenu.Start(context)
     attempt, log, isActive = context.Attempt, context.Log, context.Active
+    NewGameWindow.Start(context)
 
     local function Connect()
         attempt("Following the main menu", function()

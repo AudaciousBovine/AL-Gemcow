@@ -74,6 +74,7 @@
 
 #### Gemcow Main Menu
 - The main menu is our own version now, made to work like the game's. The buttons are a little narrower, the icons are bigger, every button has one, and they're in a new order.
+- New Game opens our own window to name your save, with **Inherit Vermilion House** in place of Create Save.
 - Buttons from other mods show up on it too. Mod makers can list one in their `mod.json`, with a number for its place, and its own picture as the icon.
 - The icons and words can be in the middle of the buttons or at the left.
 - Can be turned off in the mod's settings, which brings the game's back right away.

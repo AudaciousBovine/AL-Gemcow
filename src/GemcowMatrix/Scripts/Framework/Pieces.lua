@@ -22,6 +22,10 @@ local FILL_COLOUR = { R = 0.95, G = 0.58, B = 0.24, A = 0.6 }
 local KNOB_COLOUR = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 }
 local CORE_COLOUR = { R = 1.0, G = 0.846613, B = 0.532915, A = 1.0 }
 
+local KEEP_EDGES = 1 -- the engine's number for it
+local FRAME_EDGE = { Left = 0.1, Top = 0.1, Right = 0.1, Bottom = 0.1 }
+local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
+
 Pieces.BUTTON_CLASS = WBPS .. "WBP_GCMCButton.WBP_GCMCButton_C"
 Pieces.TEXT_CLASS = "/Game/AGCMC/UIMisc/TextStyles/WBP_GCMCText.WBP_GCMCText_C"
 Pieces.WINDOW_CLASS = WBPS .. "WBP_GCMCWindow.WBP_GCMCWindow_C"
@@ -151,7 +155,7 @@ end
 function Pieces.UseGameFont(field, size) field:SetFont(Pieces.Load(TEXT_STYLES .. size).FontInfo) end
 
 -- The text sizes for our own menus. The game's are different, such as 15 for its M.
-Pieces.OUR_SIZES = { M = 16 }
+Pieces.OUR_SIZES = { M = 16, XXL = 32 }
 
 -- The game's font on a plain "TextBlock", in one of our own sizes.
 function Pieces.UseOurFont(text, size)
@@ -183,6 +187,19 @@ function Pieces.Picture(owner, picture, colour)
     image:SetBrushFromTexture(type(picture) == "string" and Pieces.Load(picture) or picture, false)
     return image
 end
+
+-- A picture whose corners and edges stay the same size while the rest stretches. Edge is how much of the picture
+-- those are on each side, from 0 to 1.
+function Pieces.Stretched(owner, picture, edge, colour)
+    local image = Pieces.Picture(owner, picture, colour)
+    image.Brush.DrawAs = KEEP_EDGES
+    image.Brush.Margin = edge
+    image:SetBrush(image.Brush)
+    return image
+end
+
+-- The frame around the game's buttons, black inside.
+function Pieces.Frame(owner) return Pieces.Stretched(owner, TEXTURES .. "T_GCMCButton", FRAME_EDGE, WHITE) end
 
 -- Putting something in a box that isn't a real piece crashes the game, so stop with an error instead.
 local function Check(content)

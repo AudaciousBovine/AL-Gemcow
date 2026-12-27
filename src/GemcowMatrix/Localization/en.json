@@ -25,6 +25,9 @@
     "MainMenu.QQ": "QQ : 190049976",
     "MainMenu.Discord": "Discord",
 
+    "NewGame.Inherit": "Inherit Vermilion House",
+    "NewGame.Cancel": "Cancel",
+
     "Vendors.Owned": "{heading} (Owned)",
 
     "Keys.Control": "Ctrl",

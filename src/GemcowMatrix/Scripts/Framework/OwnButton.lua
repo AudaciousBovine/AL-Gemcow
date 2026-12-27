@@ -5,7 +5,10 @@
 
     - OwnButton.Make(owner, look) is one button. Look has its Words, an Icon if it has one (a picture's path, or one
       that's already loaded), OnClick, Small for the smaller kind along the bottom of the main menu, and Left to
-      put it all at the left side. Then the words line up with each other, with or without an icon.
+      put it all at the left side. Then the words line up with each other, with or without an icon. Framed is the
+      kind in windows, with a line all around it, and its Width is the smallest it can be.
+    - button:Fit() makes a framed one wider if its words need it, and gives back how wide it is. Only works once it's
+      on the screen.
     - button.Piece is what goes on the screen. button:Enable(false) greys it out, and button:Enable(true) undoes that.
     - OwnButton.Watch(owner, buttons, player, attempt, onProblem) lights them up and notices clicks, for as long as the
       owner is on the screen. Start it once the owner is there. The engine can't tell a script that a plain button was
@@ -27,6 +30,8 @@ local SOUNDS = "/Script/Engine.Default__GameplayStatics"
 -- These are the real sizes on the screen, the same as in Bezel. The game draws its own menu bigger, then shrinks it.
 local BIG = { Width = 360, Height = 60, Icon = 48, Font = "M", HasLine = true }
 local SMALL = { Width = 300, Height = 48, Icon = 40, Font = "M" }
+local FRAMED = { Height = 48, Icon = 32, Font = "M" }
+local FRAMED_EDGE, STEP = 12, 4 -- the least space beside the words, and widths are a multiple of the step
 local ICON_GAP, LINE_HEIGHT, LEFT_EDGE = 8, 2, 20
 local GLOW_EDGES = { Left = 4, Top = 4, Right = 4, Bottom = 4 }
 local FADE = 0.15 -- seconds for the glow to go away
@@ -47,7 +52,7 @@ local function MakeWords(owner, words, size)
 end
 
 function OwnButton.Make(owner, look)
-    local size = look.Small and SMALL or BIG
+    local size = look.Framed and FRAMED or look.Small and SMALL or BIG
     local self = setmetatable({ OnClick = look.OnClick, IsOn = true, Light = 0 }, OwnButton)
     local layers, line = Pieces.Plain("Overlay", owner), Pieces.Plain("HorizontalBox", owner)
     self.Words = MakeWords(owner, look.Words, size.Font)
@@ -65,7 +70,8 @@ function OwnButton.Make(owner, look)
     self.Button.IsFocusable = false
     self.Button:SetBackgroundColor(White(0.0))
 
-    Pieces.Layer(layers, Pieces.Picture(owner, BACKGROUND, White(0.7)), Pieces.FILL, Pieces.FILL)
+    local back = look.Framed and Pieces.Frame(owner) or Pieces.Picture(owner, BACKGROUND, White(0.7))
+    Pieces.Layer(layers, back, Pieces.FILL, Pieces.FILL)
     Pieces.Layer(layers, self.Glow, Pieces.FILL, Pieces.FILL, GLOW_EDGES)
     Pieces.Layer(layers, line, look.Left and Pieces.LEFT or Pieces.MIDDLE, Pieces.MIDDLE,
         { Left = look.Left and LEFT_EDGE or 0 })
@@ -74,8 +80,19 @@ function OwnButton.Make(owner, look)
             Pieces.FILL, Pieces.UP)
     end
     Pieces.Layer(layers, self.Button, Pieces.FILL, Pieces.FILL)
-    self.Piece = Pieces.InBox(owner, layers, size.Width, size.Height)
+    self.Line, self.Width = line, look.Width or size.Width
+    self.Piece = Pieces.InBox(owner, layers, self.Width, size.Height)
     return self
+end
+
+function OwnButton:Fit()
+    self.Line:ForceLayoutPrepass() -- so the engine works out its size now
+    local needs = self.Line:GetDesiredSize().X + FRAMED_EDGE * 2
+    if needs > self.Width then
+        self.Width = math.ceil(needs / STEP) * STEP
+        self.Piece:SetWidthOverride(self.Width)
+    end
+    return self.Width
 end
 
 function OwnButton:Enable(isOn)

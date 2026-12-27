@@ -4,6 +4,7 @@
     of it. Each one gets the player, and Credits also gets hide and show for our menu.
 ]]
 
+local NewGameWindow = require("Features.MainMenu.NewGameWindow")
 local Pieces = require("Framework.Pieces")
 
 local MenuActions = {}
@@ -26,8 +27,13 @@ local function Starter()
 end
 
 function MenuActions.Continue() Starter():ButtonClicked_ContinueSave() end
-function MenuActions.NewGame() Starter():ButtonClicked_NewSave() end
 function MenuActions.LoadGame() Starter():ButtonClicked_LoadSave() end
+
+-- The game opens its own window, and ours goes over it.
+function MenuActions.NewGame(player)
+    Starter():ButtonClicked_NewSave()
+    NewGameWindow.Show(player, Starter())
+end
 
 function MenuActions.PatchNotes(player) StaticFindObject(PATCH_NOTES):OpenPatchNoteHistory(player) end
 

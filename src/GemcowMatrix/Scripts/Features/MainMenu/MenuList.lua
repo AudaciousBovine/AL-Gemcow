@@ -23,6 +23,7 @@
     - MenuList.OnGame(menu, name) is one of the game's own buttons, or nil if it isn't there anymore.
 ]]
 
+local GameClick = require("Framework.GameClick")
 local Icons = require("Framework.Icons")
 local Json = require("Framework.Json")
 local Localization = require("Framework.Localization")
@@ -122,14 +123,9 @@ end
 
 -- Clicks one on the game's menu, the same way the game does it. Path finds it again, in case it's gone by then.
 local function Press(path)
-    local button, click = StaticFindObject(path), nil
+    local button = StaticFindObject(path)
     if not Pieces.IsReal(button) then error("that button is gone", 0) end
-    button:GetClass():ForEachFunction(function(fn)
-        local name = fn:GetFName():ToString()
-        if name:find("^BndEvt") and name:find(ITS_CLICK, 1, true) then click = name end
-    end)
-    if not click then error("the game's button has no click", 0) end
-    button[click](button)
+    if not GameClick(button, ITS_CLICK) then error("the game's button has no click", 0) end
 end
 
 -- The number a mod asked for, by what its button says now. The words follow the language, so they're looked up here.
