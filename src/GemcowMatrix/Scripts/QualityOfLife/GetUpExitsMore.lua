@@ -9,7 +9,7 @@
     for the Toolbox, so this keeps you seated the same way until they're closed.
 
     The parts are in the GetUpExitsMore folder:
-    - GetUpKey: which key it is in the game's settings.
+    - GetUpKey: the game's own Get Up.
     - StaySeated: the bench's list of reasons you can't get up.
     - InConversation: staying seated in a conversation, and leaving it.
     - Faceting: going back a step.
@@ -122,23 +122,19 @@ function GetUpExitsMore.Start(context)
     end
 
     local action = {
-        What = "Get Up", Row = "LeaveWorkPawn", Default = GetUpKey.DEFAULT, In = HANDLED,
+        What = "Get Up", Row = "LeaveWorkPawn", GameKey = GetUpKey.ACTION, Default = GetUpKey.DEFAULT, In = HANDLED,
         Context = context, GameUsesIt = true, Run = GetUp,
         Line = InConversation.Line, -- so Leave shows the key
         Button = SameButton,
     }
+    Actions.Add(action)
     local function Try() Actions.Try(action) end
-
-    local function OnKey(name)
-        context.Log("Get Up key is " .. name .. ".")
-        Actions.ChangeKey(action, name)
-    end
 
     -- Starting -------------------------------------------------------------------
 
     -- The player's controls only exist once a save is loaded.
     local function Connect()
-        Attempt("Following Get Up", function() GetUpKey.Follow(OnKey, Try, Attempt) end)
+        Attempt("Following Get Up", function() GetUpKey.Follow(Try, Attempt) end)
         Attempt("Staying seated while faceting", Faceting.Arrive)
         Attempt("Following the game's buttons", InConversation.Connect)
     end

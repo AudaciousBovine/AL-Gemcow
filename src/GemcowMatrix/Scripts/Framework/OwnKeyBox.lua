@@ -24,13 +24,17 @@ OwnKeyBox.__index = OwnKeyBox
 
 local CAP_SCALE = 1.5 -- how much bigger the key is than on the game's small buttons
 local QUIET = 4 -- frames after picking a key when a right click doesn't count, since it can be what was picked
+-- Pressing the right button makes the engine lose track of what the mouse is on, sometimes before we hear about the
+-- click. So this many frames after the mouse was on it still count.
+local NEAR = 8
+local lastOver -- the box it was on last, since the next one can be that close
 local NO_KEY, CANCEL = "None", "Escape" -- the game's names for them
 
 local function ShowKey(self, name) self.Catcher:SetSelectedKey({ Key = { KeyName = FName(name) } }) end
 
 function OwnKeyBox.Make(owner, look)
     local self = setmetatable({ Owner = owner, OnPick = look.OnPick, OnCant = look.OnCant,
-        IsAny = look.IsAny, IsAll = look.IsAll, DrawKey = look.Draw, Quiet = 0,
+        IsAny = look.IsAny, IsAll = look.IsAll, DrawKey = look.Draw, Quiet = 0, Near = 0,
         Clicks = RightClick.Count() }, OwnKeyBox)
     self.Button = OwnButton.Make(owner, { Words = Text("Keybinds.PressAKey"), Kind = "Control" })
     self.Holder = Pieces.Plain("Overlay", owner)
@@ -84,9 +88,11 @@ end
 
 function OwnKeyBox:Step()
     local clicks, isOver = RightClick.Count(), self:IsHovered()
-    local isRightClick, wasOver = clicks ~= self.Clicks, self.WasOver
-    self.Clicks, self.WasOver, self.Quiet = clicks, isOver, math.max(0, self.Quiet - 1)
-    if not (isOver or wasOver or self.IsWaiting) then return false end
+    local isRightClick = clicks ~= self.Clicks
+    self.Clicks, self.Quiet = clicks, math.max(0, self.Quiet - 1)
+    self.Near = isOver and NEAR or math.max(0, self.Near - 1)
+    if isOver then lastOver = self end
+    if self.Near == 0 and not self.IsWaiting then return false end
     local wasWaiting, isWaiting = self.IsWaiting, self.Catcher:GetIsSelectingKey() == true
     if isWaiting ~= wasWaiting then
         self:ShowWaiting(isWaiting)
@@ -96,7 +102,7 @@ function OwnKeyBox:Step()
         end
         return isWaiting
     end
-    if isRightClick and self.Quiet == 0 and isOver and not isWaiting and self.Key ~= GameKeys.UNBOUND then
+    if isRightClick and lastOver == self and self.Quiet == 0 and not isWaiting and self.Key ~= GameKeys.UNBOUND then
         self.Button:Tap()
         self.OnPick(GameKeys.UNBOUND)
         return true

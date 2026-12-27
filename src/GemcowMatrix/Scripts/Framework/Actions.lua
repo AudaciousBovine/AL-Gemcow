@@ -7,7 +7,8 @@
     Actions.Add({ What = "Storing the ore", Setting = "Key", Default = "SPACE", In = "Workbench", Context = context,
         Run = function })
     - Setting is what the key is called in the feature's settings. Key is the key itself, if it's not from there.
-    - GameKey is instead of those, for a key from the game's own settings. It's the path of the game's input action.
+    - GameKey is instead of those, for a key from the game's own settings. It's the path of the game's input action. If
+      that has two keys, either works.
     - Default is the key to use if that one isn't a key.
     - Row is the name of its row in KeyGroups. If a key does more than one thing in the same place, the one that's
       higher up only needs the key, the next one needs Quick Action too, and a third one needs Ctrl. See SharedKeys.
@@ -27,8 +28,8 @@
     Actions.Start() is for once every feature has added its own. Nothing listens before that.
     Actions.ReadKeys() looks at the settings again, for keys that have changed.
     Actions.ReadGameKeys() does that for the game's keys too.
-    Actions.ChangeKey(action, key) is for a key that's set in the game's own settings.
-    Actions.KeysOf(action) is every key to press for it, in order. None if it's unbound or there's no room for it.
+    Actions.KeysOf(action) is what to press for it, in order, with its first key that works. None if it's unbound or
+    there's no room for it.
     Actions.KeysOfRow(row) is the same for a row, or nil if nothing uses it, and whether there's no room for it.
     Actions.LastKey() is the key that ran the last action, without Quick Action.
     Actions.IsGamePressing(button) is whether the game presses that button for the same key press by itself.
@@ -37,9 +38,9 @@
     state that doesn't count, if there is one.
 ]]
 
+local ActionKeys = require("Framework.ActionKeys")
 local GameKeys = require("Framework.GameKeys")
 local HeldTool = require("Framework.HeldTool")
-local Keys = require("Framework.Keys")
 local KeyUses = require("Framework.KeyUses")
 local SharedKeys = require("Framework.SharedKeys")
 local State = require("Framework.State.State")
@@ -114,12 +115,11 @@ end
 -- The key's plain actions, or its quick ones if Quick Action is held too. If something else is, only the ones that
 -- don't mind.
 local function Wanted(key, modifier)
-    local both, quick = byKey[key], GameKeys.Quick()
+    local both = byKey[key]
     if not both then return nil end -- nothing uses it anymore
-    if modifier and modifier == GameKeys.Modifier(quick) then return both.Quick end
+    if GameKeys.IsQuick(modifier) then return both.Quick end
     if modifier then return modifier == "CONTROL" and both.Control or both.Held end
-    local isQuick = not GameKeys.Modifier(quick) and GameKeys.IsDown(quick)
-    return isQuick and both.Quick or both.Plain
+    return both.Plain
 end
 
 local function Listen(key, modifier)
@@ -142,29 +142,12 @@ local function Listen(key, modifier)
     if #held > 0 then RegisterKeyBind(number, held, Heard) else RegisterKeyBind(number, Heard) end
 end
 
--- What it's set to. Nil if that's from a feature that's off, or it isn't set to anything.
-local function WantedKey(action)
-    if action.Key then return action.Key end
-    local settings = action.Setting and action.Context.Active()
-    return settings and settings[action.Setting]
-end
-
--- Nil if its feature is off.
-local function ReadKey(action)
-    if not action.Context.Active() then return nil end
-    local wanted = WantedKey(action) or action.Default
-    local key = Keys.Read(wanted, action.AnyHeld)
-    if key then return key end
-    action.Context.Log(tostring(wanted) .. " isn't a key, using " .. action.Default .. " instead.")
-    return Keys.Read(action.Default, action.AnyHeld)
-end
-
 local LISTS = {
     Plain = { "Plain" }, Quick = { "Quick" }, Control = { "Control" }, All = { "Plain", "Quick", "Control", "Held" },
 }
 
 local function Bind(action, key, level)
-    action.Level = level
+    action.Bound[#action.Bound + 1] = { Key = key, Level = level }
     byKey[key] = byKey[key] or { Plain = {}, Quick = {}, Control = {}, Held = {} }
     Listen(key)
     if level ~= "Plain" then
@@ -183,7 +166,7 @@ end
 
 -- All of them, since changing one can make room for another.
 local function BindAll()
-    for _, action in ipairs(all) do action.IsOn, action.Level = ReadKey(action), nil end
+    for _, action in ipairs(all) do action.KeysNow, action.Bound = ActionKeys.Read(action), {} end
     byKey, uses = {}, KeyUses.Find(all)
     SharedKeys.Share(uses, GameKeys.Quick())
     for _, use in ipairs(uses) do
@@ -199,7 +182,7 @@ end
 local function Describe()
     local words = { GameKeys.Quick(), KeyUses.GameKeys() }
     for _, action in ipairs(all) do
-        words[#words + 1] = action.Context.Active() and tostring(WantedKey(action)) or "-"
+        words[#words + 1] = ActionKeys.Describe(action)
     end
     return table.concat(words, " ")
 end
@@ -228,13 +211,22 @@ local function KeysFor(level, key)
     return level and { key } or {}
 end
 
-function Actions.KeysOf(action) return KeysFor(action.Level, action.IsOn) end
+function Actions.KeysOf(action)
+    local first = action.Bound and action.Bound[1]
+    return first and KeysFor(first.Level, first.Key) or {}
+end
 
--- For a row with both kinds, it's the safe one.
+-- The safe kind over the careful one, then a key that's set over one that isn't.
+local function IsBetter(use, mine)
+    if not mine then return true end
+    if (mine.IsCareful or false) ~= (use.IsCareful or false) then return mine.IsCareful end
+    return mine.Key == GameKeys.UNBOUND and use.Key ~= GameKeys.UNBOUND
+end
+
 function Actions.KeysOfRow(row)
     local mine
     for _, use in ipairs(uses) do
-        if use.Row == row and #use.Actions > 0 and (not mine or mine.IsCareful) then mine = use end
+        if use.Row == row and #use.Actions > 0 and IsBetter(use, mine) then mine = use end
     end
     if not mine then return nil, false end
     if mine.Key == GameKeys.UNBOUND then return { mine.Key }, false end
@@ -259,12 +251,6 @@ function Actions.Here()
     return here
 end
 
-function Actions.ChangeKey(action, key)
-    local isNew = action.Key == nil
-    action.Key = key
-    if isNew then Actions.Add(action) else Actions.ReadKeys() end
-end
-
 function Actions.Try(action)
     local fits = {}
     for _, place in ipairs(KeyUses.PlacesOf(action)) do fits[place] = { action } end
@@ -277,7 +263,7 @@ function Actions.ReadGameKeys()
         GameKeys.ReadQuick()
         KeyUses.ReadGameKeys()
         for _, action in ipairs(all) do
-            if action.GameKey then action.Key = GameKeys.For(StaticFindObject(action.GameKey)) or action.Key end
+            if action.GameKey then action.Keys = GameKeys.AllFor(StaticFindObject(action.GameKey)) or action.Keys end
         end
         Actions.ReadKeys()
         KeyUses.Block(uses)

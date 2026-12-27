@@ -12,6 +12,7 @@
     KeyGroups.Names is clearer names for some of the game's keys. Tag is the new one, and Info is a new description, for
     one that we made do more. KeyGroups.WithoutPrefix(name) is what NoPrefix does.
     KeyGroups.Replaced is the game's keys that ours took over from, and the row of ours to look for.
+    KeyGroups.Freed is the game's keys whose second one ours took over, and the row of ours to look for.
     KeyGroups.Defaults is what the game's keys start as, by our names for them. It only decides whether to show Reset,
     which asks the game.
 ]]
@@ -71,6 +72,8 @@ KeyGroups.Names = {
 }
 
 KeyGroups.Replaced = { ToolAdjust1 = "ToolSlidersBack1Key", ToolAdjust2 = "ToolSlidersBack1Key" }
+
+KeyGroups.Freed = { InventoryWindow = "CharacterMenu" }
 
 KeyGroups.Defaults = {
     MoveForward = "W", MoveBackward = "S", MoveLeft = "A", MoveRight = "D", Sprint = "LEFT_SHIFT",

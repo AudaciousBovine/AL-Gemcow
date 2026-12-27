@@ -75,6 +75,13 @@
             "button": "Run Test",
             "script": "Scripts/GameSettingsTest.lua",
             "description": "Changes Quick Move and the game's language for a few seconds, then puts them back. The log says how it went."
+        },
+        {
+            "type": "button",
+            "name": "Second Key",
+            "button": "Run Test",
+            "script": "Scripts/SecondKeyTest.lua",
+            "description": "Gives Wait a second key, K. Press it again to take that off. The log says how it went."
         }
     ]
 }

@@ -12,6 +12,9 @@
     - Choice is a list to pick from. It has its Options (see OwnDropdown).
     - Keybind is a key to press. Value is its name in UE4SS. It can have IsAny, IsAll, Draw and OnCant (see
       OwnKeyBox). Its OnChange gets the game's name for the key too, or nothing if it's reset or unbound.
+    - KeyPair is the same with two keys. Value and Default are both as words (see OwnKeyPair), and OnChange also gets
+      which one it was, 1 or 2, or nothing if they were reset. SettingRow.PAIR has its Width and WrapAt. Keybind and
+      Note can have those too, so one key sits in the middle of the rows with two.
     - Number is a slider. It has its Least, Most, Step and Unit (see OwnSlider).
     - Note has nothing to change, only its Name and Explain, and maybe a Piece to show in the column.
 
@@ -29,6 +32,7 @@
 local OwnButton = require("Framework.OwnButton")
 local OwnDropdown = require("Framework.OwnDropdown")
 local OwnKeyBox = require("Framework.OwnKeyBox")
+local OwnKeyPair = require("Framework.OwnKeyPair")
 local OwnSlider = require("Framework.OwnSlider")
 local OwnSwitch = require("Framework.OwnSwitch")
 local Panel = require("Framework.Panel")
@@ -40,6 +44,7 @@ SettingRow.__index = SettingRow
 
 local SPACE, ROW = Style.Space, Style.Button.Row
 local RESET_ICON = "/Game/AGCMC/UIMisc/Texture/T_Icon_Reset"
+SettingRow.PAIR = { Width = OwnKeyPair.WIDTH, WrapAt = ROW.WrapAt - (OwnKeyPair.WIDTH - ROW.Column) }
 local AROUND = ROW.Height - Style.Button.Control.Height -- the least space above and below what you change, together
 
 -- Control is what's in the column. It has a Piece, and can have Set(value), Step(seconds), Tall(), and Enable(isOn) if
@@ -48,17 +53,19 @@ local AROUND = ROW.Height - Style.Button.Control.Height -- the least space above
 local function Start(owner, look)
     local self = setmetatable({ Name = look.Name, Explain = look.Explain or "", Value = look.Value,
         Default = look.Default, OnChange = look.OnChange, IsOn = true, Parts = {} }, SettingRow)
-    self.Button = OwnButton.Make(owner, { Words = look.Name, Kind = "Row", Left = true, WrapAt = ROW.WrapAt })
+    self.Button = OwnButton.Make(owner, { Words = look.Name, Kind = "Row", Left = true,
+        WrapAt = look.WrapAt or ROW.WrapAt })
     self.Under = self.Button.Button
     return self
 end
 
-local function Finish(self, owner, control)
+-- Width is for a column that's wider than the others.
+local function Finish(self, owner, control, width)
     self.Control = control
     self.Piece = Pieces.Plain("Overlay", owner)
     local space = Pieces.Plain("Overlay", owner)
     Pieces.Layer(space, control.Piece, Pieces.MIDDLE, Pieces.MIDDLE)
-    local column = Pieces.InBox(owner, space, ROW.Column)
+    local column = Pieces.InBox(owner, space, width or ROW.Column)
     for _, piece in ipairs({ self.Piece, space, column }) do piece:SetVisibility(Pieces.ONLY_INSIDE) end
     Pieces.Layer(self.Piece, self.Button.Piece, Pieces.FILL, Pieces.FILL)
     Pieces.Layer(self.Piece, column, Pieces.RIGHT, Pieces.MIDDLE,
@@ -106,7 +113,16 @@ end
 function SettingRow.Keybind(owner, look)
     local self = Start(owner, look)
     return Finish(self, owner, OwnKeyBox.Make(owner, { Key = look.Value, IsAny = look.IsAny, IsAll = look.IsAll,
-        Draw = look.Draw, OnCant = look.OnCant, OnPick = function(key, name) self:Change(key, name) end }))
+        Draw = look.Draw, OnCant = look.OnCant, OnPick = function(key, name) self:Change(key, name) end }),
+        look.Width)
+end
+
+function SettingRow.KeyPair(owner, look)
+    look.WrapAt = SettingRow.PAIR.WrapAt
+    local self = Start(owner, look)
+    return Finish(self, owner, OwnKeyPair.Make(owner, { Keys = look.Value, IsAny = look.IsAny, IsAll = look.IsAll,
+        Draw = look.Draw, OnCant = look.OnCant,
+        OnPick = function(keys, name, place) self:Change(keys, name, place) end }), OwnKeyPair.WIDTH)
 end
 
 function SettingRow:Redraw() self.Control:Redraw() end
@@ -123,8 +139,9 @@ function SettingRow.Number(owner, look)
 end
 
 function SettingRow.Note(owner, look)
-    local self = Start(owner, { Name = look.Name, Explain = look.Explain })
-    return Finish(self, owner, { Piece = look.Piece or Pieces.Plain("Overlay", owner), Parts = {} })
+    local self = Start(owner, { Name = look.Name, Explain = look.Explain, WrapAt = look.WrapAt })
+    return Finish(self, owner, { Piece = look.Piece or Pieces.Plain("Overlay", owner), Parts = {} },
+        look.Width)
 end
 
 function SettingRow.Heading(owner, words, hasLine)
@@ -182,11 +199,11 @@ function SettingRow:Show(value)
     if self.Control.Tall then self:Fit() end
 end
 
--- Name is only for a key.
-function SettingRow:Change(value, name)
+-- Name and place are only for keys.
+function SettingRow:Change(value, name, place)
     local before = self.Value
     self:Show(value)
-    if self.OnChange(value, name) == false then self:Show(before) end
+    if self.OnChange(value, name, place) == false then self:Show(before) end
 end
 
 function SettingRow:Enable(isOn)

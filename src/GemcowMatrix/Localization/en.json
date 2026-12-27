@@ -77,6 +77,7 @@
     "SelectedOres.Warning.Many": "{count} are reserved for commissions.",
     "Keybinds.Taken": "{key} is taken",
     "Keybinds.CantUse": "{key} can't be used for this.",
+    "Keybinds.SameKey": "{key} is already one of its keys.",
 
     "Mod.Subtitle": "Core and Quality of Life",
     "Mod.Description": "A little mod that grew into the core of all things GEMCOW, enjoy Quality of Life Features and Fixes as well as a complete UI Overhaul! Most of my other mods require this as its BEATING HEART.",

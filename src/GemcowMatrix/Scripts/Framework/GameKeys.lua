@@ -3,11 +3,14 @@
     Reads keys from the game's own settings, and translates their names. UE4SS and the game call some keys different
     things, like SPACE and SpaceBar.
 
-    - GameKeys.For(inputAction) is the key one of the game's input actions is set to, by its name in UE4SS. Nil if it
-      can't be read right now, or if UE4SS can't hear that key.
+    - GameKeys.AllFor(inputAction) is a list of the keys one of the game's input actions is set to, by their names in
+      UE4SS, with the main one first. Nil if they can't be read right now, or if UE4SS can't hear any of them. It's
+      only UNBOUND if none are set.
+    - GameKeys.For(inputAction) is only the first of those.
     - GameKeys.NameOf(key) is what we call a key, from the game's name for it. It works for ones UE4SS can't hear too.
     - GameKeys.QuickAction() is the game's input action for Quick Action. Nil if it hasn't loaded yet.
-    - GameKeys.Quick() is the one for Quick Action, as it was when GameKeys.ReadQuick last ran.
+    - GameKeys.Quick() is the key for Quick Action, as it was when GameKeys.ReadQuick last ran, or the first if it has
+      two. GameKeys.IsQuick(modifier) is whether either is held. Modifier is the one that was heard along with a key.
     - GameKeys.Modifier(key) is SHIFT, CONTROL or ALT if it's one of those, on either side of the keyboard.
     - GameKeys.IsDown(key) is whether the game sees it being held. It can't while something else has the keyboard.
     - GameKeys.UNBOUND is what a key is called when there isn't one. NO_KEY is what the game's own keys are set
@@ -22,8 +25,8 @@ local State = require("Framework.State.State")
 local GameKeys = {}
 
 GameKeys.UNBOUND = "NONE"
--- The game only lets a key take the place of another of the same kind, so this has to be one from a keyboard. Hardly any
--- have it, and SortKeybinds makes sure it does nothing on the ones that do.
+-- The game only lets a key take the place of another of the same kind, so this has to be one from a keyboard. Hardly
+-- any have it, and SortKeybinds makes sure it does nothing on the ones that do.
 GameKeys.NO_KEY = "Section"
 
 local QUICK_NAME = "ShiftQuick" -- what the game calls Quick Action
@@ -56,37 +59,67 @@ local MODIFIERS = {
 }
 
 local input -- the game's list of keys, which stays the same until the game closes
-local quick = QUICK_DEFAULT
+local quick = { QUICK_DEFAULT }
 
-function GameKeys.For(inputAction)
+-- What the game's settings call it, since its own name isn't always in English. Nil if its key can't be changed.
+local function SettingsName(inputAction)
+    local settings = IsReal(inputAction) and inputAction.PlayerMappableKeySettings
+    return settings and IsReal(settings) and settings.Name:ToString() or nil
+end
+
+-- The game lists an action's keys in any order.
+local function MainFirst(keys, inputAction)
+    local worked, main = pcall(function()
+        local name = SettingsName(inputAction)
+        return name and require("Framework.KeySlots").First(name) -- here, since that file needs this one
+    end)
+    if not worked then return end
+    for i, key in ipairs(keys) do
+        if key == main then return table.insert(keys, 1, table.remove(keys, i)) end
+    end
+end
+
+function GameKeys.AllFor(inputAction)
     if not IsReal(input) then input = FindFirstOf("EnhancedInputLocalPlayerSubsystem") end
     if not (IsReal(input) and IsReal(inputAction)) then return nil end
+    local keys, isUnbound = {}, false
     for _, key in ipairs(input:QueryKeysMappedToAction(inputAction) or {}) do
         local isPlain, name = pcall(function() return key.KeyName:ToString() end)
         if not isPlain then name = key:get().KeyName:ToString() end
         name = NAMES[name] or name:upper()
-        if Key[name] or MODIFIERS[name] or name == GameKeys.UNBOUND then return name end
+        isUnbound = isUnbound or name == GameKeys.UNBOUND
+        if Key[name] or MODIFIERS[name] then keys[#keys + 1] = name end
     end
-    return nil
+    if #keys > 1 then MainFirst(keys, inputAction) end
+    if #keys == 0 and isUnbound then keys[1] = GameKeys.UNBOUND end
+    return #keys > 0 and keys or nil
 end
+
+function GameKeys.For(inputAction) return (GameKeys.AllFor(inputAction) or {})[1] end
 
 -- Ones without a name of their own here are like the game's, such as LEFT_MOUSE_BUTTON for LeftMouseButton.
 function GameKeys.NameOf(key) return NAMES[key] or (key:gsub("(%l)(%u)", "%1_%2"):upper()) end
 
--- By the name in its settings, since its own name isn't in English.
 local function FindQuick()
     for _, inputAction in ipairs(FindAllOf("InputAction") or {}) do
-        local settings = IsReal(inputAction) and inputAction.PlayerMappableKeySettings
-        if settings and IsReal(settings) and settings.Name:ToString() == QUICK_NAME then return inputAction end
+        if SettingsName(inputAction) == QUICK_NAME then return inputAction end
     end
     return nil
 end
 
 function GameKeys.QuickAction() return Found.Keep("Quick Action", FindQuick) end
 
-function GameKeys.ReadQuick() quick = GameKeys.For(GameKeys.QuickAction()) or quick end
+function GameKeys.ReadQuick() quick = GameKeys.AllFor(GameKeys.QuickAction()) or quick end
 
-function GameKeys.Quick() return quick end
+function GameKeys.Quick() return quick[1] end
+
+function GameKeys.IsQuick(modifier)
+    for _, key in ipairs(quick) do
+        local itself = MODIFIERS[key]
+        if itself and itself == modifier or not itself and not modifier and GameKeys.IsDown(key) then return true end
+    end
+    return false
+end
 
 function GameKeys.Modifier(key) return MODIFIERS[key] end
 
