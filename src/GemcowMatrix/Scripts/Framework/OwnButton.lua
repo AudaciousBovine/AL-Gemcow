@@ -32,7 +32,6 @@ local SOUNDS = "/Script/Engine.Default__GameplayStatics"
 
 local LINE_HEIGHT = 2
 local GLOW_EDGES = { Left = 4, Top = 4, Right = 4, Bottom = 4 }
-local FADE = 0.15 -- seconds for the glow to go away
 local function White(opacity) return { R = 1.0, G = 1.0, B = 1.0, A = opacity } end
 local BACKGROUND_COLOUR, LINE_COLOUR = White(0.7), White(0.5)
 
@@ -48,7 +47,7 @@ end
 
 function OwnButton.Make(owner, look)
     local size = Style.Button[look.Kind or "Menu"]
-    local self = setmetatable({ OnClick = look.OnClick, IsOn = true, Light = 0 }, OwnButton)
+    local self = setmetatable({ OnClick = look.OnClick, IsOn = true, Light = 0, Grown = 0 }, OwnButton)
     local layers, line = Pieces.Plain("Overlay", owner), Pieces.Plain("HorizontalBox", owner)
     self.Words = MakeWords(owner, look.Words, size.Text)
     if look.Icon then
@@ -68,6 +67,7 @@ function OwnButton.Make(owner, look)
     local back = size.HasFrame and Pieces.Frame(owner) or Pieces.Picture(owner, BACKGROUND, BACKGROUND_COLOUR)
     Pieces.Layer(layers, back, Pieces.FILL, Pieces.FILL)
     Pieces.Layer(layers, self.Glow, Pieces.FILL, Pieces.FILL, GLOW_EDGES)
+    line:SetRenderTransformPivot({ X = look.Left and 0.0 or 0.5, Y = 0.5 }) -- the side it grows from
     Pieces.Layer(layers, line, look.Left and Pieces.LEFT or Pieces.MIDDLE, Pieces.MIDDLE,
         { Left = look.Left and size.Left or 0 })
     if size.HasLine then
@@ -96,9 +96,22 @@ function OwnButton:Enable(isOn)
     if self.Icon then self.Icon:SetColorAndOpacity(isOn and COLOURS.Icon or COLOURS.Grey) end
 end
 
+-- The icon and words get bigger under the mouse, and go back while they're pressed, like they're being pushed in.
+-- Only how they're drawn, so nothing around them moves.
+function OwnButton:Grow(isBig, isDown, seconds)
+    local times = Style.Hover
+    local step = seconds / (isBig and times.In or isDown and times.Press or times.Out)
+    local grown = isBig and math.min(1, self.Grown + step) or math.max(0, self.Grown - step)
+    if grown == self.Grown then return end
+    self.Grown = grown
+    local eased = grown * grown * (3 - 2 * grown) -- starts and stops gently
+    local scale = 1 + self.Size.Grow / self.Size.Icon * eased
+    self.Line:SetRenderScale({ X = scale, Y = scale })
+end
+
 -- Lights up at once and fades out, like the game's. Only touches the screen when something changed.
 function OwnButton:Draw(isOver, isDown, seconds)
-    local light = isOver and 1 or math.max(0, self.Light - seconds / FADE)
+    local light = isOver and 1 or math.max(0, self.Light - seconds / Style.Hover.Out)
     if light ~= self.Light then
         self.Light = light
         self.Glow:SetRenderOpacity(light)
@@ -107,6 +120,7 @@ function OwnButton:Draw(isOver, isDown, seconds)
         self.LooksDown = isDown
         self.Glow:SetColorAndOpacity(isDown and COLOURS.Pressed or COLOURS.Glow)
     end
+    if self.Size.Grow then self:Grow(isOver and not isDown, isDown, seconds) end
 end
 
 -- One look at the mouse. Gives back true if it was just clicked: held down here, then let go while still on it.

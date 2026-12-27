@@ -23,10 +23,12 @@ Style.Space = { Small = 8, Medium = 12, Large = 24 }
 local Text, Icon, Space = Style.Text, Style.Icon, Style.Space
 
 -- Left is how far in the icon is when it's all at the left side. One with an Edge can grow to fit its words, and that's
--- the least space beside them. Its width is up to the window it's in.
+-- the least space beside them. Its width is up to the window it's in. Grow is how much bigger the icon gets under the
+-- mouse, and the words grow along with it.
 Style.Button = {
-    Menu = { Width = 360, Height = 60, Icon = Icon.Large, Text = Text.Medium, Left = 20, HasLine = true },
-    Corner = { Width = 300, Height = 48, Icon = Icon.Medium, Text = Text.Medium, Left = 20 },
+    Menu = { Width = 360, Height = 60, Icon = Icon.Large, Text = Text.Medium, Left = 20, Grow = 4,
+        HasLine = true },
+    Corner = { Width = 300, Height = 48, Icon = Icon.Medium, Text = Text.Medium, Left = 20, Grow = 4 },
     Window = { Height = 48, Icon = Icon.Small, Text = Text.Medium, Left = Space.Medium, Edge = Space.Medium,
         HasFrame = true },
 }
@@ -39,6 +41,9 @@ Style.Window = { Line = 8 }
 -- In seconds. Going away is a little quicker, since you've already moved on. Slow is for a whole screen opening,
 -- and Beat is how long the game has to run smoothly before that starts.
 Style.Fade = { In = 0.2, Out = 0.15, Slow = 0.6, Beat = 0.3 }
+
+-- In seconds, for a button when the mouse goes on it, off it, or presses it.
+Style.Hover = { In = 0.1, Out = 0.15, Press = 0.05 }
 
 local function White(opacity) return { R = 1.0, G = 1.0, B = 1.0, A = opacity } end
 
