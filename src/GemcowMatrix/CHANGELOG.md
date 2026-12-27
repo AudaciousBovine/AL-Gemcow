@@ -72,7 +72,7 @@
 #### Keybinds in Main Menu
 - The Keybinds settings are in the main menu too, so you don't have to load a save to change a key.
 
-#### Gemcow Main Menu
+#### Gemcow Menus
 - The main menu is our own version now, made to work like the game's. The buttons are a little narrower, the icons are bigger, every button has one, and they're in a new order.
 - New Game opens our own window to name your save, with **Inherit Vermilion House** in place of Create Save.
 - The main menu and New Game fade in and out instead of popping.
@@ -80,7 +80,8 @@
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
 - Buttons from other mods show up on it too. Mod makers can list one in their `mod.json`, with a number for its place, and its own picture as the icon.
 - The icons and words can be in the middle of the buttons or at the left.
-- Can be turned off in the mod's settings, which brings the game's back right away.
+- With Gemcow Settings, the Mod Configuration menu has the same look.
+- Can be turned off in the mod's settings, which brings the game's back.
 
 #### Key Hints
 - The game's own hints, like the list in the corner, show keycaps with the keys you've really set, for the game's keys and the mod's. A hint for an unbound key is hidden.

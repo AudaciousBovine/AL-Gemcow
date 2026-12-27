@@ -13,7 +13,8 @@
       once it's on the screen.
     - button:FitTall(least) makes it taller if its words take more lines, or shorter again, and gives back how tall. It
       has to be on the screen too. Least is how tall it has to be anyway.
-    - button:SetWords(words) changes them.
+    - button:SetWords(words) changes them, and button:SetColour(colour) is for one that means something, such
+      as red. Its icon gets it too. Leave it out to go back to normal.
     - button:Carry(piece, across, edges) puts something else on it, that drops along with its words when it's pressed.
     - button.StaysDown keeps it pressed while it's true, and button:Tap() shows it being pressed for a moment.
     - button.Piece is what goes on the screen. button:Enable(false) greys it out, and button:Enable(true) undoes that.
@@ -69,6 +70,11 @@ function OwnButton:FitTall(least)
 end
 
 function OwnButton:SetWords(words) self.Words:SetText(FText(words)) end
+
+function OwnButton:SetColour(colour)
+    if self.Words then self.Words:SetColorAndOpacity(Colour(colour or COLOURS.Text)) end
+    if self.Icon then self.Icon:SetColorAndOpacity(colour or COLOURS.Icon) end
+end
 
 function OwnButton:Pick(isPicked)
     if not self.Picked or isPicked == self.IsPicked then return end

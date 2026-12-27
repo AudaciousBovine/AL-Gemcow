@@ -30,6 +30,7 @@ local HEIGHT = INFO_TOP + BAR_HEIGHT
 local LIST_LEFT = TAB.Width + SPACE.Small + SPACE.Medium + ROW.Width - ROW.Right - ROW.Reset.Width - SPACE.Small
     - (ROW.Column + CONTROL.Width) / 2
 local RETURN_ICON, RETURN_GAP = "/Game/AGCMC/UIMisc/Texture/T_ReturnIcon", 40
+local NOTICE_HEIGHT = 40
 local CENTRE = { X = 0.5, Y = 0.5 }
 local EVERYWHERE = { Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 1.0 } }
 local TAKE_THE_REST = { Value = 1.0, SizeRule = 1 }
@@ -97,6 +98,15 @@ local function MakeInfo(screen, owner)
     return panel
 end
 
+-- A few words in red above the page's top right corner.
+local function MakeNotice(screen, owner)
+    screen.Notice = Pieces.Words(owner, "", Style.Text.Large, Pieces.RED)
+    local space = Pieces.Plain("Overlay", owner)
+    Pieces.Layer(space, screen.Notice, Pieces.RIGHT, Pieces.UP)
+    space:SetVisibility(Pieces.CLICK_THROUGH)
+    return space
+end
+
 -- Everything goes on this, in the middle of the screen.
 local function MakeMiddle(screen, owner)
     local all = Pieces.Plain("CanvasPanel", owner)
@@ -122,6 +132,7 @@ function SettingsLayout.Make(screen, owner, look)
     Put(screen.TabList.Piece, -OwnScroll.WIDTH, 0, OwnScroll.WIDTH + TAB.Width, PAGE_HEIGHT) -- its bar is outside
     Put(MakePage(screen, owner), TAB.Width + SPACE.Small, 0, PAGE_WIDTH, PAGE_HEIGHT)
     Put(MakeInfo(screen, owner), 0, INFO_TOP, WIDTH, BAR_HEIGHT)
+    Put(MakeNotice(screen, owner), TAB.Width + SPACE.Small, -NOTICE_HEIGHT, PAGE_WIDTH, NOTICE_HEIGHT)
     local back = OwnButton.Make(owner, { Icon = RETURN_ICON, Kind = "Square", Back = "Frame", OnClick = look.OnReturn })
     if look.ReturnWords then OwnTooltip.Add(owner, back.Button, look.ReturnWords) end
     screen.Buttons[#screen.Buttons + 1] = back

@@ -5,15 +5,18 @@
     if it has to. The whole row lights up under the mouse, and clicking anywhere on it works, except on a slider.
 
     Each kind is SettingRow.Kind(owner, look). Look has its Name, and Explain (the words for the bar along the bottom).
-    All but Action also have the Value it's set to, OnChange(value), and maybe a Default to reset it to.
+    All but Action and Note also have the Value it's set to, OnChange(value), and maybe a Default to reset it to. If
+    OnChange gives back false, it couldn't be saved, and it goes back to how it was.
     - Toggle is an on/off switch.
     - Action is a button that does something. It has its Words, and OnClick.
     - Choice is a list to pick from. It has its Options (see OwnDropdown).
-    - Keybind is a key to press. Value is its name in UE4SS.
+    - Keybind is a key to press. Value is its name in UE4SS. It can have IsAny and OnCant (see OwnKeyBox).
     - Number is a slider. It has its Least, Most, Step and Unit (see OwnSlider).
+    - Note has nothing to change, only its Name and Explain.
 
     - SettingRow.Heading(owner, words, hasLine) is only a name, for the start of a group. The line goes above it, to
       keep it apart from the group before.
+    - SettingRow.Text(owner, words) is a few lines to read, as wide as the page.
     - row:Enable(false) is for one that can't be changed right now. It still explains itself.
     - row.Piece is what goes on the screen. The rest is for the settings screen: row:Look(seconds) once a frame, which
       gives back what was just clicked, and row:Fit() once it's on the screen.
@@ -98,7 +101,7 @@ end
 
 function SettingRow.Keybind(owner, look)
     local self = Start(owner, look)
-    return Finish(self, owner, OwnKeyBox.Make(owner, { Key = look.Value,
+    return Finish(self, owner, OwnKeyBox.Make(owner, { Key = look.Value, IsAny = look.IsAny, OnCant = look.OnCant,
         OnPick = function(key) self:Change(key) end }))
 end
 
@@ -111,6 +114,11 @@ function SettingRow.Number(owner, look)
             self.Screen:Hold(isTyping and function() slider:StopTyping() end or nil)
         end })
     return Finish(self, owner, slider)
+end
+
+function SettingRow.Note(owner, look)
+    local self = Start(owner, { Name = look.Name, Explain = look.Explain })
+    return Finish(self, owner, { Piece = Pieces.Plain("Overlay", owner), Parts = {} })
 end
 
 function SettingRow.Heading(owner, words, hasLine)
@@ -130,12 +138,27 @@ function SettingRow:ShowReset()
     self.Reset.Piece:SetVisibility(self.Value ~= self.Default and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
 end
 
-function SettingRow:Change(value)
+function SettingRow.Text(owner, words)
+    local text = Pieces.Words(owner, words, Style.Text.Medium, Style.Colour.Text)
+    text.WrapTextAt = ROW.Width - ROW.Start * 2
+    local space = Pieces.Plain("Overlay", owner)
+    Pieces.Layer(space, text, Pieces.LEFT, Pieces.UP, { Left = ROW.Start, Right = ROW.Start })
+    space:SetVisibility(Pieces.CLICK_THROUGH)
+    return { Piece = space }
+end
+
+-- Only how it looks.
+function SettingRow:Show(value)
     self.Value = value
     self.Control:Set(value)
     self:ShowReset()
     if self.Control.Tall then self:Fit() end
-    self.OnChange(value)
+end
+
+function SettingRow:Change(value)
+    local before = self.Value
+    self:Show(value)
+    if self.OnChange(value) == false then self:Show(before) end
 end
 
 function SettingRow:Enable(isOn)

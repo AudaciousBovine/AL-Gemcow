@@ -48,7 +48,7 @@ local function AddSetting(mod, name, description, path, file)
     file = file or MODS_FOLDER .. "/" .. mod.Folder .. "/config.lua"
     local value, problem = Config.Read(file, path)
     table.insert(mod.Settings, {
-        Name = name, Description = description, Value = value, Problem = problem,
+        Name = name, Description = description, Path = path, Value = value, Problem = problem,
         Save = function(on) return Config.Write(file, path, on) end,
     })
 end
@@ -71,7 +71,8 @@ local function AddKey(mod, name, description, path, isAny)
     local file = MODS_FOLDER .. "/" .. mod.Folder .. "/config.lua"
     local value, problem = Config.Read(file, path, "string")
     table.insert(mod.Settings, {
-        Name = name, Description = description, Value = value, IsKey = true, IsAnyKey = isAny, Problem = problem,
+        Name = name, Description = description, Path = path, Value = value, IsKey = true, IsAnyKey = isAny,
+        Problem = problem,
         Save = function(key) return Config.Write(file, path, key) end,
     })
 end
@@ -84,9 +85,18 @@ local function AddButton(mod, name, description, words, script)
     })
 end
 
--- A heading. Everything after it goes under it, until the next one.
-local function AddHeader(mod, name)
-    table.insert(mod.Settings, { Header = name })
+-- A heading. Everything after it goes under it, until the next one. With an icon, it's a subtab in Gemcow's look.
+local function AddHeader(mod, name, icon)
+    table.insert(mod.Settings, { Header = name, Icon = icon })
+end
+
+-- What Reset puts a setting back to, if the mod.json says. It has to be something the setting can be.
+local function KeepDefault(setting, default)
+    if setting.IsKey and Text(default) then setting.Default = default:upper() end
+    if not setting.IsKey and not setting.Choices and type(default) == "boolean" then setting.Default = default end
+    for _, choice in ipairs(setting.Choices or {}) do
+        if choice.Value == default then setting.Default = default end
+    end
 end
 
 -- Headings don't count.
@@ -195,14 +205,16 @@ local function ReadInfo(mod, text)
         return Localization.FromMod(MODS_FOLDER .. "/" .. mod.Folder, Text(value))
     end
     mod.Name = Words(info.name) or mod.Name
+    mod.Icon, mod.Description = Text(info.icon), Words(info.description)
     mod.Subtitle, mod.Author, mod.Version = Words(info.subtitle), Text(info.author), Text(info.version)
 
     for i, setting in ipairs(type(info.settings) == "table" and info.settings or {}) do
         local isTable = type(setting) == "table"
-        local path = isTable and Text(setting.setting)
+        local path, count = isTable and Text(setting.setting), #mod.Settings
         if isTable and setting.type == "header" then
             local name = Words(setting.name)
-            if name then AddHeader(mod, name) else mod.Skipped = "Header " .. i .. " doesn't have a name." end
+            if name then AddHeader(mod, name, Text(setting.icon)) end
+            if not name then mod.Skipped = "Header " .. i .. " doesn't have a name." end
         elseif isTable and setting.type == "button" then
             local script, name = Text(setting.script), Words(setting.name)
             if script and name then
@@ -230,6 +242,7 @@ local function ReadInfo(mod, text)
         else
             mod.Skipped = path .. " is a kind of setting this version doesn't know."
         end
+        if path and #mod.Settings > count then KeepDefault(mod.Settings[#mod.Settings], setting.default) end
     end
 end
 

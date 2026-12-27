@@ -1,11 +1,13 @@
 {
     "Mod.Subtitle": "Mod Configuration Menu",
+    "Mod.Description": "Change your mods' settings while you play, and turn whole mods on or off, all in one place.",
     "Mod.ShortName": "Short Name",
     "Mod.ShortName.Info": "Shortens Mod Configuration to MCM on the button in the main menu and pause menu.",
 
     "Menu.Button": "Mod Configuration",
     "Menu.Button.Short": "MCM",
     "Menu.Tab": "Mod Configuration Menu",
+    "Menu.Return": "Return",
     "Menu.RequiresRestart": "Requires Restart",
     "Menu.RestartNeeded": "Restart the game for this to take effect.",
     "Menu.RestartNotNeeded": "Back to how it was, so this mod doesn't need a restart.",
@@ -17,6 +19,14 @@
     "About.Both": "{name}. Version {version} by {author}.",
     "About.Version": "{name}. Version {version}.",
     "About.Author": "{name}. By {author}.",
+
+    "Keys.Tab": "Keybinds",
+    "Keys.FeatureOff": "Turn on {feature} to use this key.",
+
+    "Info.Tab": "Mod Info",
+    "Info.Settings": "Settings",
+    "Info.Version": "Version {version}",
+    "Info.Author": "By {author}",
 
     "Folder.Name": "Mods Folder",
     "Folder.Info": "Opens the folder your mods are in.",

@@ -2,149 +2,175 @@
     "format": 1,
     "name": "Gemcow Matrix",
     "subtitle": "Mod.Subtitle",
+    "description": "Mod.Description",
+    "icon": "Assets/Icons/UI_Icon_GemHeart.png",
     "author": "AudaciousBovine",
     "version": "1.0.0",
     "settings": [
         {
             "type": "header",
-            "name": "Mod.Header.Gameplay"
+            "name": "Mod.Header.Gameplay",
+            "icon": "Click_Manual"
         },
         {
             "type": "toggle",
             "name": "Mod.Hotkeys",
             "setting": "Features.ActionHotkeys.Enabled",
+            "default": true,
             "description": "Mod.Hotkeys.Info"
         },
         {
             "type": "key",
             "name": "Mod.ContinueKey",
             "setting": "Features.ActionHotkeys.ContinueKey",
+            "default": "SPACE",
             "description": "Mod.ContinueKey.Info"
         },
         {
             "type": "key",
             "name": "Mod.ActionKey",
             "setting": "Features.ActionHotkeys.ActionKey",
+            "default": "SPACE",
             "description": "Mod.ActionKey.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.Stations",
             "setting": "Features.SwitchStations.Enabled",
+            "default": true,
             "description": "Mod.Stations.Info"
         },
         {
             "type": "key",
             "name": "Mod.LeftKey",
             "setting": "Features.SwitchStations.LeftKey",
+            "default": "A",
             "description": "Mod.LeftKey.Info"
         },
         {
             "type": "key",
             "name": "Mod.RightKey",
             "setting": "Features.SwitchStations.RightKey",
+            "default": "D",
             "description": "Mod.RightKey.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.PutDown",
             "setting": "Features.PutToolDown.Enabled",
+            "default": true,
             "description": "Mod.PutDown.Info"
         },
         {
             "type": "key",
             "name": "Mod.PutDownKey",
             "setting": "Features.PutToolDown.Key",
+            "default": "W",
             "description": "Mod.PutDownKey.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.Sliders",
             "setting": "Features.ToolSliders.Enabled",
+            "default": true,
             "description": "Mod.Sliders.Info"
         },
         {
             "type": "key",
             "name": "Mod.Back1Key",
             "setting": "Features.ToolSliders.Back1Key",
+            "default": "Q",
             "description": "Mod.Back1Key.Info"
         },
         {
             "type": "key",
             "name": "Mod.Forward1Key",
             "setting": "Features.ToolSliders.Forward1Key",
+            "default": "E",
             "description": "Mod.Forward1Key.Info"
         },
         {
             "type": "key",
             "name": "Mod.Back2Key",
             "setting": "Features.ToolSliders.Back2Key",
+            "default": "Q",
             "description": "Mod.Back2Key.Info"
         },
         {
             "type": "key",
             "name": "Mod.Forward2Key",
             "setting": "Features.ToolSliders.Forward2Key",
+            "default": "E",
             "description": "Mod.Forward2Key.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.CycleBack",
             "setting": "Features.CycleBack.Enabled",
+            "default": true,
             "description": "Mod.CycleBack.Info"
         },
         {
             "type": "key",
             "name": "Mod.CycleBackKey",
             "setting": "Features.CycleBack.Key",
+            "default": "G",
             "description": "Mod.CycleBackKey.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.Discard",
             "setting": "Features.DiscardOre.Enabled",
+            "default": true,
             "description": "Mod.Discard.Info"
         },
         {
             "type": "key",
             "name": "Mod.DiscardKey",
             "setting": "Features.DiscardOre.Key",
+            "default": "X",
             "description": "Mod.DiscardKey.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.OreBoxBar",
             "setting": "Features.OreBoxBar.Enabled",
+            "default": true,
             "description": "Mod.OreBoxBar.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.SelectedOres",
             "setting": "Features.SelectedOres.Enabled",
+            "default": true,
             "description": "Mod.SelectedOres.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.CharacterMenu",
             "setting": "Features.CharacterMenu.Enabled",
+            "default": true,
             "description": "Mod.CharacterMenu.Info"
         },
         {
             "type": "key",
             "name": "Mod.CharacterMenuKey",
             "setting": "Features.CharacterMenu.Key",
+            "default": "TAB",
             "description": "Mod.CharacterMenuKey.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.Crouch",
             "setting": "Features.Crouch.Enabled",
+            "default": true,
             "description": "Mod.Crouch.Info"
         },
         {
             "type": "key",
             "name": "Mod.CrouchKey",
             "setting": "Features.Crouch.Key",
+            "default": "LEFT_CONTROL",
             "modifiers": true,
             "description": "Mod.CrouchKey.Info"
         },
@@ -152,40 +178,47 @@
             "type": "toggle",
             "name": "Mod.GetUp",
             "setting": "Features.GetUpExitsMore.Enabled",
+            "default": true,
             "description": "Mod.GetUp.Info"
         },
         {
             "type": "header",
-            "name": "Mod.Header.Interface"
+            "name": "Mod.Header.Interface",
+            "icon": "Assets/Icons/UI_Icon_Loupe_Open.png"
         },
         {
             "type": "toggle",
             "name": "Mod.Vendors",
             "setting": "Features.VendorsShowOwned.Enabled",
+            "default": true,
             "description": "Mod.Vendors.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.Keybinds",
             "setting": "Features.SortKeybinds.Enabled",
+            "default": true,
             "description": "Mod.Keybinds.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.MenuKeybinds",
             "setting": "Features.KeybindsInMainMenu.Enabled",
+            "default": true,
             "description": "Mod.MenuKeybinds.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.MainMenu",
             "setting": "Features.MainMenu.Enabled",
+            "default": true,
             "description": "Mod.MainMenu.Info"
         },
         {
             "type": "choice",
             "name": "Mod.MenuAlign",
             "setting": "Features.MainMenu.Align",
+            "default": "Centre",
             "description": "Mod.MenuAlign.Info",
             "choices": [
                 { "value": "Centre", "name": "Mod.MenuAlign.Centre" },
@@ -196,16 +229,19 @@
             "type": "toggle",
             "name": "Mod.KeyHints",
             "setting": "Features.KeyHints.Enabled",
+            "default": true,
             "description": "Mod.KeyHints.Info"
         },
         {
             "type": "header",
-            "name": "Mod.Header.Quests"
+            "name": "Mod.Header.Quests",
+            "icon": "GraduateCap"
         },
         {
             "type": "choice",
             "name": "Mod.Tutorials",
             "setting": "Features.SkipTutorials.Show",
+            "default": "Enabled",
             "description": "Mod.Tutorials.Info",
             "choices": [
                 { "value": "Enabled", "name": "Mod.Tutorials.Enabled" },
@@ -217,34 +253,40 @@
             "type": "toggle",
             "name": "Mod.NoFreeKit",
             "setting": "Features.NoFreeJewelleryKit.Enabled",
+            "default": false,
             "description": "Mod.NoFreeKit.Info"
         },
         {
             "type": "toggle",
             "name": "Mod.AutoTrack",
             "setting": "Features.DontAutoTrackQuests.Enabled",
+            "default": true,
             "description": "Mod.AutoTrack.Info"
         },
         {
             "type": "header",
-            "name": "Mod.Header.Commissions"
+            "name": "Mod.Header.Commissions",
+            "icon": "Quest"
         },
         {
             "type": "toggle",
             "name": "Mod.Commissions",
             "setting": "Features.CommissionsBar.Enabled",
+            "default": true,
             "description": "Mod.Commissions.Info"
         },
         {
             "type": "key",
             "name": "Mod.ToggleKey",
             "setting": "Features.CommissionsBar.ToggleKey",
+            "default": "J",
             "description": "Mod.ToggleKey.Info"
         },
         {
             "type": "choice",
             "name": "Mod.ToggleSize",
             "setting": "Features.CommissionsBar.ToggleSize",
+            "default": "Large",
             "description": "Mod.ToggleSize.Info",
             "choices": [
                 { "value": "Small", "name": "Mod.ToggleSize.Small" },
@@ -256,6 +298,7 @@
             "type": "toggle",
             "name": "Mod.SharedLocation",
             "setting": "Features.CommissionsBar.SharedLocation",
+            "default": true,
             "description": "Mod.SharedLocation.Info"
         }
     ]

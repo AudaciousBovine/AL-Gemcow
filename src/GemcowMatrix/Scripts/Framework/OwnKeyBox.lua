@@ -4,6 +4,7 @@
     then. Escape cancels that, and a right click unbinds it. The engine's own key picker is over it, but can't be seen.
 
     - OwnKeyBox.Make(owner, look) is one. Look has the Key it starts with, by its name in UE4SS, and OnPick(key).
+      Shift, Ctrl and Alt can only be picked if it has IsAny. OnCant(name) gets the game's name for a key that can't be.
     - box.Piece is what goes on the screen. box.Catcher is what gets the clicks. It can go over something bigger.
     - box:Set(key) shows another key.
     - box:Step(seconds) looks at the mouse. Call it once a frame. Gives back true if it was just clicked.
@@ -25,7 +26,8 @@ local NO_KEY, CANCEL = "None", "Escape" -- the game's names for them
 local function ShowKey(self, name) self.Catcher:SetSelectedKey({ Key = { KeyName = FName(name) } }) end
 
 function OwnKeyBox.Make(owner, look)
-    local self = setmetatable({ Owner = owner, OnPick = look.OnPick, Clicks = RightClick.Count() }, OwnKeyBox)
+    local self = setmetatable({ Owner = owner, OnPick = look.OnPick, OnCant = look.OnCant,
+        IsAny = look.IsAny, Clicks = RightClick.Count() }, OwnKeyBox)
     self.Button = OwnButton.Make(owner, { Words = Text("Keybinds.PressAKey"), Kind = "Control" })
     self.Holder = Pieces.Plain("Overlay", owner)
     self.Button:Carry(self.Holder, Pieces.MIDDLE)
@@ -60,13 +62,15 @@ function OwnKeyBox:ShowWaiting(isWaiting)
     self.Holder:SetVisibility(isWaiting and Pieces.HIDDEN or Pieces.CLICK_THROUGH)
 end
 
--- What was just pressed. Nothing changes for Escape, or a key that UE4SS can't hear.
+-- What was just pressed. Nothing changes for Escape, or a key that can't be used, such as one UE4SS can't hear.
 function OwnKeyBox:TakeKey()
     local name = self.Catcher.SelectedKey.Key.KeyName:ToString()
     ShowKey(self, NO_KEY) -- so the same one can be picked again
     if name == NO_KEY or name == CANCEL then return end
     local key = GameKeys.NameOf(name)
-    if (Key[key] or GameKeys.Modifier(key)) and key ~= self.Key then self.OnPick(key) end
+    if key == self.Key then return end
+    if Key[key] or self.IsAny and GameKeys.Modifier(key) then return self.OnPick(key) end
+    if self.OnCant then self.OnCant(name) end
 end
 
 function OwnKeyBox:Step()

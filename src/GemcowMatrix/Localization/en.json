@@ -74,6 +74,7 @@
     "Keybinds.CantUse": "{key} can't be used for this.",
 
     "Mod.Subtitle": "Core and Quality of Life",
+    "Mod.Description": "A little mod that grew into the core of all things GEMCOW, enjoy Quality of Life Features and Fixes as well as a complete UI Overhaul! Most of my other mods require this as its BEATING HEART.",
     "Mod.Header.Gameplay": "Gameplay",
     "Mod.Header.Interface": "Interface",
     "Mod.Header.Quests": "Quests and Tutorials",
@@ -130,8 +131,8 @@
     "Mod.Vendors.Info": "Shops and crafting show how many of each item you already own, like 3 (1).",
     "Mod.Keybinds": "Sort Keybinds",
     "Mod.Keybinds.Info": "Sorts the keys in the game's Keybinds settings by where you use them.",
-    "Mod.MainMenu": "Gemcow Main Menu",
-    "Mod.MainMenu.Info": "Shows our own version of the main menu in place of the game's.",
+    "Mod.MainMenu": "Gemcow Menus",
+    "Mod.MainMenu.Info": "Shows our own version of the main menu, New Game and Mod Configuration in place of the game's.",
     "Mod.MenuAlign": "Main Menu Alignment",
     "Mod.MenuAlign.Info": "Where the icon and words are in the main menu's big buttons.",
     "Mod.MenuAlign.Centre": "Centre",

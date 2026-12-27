@@ -2,6 +2,8 @@
     "format": 1,
     "name": "Gemcow Settings",
     "subtitle": "Mod.Subtitle",
+    "description": "Mod.Description",
+    "icon": "Assets/Icons/UI_Icon_MCM.png",
     "author": "AudaciousBovine",
     "version": "1.0.0",
     "menuButtons": [
@@ -12,7 +14,8 @@
             "type": "toggle",
             "name": "Mod.ShortName",
             "setting": "ShortName",
-            "description": "Mod.ShortName.Info"
+            "description": "Mod.ShortName.Info",
+            "default": false
         }
     ]
 }
