@@ -7,7 +7,7 @@
     - window:Put(piece, side, across, top, width, height) puts something in it. Side is OwnWindow.LEFT, MIDDLE or RIGHT:
       what it stays lined up with if the window gets wider. Across is how far it is from there, and top is how far down.
       Leave out the width and height to let it be its own size, so it grows away from its side.
-    - window:Widen(width) makes the window wider. It stays in the middle.
+    - window:Widen(width) makes the window wider, and window:Resize(width, height) sets both. It stays in the middle.
     - window:Holder() is what to make its pieces for, or nil once it's gone. window:Close() fades it out.
 ]]
 
@@ -41,7 +41,12 @@ function OwnWindow:Put(piece, side, across, top, width, height)
     if width then slot:SetSize({ X = width, Y = height }) else slot:SetAutoSize(true) end
 end
 
-function OwnWindow:Widen(width) self.Slot:SetSize({ X = width, Y = self.Height }) end
+function OwnWindow:Widen(width) self:Resize(width, self.Height) end
+
+function OwnWindow:Resize(width, height)
+    self.Height = height
+    self.Slot:SetSize({ X = width, Y = height })
+end
 
 function OwnWindow:Holder() return self.Screen:Holder() end
 

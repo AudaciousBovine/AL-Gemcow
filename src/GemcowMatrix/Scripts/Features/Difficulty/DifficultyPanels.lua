@@ -8,11 +8,12 @@
       and its Details. Those are rows too, as many as you like, since the list scrolls. Without any it shows the Rows
       again. The other words are what's on its button.
 
-    A row has a Label and a Value, and maybe an Icon before the label and a ValueIcon before the value.
+    A row has a Label and a Value, and maybe an Icon before the label.
     Place(piece, width, height) puts the panel on the screen and gives back its slot. That's first, since words can only
     be measured once they're on the screen.
-    Both give back a panel. panel:Show(isShown) fades it, and panel:Look(seconds) moves that along. The big one has its
-    Button.
+    DifficultyPanels.Rows(owner, rows, width, preset) is only the list, for somewhere else. Preset is from Style.Text.
+    The other two give back a panel. panel:Show(isShown) fades it, and panel:Look(seconds) moves that along. The big one
+    has its Button.
 ]]
 
 local Icons = require("Framework.Icons")
@@ -64,25 +65,18 @@ local function TallOf(piece)
     return math.ceil(piece:GetDesiredSize().Y / Style.STEP) * Style.STEP
 end
 
-local function AddIcon(owner, line, picture, size, colour)
-    if not picture then return end
-    Pieces.NextInLine(line, Pieces.InBox(owner, Pieces.Picture(owner, picture, colour), size, size), 0)
-end
-
-local function MakeRows(owner, rows, width, preset)
+function DifficultyPanels.Rows(owner, rows, width, preset)
     local list = Pieces.Plain("VerticalBox", owner)
     for i, row in ipairs(rows) do
-        local line = Pieces.Plain("Overlay", owner)
-        local left, right = Pieces.Plain("HorizontalBox", owner), Pieces.Plain("HorizontalBox", owner)
+        local line, left = Pieces.Plain("Overlay", owner), Pieces.Plain("HorizontalBox", owner)
         local label = Pieces.Words(owner, row.Label, preset, COLOURS.Text)
         label.WrapTextAt = width - VALUE_ROOM - (row.Icon and ICON + SPACE.Medium or 0)
-        AddIcon(owner, left, row.Icon, ICON, COLOURS.Icon)
+        if row.Icon then
+            Pieces.NextInLine(left, Pieces.InBox(owner, Pieces.Picture(owner, row.Icon, COLOURS.Icon), ICON, ICON), 0)
+        end
         Pieces.NextInLine(left, label, row.Icon and SPACE.Medium or 0)
-        AddIcon(owner, right, row.ValueIcon, Style.Card.Icon, COLOURS.White)
-        Pieces.NextInLine(right, Pieces.Words(owner, row.Value, preset, COLOURS.Icon),
-            row.ValueIcon and SPACE.Small or 0)
         Pieces.Layer(line, left, Pieces.LEFT, Pieces.MIDDLE)
-        Pieces.Layer(line, right, Pieces.RIGHT, Pieces.MIDDLE)
+        Pieces.Layer(line, Pieces.Words(owner, row.Value, preset, COLOURS.Icon), Pieces.RIGHT, Pieces.MIDDLE)
         list:AddChildToVerticalBox(Pieces.InBox(owner, line, width)):SetPadding({ Left = 0,
             Top = i > 1 and SPACE.Medium or 0, Right = 0, Bottom = 0 })
     end
@@ -93,7 +87,7 @@ function DifficultyPanels.Small(owner, look, place)
     local self = New(owner, place, SMALL_WIDTH)
     local width = SMALL_WIDTH - EDGE * 2
     local name = Pieces.Words(owner, look.Name, TEXT.Header, COLOURS.Icon)
-    local rows = MakeRows(owner, look.Rows, width, TEXT.Medium)
+    local rows = DifficultyPanels.Rows(owner, look.Rows, width, TEXT.Medium)
     name:SetJustification(1) -- in the middle
     Put(self, Pieces.InBox(owner, name, width), EDGE, SPACE.Medium)
     local top = SPACE.Medium + TallOf(name) + SPACE.Small
@@ -125,7 +119,7 @@ function DifficultyPanels.Big(owner, look, words, onAccept, place)
     self.Button = button
 
     local scroll = OwnScroll.Make(owner)
-    scroll:AddChild(MakeRows(owner, look.Details or look.Rows, width, TEXT.Large))
+    scroll:AddChild(DifficultyPanels.Rows(owner, look.Details or look.Rows, width, TEXT.Large))
     Put(self, scroll, EDGE, top, width + OwnScroll.WIDTH, buttonTop - SPACE.Large - top) -- its bar is beside the rows
     self.Piece:SetVisibility(Pieces.HIDDEN)
     return self

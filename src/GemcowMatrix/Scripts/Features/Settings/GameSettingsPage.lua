@@ -7,10 +7,10 @@
     - GameSettingsPage.Show(window, player, isSeparate, start, section) puts ours over a Settings page that's open.
       IsSeparate is for the copy over the main menu, which nothing else is on. Start and section are the tab and subtab
       to begin on.
-    - Difficulty opens the game's own page.
     - Shares the on/off switch of our main menu, Gemcow Menus.
 ]]
 
+local DifficultyPage = require("Features.Difficulty.DifficultyPage")
 local Follow = require("Framework.Follow")
 local GameRows = require("Features.Settings.GameRows")
 local GraphicsRows = require("Features.Settings.GraphicsRows")
@@ -19,7 +19,6 @@ local Icons = require("Framework.Icons")
 local Localization = require("Framework.Localization")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
-local SettingRow = require("Framework.SettingRow")
 local SettingsScreen = require("Framework.SettingsScreen")
 local SettingsTabs = require("Features.Settings.SettingsTabs")
 local State = require("Framework.State.State")
@@ -34,6 +33,7 @@ local PAGE_CLASS = FOLDER .. "WBP_PauseMenu.WBP_PauseMenu_C"
 local BUTTON_CLASS = FOLDER .. "WBP_MenuButton.WBP_MenuButton_C"
 local CLICK = "BndEvt__WBP_MenuButton_WBP_GCMCButton_" -- part of the name of what a click on one of those runs
 local LAYER = 2000 -- above everything else, the same as Mod Configuration
+local DIFFICULTY_CLASS = "WBP_DifficultySelector_C"
 local FRAMES_TO_CHANGE = 2 -- for the game to change its own words to another language
 
 local PREVIEW, PREVIEW_HEIGHT = "/Script/GCMC.ComfortVisualPreview", 240
@@ -69,12 +69,13 @@ local function Press(window, button)
 end
 
 -- Showing the game's page again isn't needed when it's fading out over the main menu.
-local function Close(isKept)
+local function Close()
     local closing, window = open, Window()
     if not closing then return end
     open = nil
+    DifficultyPage.Close()
     closing.Screen:Close()
-    if window and (isKept or not closing.IsSeparate) then ShowWindow(window, closing.IsSeparate, true) end
+    if window and not closing.IsSeparate then ShowWindow(window, closing.IsSeparate, true) end
 end
 
 -- Leaves the way the game's own button does: back to the pause menu, or the main menu.
@@ -86,13 +87,6 @@ end
 
 local function OnLeaves(window)
     if open and open.Path == PathOf(window) then Close() end
-end
-
-local function OpenTheirs(button)
-    local window = Window()
-    if not window then return end
-    Press(window, "Button_Setting_" .. button)
-    Close(true)
 end
 
 -- The same page again, for a new language or how the tabs line up.
@@ -107,9 +101,21 @@ local function Reopen()
     end)
 end
 
+-- The game's version of the Difficulty page, which is on its first tab.
+local function FindDifficulty()
+    local window = Window()
+    local list = window and window.VerticalBox_Gameplay
+    for i = 0, list and list:GetChildrenCount() - 1 or -1 do
+        local piece = list:GetChildAt(i)
+        if piece:GetClass():GetFName():ToString() == DIFFICULTY_CLASS then return piece end
+    end
+    return nil
+end
+
 local function AddDifficulty(add, owner)
-    add(SettingRow.Action(owner, { Name = Text("Settings.Difficulty"), Words = Text("Settings.Open"),
-        Explain = Text("Settings.Difficulty.Info"), OnClick = function() OpenTheirs("GamePlay") end }))
+    local window = Window()
+    add(DifficultyPage.Make(owner, { Player = window:GetOwningPlayer(), Layer = LAYER, Find = FindDifficulty,
+        BackWords = window.Button_Return.Text:ToString() }, attempt))
 end
 
 -- The moving picture that shows what the visual aids look like. It's the game's own piece. The rest of the page is fine

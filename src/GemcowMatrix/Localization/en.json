@@ -28,6 +28,10 @@
     "NewGame.Inherit": "Inherit Vermilion House",
     "NewGame.Cancel": "Cancel",
     "Difficulty.Accept": "Accept Fortune",
+    "Difficulty.Change": "Change Difficulty",
+    "Difficulty.Change.Info": "Opens the cards, so you can pick another one for this save.",
+    "Difficulty.Lock.Info": "Keeps this difficulty for the rest of this save. This can't be undone.",
+    "Difficulty.Lock.Ask": "Once it's locked, this save keeps this difficulty for good, and you can't change it again. Lock it?",
 
     "Vendors.Owned": "{heading} (Owned)",
 
@@ -144,8 +148,6 @@
     "Settings.ApplyGraphics": "Use These Graphics",
     "Settings.Apply.Info": "Nothing changes on the screen until you press this.",
     "Settings.Difficulty": "Difficulty",
-    "Settings.Difficulty.Info": "Opens the game's own page, where you can change the difficulty of this save.",
-    "Settings.Open": "Open",
     "Settings.ApplyOther": "Use These Settings",
     "Settings.Screen": "Screen",
     "Settings.Graphics": "Graphics",

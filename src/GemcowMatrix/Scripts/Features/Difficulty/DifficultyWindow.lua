@@ -11,7 +11,8 @@
     - Cards, from easiest to hardest, up to six. Each has its Value, its Picture, and what DifficultyPanels
       shows: its Name, its Rows, and maybe Words and Details.
     - AcceptWords and OnAccept(value), and BackWords and OnBack.
-    - Window, the full name of the game's window behind it that Escape closes.
+    - Window, the full name of the game's window behind it that Escape closes. Leave it out if something else listens
+      for Escape, and have that run window:Back().
     - OnProblem, for if it stops working.
     window:Close() fades it out.
 ]]
@@ -88,7 +89,7 @@ end
 function DifficultyWindow:Deal()
     if self.Picked then self.Picked.Big:Show(false) end
     self.Picked, self.Lifted, self.IsReady = nil, nil, false
-    self.Guard:Block(false)
+    if self.Guard then self.Guard:Block(false) end
     self.HintFade:To({ Opacity = 1 }, Style.Fade.In)
     self:SetBlurred(false)
     for i, card in ipairs(self.Cards) do
@@ -131,7 +132,7 @@ function DifficultyWindow:Pick(card)
         end)
         self.Buttons[#self.Buttons + 1] = card.Big.Button
     end
-    self.Guard:Block(true)
+    if self.Guard then self.Guard:Block(true) end
     self.HintFade:To({ Opacity = 0 }, Style.Fade.Out)
     self:SetBlurred(true)
     self:PutOnTop(card)
@@ -154,7 +155,7 @@ end
 local function MakeLooker(self)
     local looker = {}
     function looker.Look(_, seconds)
-        if self.Picked and self.Guard:WasPressed() then self:Deal() end
+        if self.Picked and self.Guard and self.Guard:WasPressed() then self:Deal() end
         for _, slide in ipairs(self.Slides) do slide:Look(seconds) end
         local over, clicked
         for _, card in ipairs(self.Cards) do
@@ -191,7 +192,7 @@ function DifficultyWindow.New(player, look, attempt)
             Width = BACK_WIDTH, OnClick = function() self:Back() end })
         Put(self, back.Piece, CORNER, CORNER, BACK_EDGE, -BACK_EDGE)
         back:Fit()
-        self.Guard = EscapeGuard.New(owner, self.Screen.Canvas, look.Window)
+        if look.Window then self.Guard = EscapeGuard.New(owner, self.Screen.Canvas, look.Window) end
         self:Deal()
         self.Buttons = { MakeLooker(self), back }
         OwnButton.Watch(owner, self.Buttons, player, attempt, look.OnProblem)

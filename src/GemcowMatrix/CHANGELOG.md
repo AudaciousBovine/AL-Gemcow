@@ -76,6 +76,7 @@
 - The main menu is our own version now, made to work like the game's. The buttons are a little narrower, the icons are bigger, every button has one, and they're in a new order.
 - New Game opens our own window to name your save, with **Inherit Vermilion House** in place of Create Save.
 - Picking a difficulty for a new save is a tarot reading now. The cards are dealt in a row, lift up under the mouse to show what they do, and picking one shows more about it before you Accept Fortune. Tight has the copper card.
+- Difficulty has its own page in Settings, with the same cards for changing it. Locking it asks first, since it's for good.
 - The main menu and New Game fade in and out instead of popping.
 - The main menu fades away behind Settings and Mod Configuration, so it doesn't show through.
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
