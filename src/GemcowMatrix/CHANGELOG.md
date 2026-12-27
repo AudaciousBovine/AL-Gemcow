@@ -79,6 +79,7 @@
 - The main menu fades away behind Settings and Mod Configuration, so it doesn't show through.
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
 - Buttons from other mods show up on it too. Mod makers can list one in their `mod.json`, with a number for its place, and its own picture as the icon.
+- Settings has the same look as Mod Configuration, with a tab each for Gameplay, Display, Audio and Other. The rest still open the game's own page.
 - A language bar in the bottom right corner changes the game's language from any of our menus. QQ and Discord are smaller, and in the bottom left corner now.
 - The icons and words can be in the middle of the buttons or at the left. The tabs in Mod Configuration have their own setting for it.
 - With Gemcow Settings, the Mod Configuration menu has the same look.

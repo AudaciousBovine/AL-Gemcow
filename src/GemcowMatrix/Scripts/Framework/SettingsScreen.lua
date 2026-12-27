@@ -7,7 +7,7 @@
     - SettingsScreen.New(player, look, attempt) puts one up. Look has its Layer, OnReturn, ReturnWords and Tabs, and the
       Window behind it that Escape closes, by its full name. Each tab has a Name, maybe an Icon, and Sections. Each
       section has a Name, an Icon, and Fill(add, owner), which runs the first time it's shown. It makes the page's rows
-      with SettingRow, and calls add(row) for each.
+      with SettingRow, and calls add(row) for each. A tab that only opens something else has OnClick instead.
     - Look can also have OnLanguage, for when the language is changed, and Place and Section, to start on another page.
       IsLeft puts the tabs' icons and names at the left side.
     - Each section is a subtab. A tab with only one has no bar and no subtab name, and its page gets that space.
@@ -134,6 +134,7 @@ end
 
 function SettingsScreen:Pick(place)
     if place == self.Place then return end
+    if self.Tabs[place].OnClick then return self.Tabs[place].OnClick() end
     local old = self.Made[self.Place]
     if old then
         if old.Line then Show(old.Line, false) end

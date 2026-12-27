@@ -5,6 +5,7 @@
     for only the buttons.
 ]]
 
+local GameSettingsPage = require("Features.Settings.GameSettingsPage")
 local NewGameWindow = require("Features.MainMenu.NewGameWindow")
 local Pieces = require("Framework.Pieces")
 local WhenGone = require("Framework.WhenGone")
@@ -38,10 +39,12 @@ end
 
 function MenuActions.PatchNotes(player) StaticFindObject(PATCH_NOTES):OpenPatchNoteHistory(player) end
 
+-- The game opens its own page, and ours goes over it.
 function MenuActions.Settings(player)
     local window = Pieces.Make(SETTINGS_CLASS, player)
     window.FromMainMenu = true -- opens straight to the settings
     window:AddToViewport(LAYER)
+    GameSettingsPage.Show(window, player, true)
 end
 
 -- Our menu is put away while they play, like the game's. They close themselves.

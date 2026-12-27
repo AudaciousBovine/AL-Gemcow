@@ -65,8 +65,8 @@ return {
             Enabled = true,
         },
 
-        -- Gemcow Menus: our own main menu, New Game window and Mod Configuration screen. Turn this off to get the
-        -- game's back.
+        -- Gemcow Menus: our own main menu, New Game window, Settings and Mod Configuration screens. Turn this off
+        -- to get the game's back.
         MainMenu = {
             Enabled = true,
 

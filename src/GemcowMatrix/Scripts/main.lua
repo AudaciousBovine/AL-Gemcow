@@ -34,10 +34,12 @@ local FEATURES = {
     "QualityOfLife.KeyHints",
     "Features.CommissionsBar.CommissionsBar",
     "Features.MainMenu.MainMenu",
+    "Features.Settings.GameSettingsPage",
 }
 
 -- Features that share one group of settings in config.lua. The rest have their own, with the same name.
-local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys" }
+local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys",
+    GameSettingsPage = "MainMenu" }
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"

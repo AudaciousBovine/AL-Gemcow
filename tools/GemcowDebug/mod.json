@@ -4,6 +4,7 @@
     "subtitle": "Private testing tool",
     "author": "AudaciousBovine",
     "version": "1.0.0",
+    "icon": "JewelryDesign_BeetleGem",
     "settings": [
         {
             "type": "toggle",
