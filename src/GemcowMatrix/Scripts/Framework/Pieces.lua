@@ -150,6 +150,16 @@ end
 -- Makes a text field use the game's font, in one of its sizes.
 function Pieces.UseGameFont(field, size) field:SetFont(Pieces.Load(TEXT_STYLES .. size).FontInfo) end
 
+-- The text sizes for our own menus. The game's are different, such as 15 for its M.
+Pieces.OUR_SIZES = { M = 16 }
+
+-- The game's font on a plain "TextBlock", in one of our own sizes.
+function Pieces.UseOurFont(text, size)
+    Pieces.UseGameFont(text, size)
+    text.Font.Size = Pieces.OUR_SIZES[size]
+    text:SetFont(text.Font)
+end
+
 -- Makes an "EditableTextBox" look like the one for a jewellery preset's name: its frame, colours, font and spacing.
 -- Do this before putting it in anything, since it only reads its style when it's first drawn.
 function Pieces.UseTextBoxStyle(box)

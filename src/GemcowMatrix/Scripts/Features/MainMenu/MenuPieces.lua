@@ -16,11 +16,10 @@ local Pieces = require("Framework.Pieces")
 local MenuPieces = {}
 MenuPieces.__index = MenuPieces
 
--- The sizes and places on the game's own menu.
+-- About where things are on the game's own menu, in steps of 4. These are the real sizes on the screen.
 local LAYER = 2
-local SCALE = 0.77
-local LEFT, FROM_BOTTOM = 274.3, 80.8
-local LOGO_WIDTH, LOGO_HEIGHT, LOGO_INDENT, LOGO_GAP = 851.9, 285.7, 26, 36.8
+local LEFT, FROM_BOTTOM = 272, 80
+local LOGO_WIDTH, LOGO_HEIGHT, LOGO_INDENT, LOGO_GAP = 656, 220, 20, 28
 local SMALL_GAP, SMALL_RIGHT = 80, 200
 local WIPE, HOW_FAR = "/Game/AGCMC/UIMisc/TextStyles/M_RetainerFade_Inst", "Progress"
 local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
@@ -36,8 +35,6 @@ local function AddColumn(menu, canvas, holder)
     menu.Big = Pieces.Plain("VerticalBox", holder)
     column:AddChildToVerticalBox(menu.Wiper):SetPadding(Edges(LOGO_INDENT))
     column:AddChildToVerticalBox(menu.Big):SetPadding(Edges(0, LOGO_GAP))
-    column:SetRenderTransformPivot({ X = 0.0, Y = 0.5 })
-    column:SetRenderScale({ X = SCALE, Y = SCALE })
     local slot = canvas:AddChildToCanvas(column)
     slot:SetAnchors({ Minimum = { X = 0.0, Y = 0.5 }, Maximum = { X = 0.0, Y = 0.5 } })
     slot:SetAlignment({ X = 0.0, Y = 0.5 })

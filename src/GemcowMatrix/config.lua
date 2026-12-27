@@ -68,6 +68,9 @@ return {
         -- Our own version of the main menu. Turn this off to get the game's back.
         MainMenu = {
             Enabled = true,
+
+            -- Where the icon and words are in the big buttons: "Centre" or "Left".
+            Align = "Centre",
         },
 
         -- Shows the mod's keycaps and your real keys in the game's own hints, such as the list in the corner.

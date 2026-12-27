@@ -73,7 +73,9 @@
 - The Keybinds settings are in the main menu too, so you don't have to load a save to change a key.
 
 #### Gemcow Main Menu
-- The main menu is our own version now, made to look and work like the game's. Buttons from other mods show up on it too.
+- The main menu is our own version now, made to work like the game's. The buttons are a little narrower, the icons are bigger, and Quit to Desktop has one.
+- Buttons from other mods show up on it too. Mod makers can list one in their `mod.json`, with a number for its place.
+- The icons and words can be in the middle of the buttons or at the left.
 - Can be turned off in the mod's settings, which brings the game's back right away.
 
 #### Key Hints

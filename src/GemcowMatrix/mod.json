@@ -183,6 +183,16 @@
             "description": "Mod.MainMenu.Info"
         },
         {
+            "type": "choice",
+            "name": "Mod.MenuAlign",
+            "setting": "Features.MainMenu.Align",
+            "description": "Mod.MenuAlign.Info",
+            "choices": [
+                { "value": "Centre", "name": "Mod.MenuAlign.Centre" },
+                { "value": "Left", "name": "Mod.MenuAlign.Left" }
+            ]
+        },
+        {
             "type": "toggle",
             "name": "Mod.KeyHints",
             "setting": "Features.KeyHints.Enabled",

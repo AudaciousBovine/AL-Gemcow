@@ -4,6 +4,9 @@
     "subtitle": "Mod.Subtitle",
     "author": "AudaciousBovine",
     "version": "1.0.0",
+    "menuButtons": [
+        { "number": 19, "icon": "JewelryDesign_GearGem" }
+    ],
     "settings": [
         {
             "type": "toggle",

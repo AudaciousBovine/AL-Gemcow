@@ -4,12 +4,13 @@
     talks to it, and it comes back if ours ever fails or gets turned off.
 
     The game's menu is only asked for its translated words, its logo, and which buttons are hidden, such as Continue
-    when there are no saves. If it doesn't have one of those anymore, ours has its own. Buttons that other mods add to
-    the game's menu, such as Gemcow Settings, show up on ours in the same place.
+    when there are no saves. If it doesn't have one of those anymore, ours has its own. MenuList has the buttons that
+    other mods add, such as Gemcow Settings.
 ]]
 
 local Follow = require("Framework.Follow")
 local MenuActions = require("Features.MainMenu.MenuActions")
+local MenuList = require("Features.MainMenu.MenuList")
 local MenuPieces = require("Features.MainMenu.MenuPieces")
 local OwnButton = require("Framework.OwnButton")
 local Pieces = require("Framework.Pieces")
@@ -21,24 +22,27 @@ local MainMenu = {}
 local MENU_FOLDER, TEXTURES = "/Game/AGCMC/MenuAndSetting/", "/Game/AGCMC/UIMisc/Texture/"
 local MENU, MENU_CLASS = "WBP_Menu_C", MENU_FOLDER .. "WBP_Menu.WBP_Menu_C"
 local BUTTON_CLASS = MENU_FOLDER .. "WBP_MenuButton.WBP_MenuButton_C"
-local ITS_CLICK = "WBP_GCMCButton_" -- in the name of what a game button runs when it's clicked
 local LOGO = MENU_FOLDER .. "logo_en"
 local WIPE_IN, WIPE_OUT = 2, 1 -- seconds, the same as the game
 
--- Our buttons, top to bottom. Game is what the game calls its own one.
+-- Our buttons. Number is the place, from the bottom up, with room for other mods between them. Game is what the game
+-- calls its own one.
 local BIG = {
-    { Name = "Continue", Game = "WBP_MenuButton_Continue" },
-    { Name = "NewGame", Game = "WBP_MenuButton_NewSave" },
-    { Name = "LoadGame", Game = "WBP_MenuButton_LoadSave" },
-    { Name = "PatchNotes", Game = "Button_PatchNotes_0" },
-    { Name = "Settings", Game = "WBP_MenuButton_Setting", Icon = TEXTURES .. "T_Icon_Cog" },
-    { Name = "Credits", Game = "WBP_MenuButton_Credits" },
-    { Name = "Quit", Game = "WBP_MenuButton_Quit", Icon = TEXTURES .. "T_Icon_Exit" },
+    { Number = 60, Name = "Continue", Game = "WBP_MenuButton_Continue" },
+    { Number = 50, Name = "NewGame", Game = "WBP_MenuButton_NewSave" },
+    { Number = 40, Name = "LoadGame", Game = "WBP_MenuButton_LoadSave" },
+    { Number = 30, Name = "PatchNotes", Game = "Button_PatchNotes_0" },
+    { Number = 20, Name = "Settings", Game = "WBP_MenuButton_Setting", Icon = TEXTURES .. "T_Icon_Cog" },
+    { Number = 10, Name = "Credits", Game = "WBP_MenuButton_Credits" },
+    { Number = 0, Name = "Quit", Game = "WBP_MenuButton_Quit", Icon = TEXTURES .. "T_Icon_Exit" },
 }
 local SMALL = {
     { Name = "QQ", Icon = TEXTURES .. "T_Icon_QQ", IsLabel = true }, -- only a number to read, like on the game's
     { Name = "Discord", Icon = TEXTURES .. "T_Icon_Discord" },
 }
+
+local NUMBERS = {} -- by the game's names
+for _, info in ipairs(BIG) do NUMBERS[info.Game] = info.Number end
 
 local shown -- our menu, the game's one, the buttons being watched, and what they said when they were made
 local attempt, log, isActive
@@ -50,12 +54,6 @@ local function GameMenu()
 end
 
 local function PathOf(object) return object:GetFullName():match("^%S+%s+(.+)$") end
-
--- One of the game's buttons, or nil if it isn't there anymore.
-local function GameButton(menu, name)
-    local worked, button = pcall(function() return menu[name] end)
-    return worked and button and Pieces.IsReal(button) and button or nil
-end
 
 local function TakeDown()
     if not shown then return end
@@ -76,28 +74,17 @@ local function Run(what, fn)
     end
 end
 
--- Clicks one that another mod added, the same way the game does it.
-local function ClickTheirs(path)
-    local button, click = StaticFindObject(path), nil
-    if not Pieces.IsReal(button) then error("that button is gone", 0) end
-    button:GetClass():ForEachFunction(function(fn)
-        local name = fn:GetFName():ToString()
-        if name:find("^BndEvt") and name:find(ITS_CLICK, 1, true) then click = name end
-    end)
-    if not click then error("the game's button has no click", 0) end
-    button[click](button)
-end
-
 local function SetSeen(isSeen)
     local holder = shown and shown.Menu:Holder()
     if holder then holder:SetVisibility(isSeen and Pieces.ONLY_INSIDE or Pieces.HIDDEN) end
 end
 
 local function LookFor(info, menu, player)
-    local game = info.Game and GameButton(menu, info.Game)
+    local game = info.Game and MenuList.OnGame(menu, info.Game)
     if game and game:GetVisibility() == Pieces.HIDDEN then return nil end
     local words = game and game.ButtonText:ToString() or ""
     return {
+        Number = info.Number,
         Words = words ~= "" and words or Text("MainMenu." .. info.Name),
         Icon = info.Icon,
         OnClick = not info.IsLabel and function()
@@ -108,55 +95,39 @@ local function LookFor(info, menu, player)
     }
 end
 
--- The ones other mods added, by the game's button that they come after.
-local function TheirButtons(menu)
-    local ours, theirs, after = {}, {}, "WBP_MenuButton_Setting"
-    for _, info in ipairs(BIG) do
-        local game = GameButton(menu, info.Game)
-        if game then ours[game:GetAddress()] = info.Game end
-    end
-    local settings = GameButton(menu, after)
-    local list = settings and settings:GetParent()
-    if not (list and Pieces.IsReal(list)) then return theirs end
-    for i = 0, list:GetChildrenCount() - 1 do
-        local button = list:GetChildAt(i)
-        local name = ours[button:GetAddress()]
-        if name then
-            after = name
-        elseif button:GetClass():GetFName():ToString() == "WBP_MenuButton_C"
-            and button:GetVisibility() ~= Pieces.HIDDEN then
-            local path = PathOf(button)
-            local picture = Pieces.IsReal(button.TextureIcon) and button.TextureIcon or nil
-            theirs[after] = theirs[after] or {}
-            table.insert(theirs[after], { Words = button.ButtonText:ToString(), Icon = picture,
-                OnClick = function() Run("Another mod's button", function() ClickTheirs(path) end) end })
-        end
-    end
-    return theirs
+-- One that another mod added. If it's on the game's menu and that didn't work, going back there might. Otherwise it's
+-- that mod's own problem, so ours stays.
+local function LookForTheirs(info)
+    return { Number = info.Number, Words = info.Words, Icon = info.Icon, OnClick = function()
+        if info.OnGame then return Run(info.Words, info.Click) end
+        attempt(info.Words, info.Click)
+    end }
 end
 
--- Everything that should be on it now, and one line with all the words, to tell if any of it changed.
+local function IsHigher(a, b)
+    if a.Number ~= b.Number then return a.Number > b.Number end
+    return a.Words < b.Words
+end
+
+-- Everything that should be on it now, and all the words with how they're lined up, to tell if any of it changed.
 local function WhatToShow(menu, player)
-    local big, small, words = {}, {}, {}
-    local function Add(list, look)
-        if not look then return end
-        list[#list + 1] = look
-        words[#words + 1] = look.Words
-    end
-    local worked, theirs = pcall(TheirButtons, menu)
-    if not worked then
-        log("Other mods' buttons couldn't be read: " .. tostring(theirs))
-        theirs = {}
-    end
-    for _, info in ipairs(BIG) do
-        Add(big, LookFor(info, menu, player))
-        for _, look in ipairs(theirs[info.Game] or {}) do Add(big, look) end
-    end
+    local align = isActive().Align
+    local big, small, words = {}, {}, { align }
+    for _, info in ipairs(BIG) do big[#big + 1] = LookFor(info, menu, player) end
+    local worked, theirs = pcall(MenuList.Buttons, menu, NUMBERS)
+    if not worked then log("Other mods' buttons couldn't be read: " .. tostring(theirs)) end
+    for _, info in ipairs(worked and theirs or {}) do big[#big + 1] = LookForTheirs(info) end
+    table.sort(big, IsHigher)
     for _, info in ipairs(SMALL) do
         local look = LookFor(info, menu, player)
         look.Small = true
-        Add(small, look)
+        small[#small + 1] = look
     end
+    for _, look in ipairs(big) do
+        look.Left = align == "Left"
+        words[#words + 1] = look.Words
+    end
+    for _, look in ipairs(small) do words[#words + 1] = look.Words end
     return big, small, table.concat(words, "\n")
 end
 
@@ -170,7 +141,7 @@ end
 -- Makes the buttons again if any of them changed.
 local function Refresh()
     local menu = GameMenu()
-    if not menu or shown.IsLeaving or not shown.Menu:Holder() then return end
+    if not menu or not isActive() or shown.IsLeaving or not shown.Menu:Holder() then return end
     local big, small, words = WhatToShow(menu, shown.Player)
     if words == shown.Words then return end
     shown.Words = words
@@ -223,7 +194,7 @@ end
 -- Another mod adds its button to the game's menu a moment after it opens.
 local function OnButtonMade(button)
     local menu = GameMenu()
-    local settings = menu and GameButton(menu, "WBP_MenuButton_Setting")
+    local settings = menu and MenuList.OnGame(menu, "WBP_MenuButton_Setting")
     local list, mine = settings and settings:GetParent(), button:GetParent()
     if list and Pieces.IsReal(list) and Pieces.IsReal(mine) and list:GetAddress() == mine:GetAddress() then
         RefreshSoon()
@@ -251,16 +222,19 @@ function MainMenu.Start(context)
         RefreshSoon() -- the language, or a name in Gemcow Settings, may have changed
     end)
     ExecuteInGameThread(function()
+        attempt("Reading other mods' menu buttons", function() MenuList.Read(log) end)
         Connect()
         attempt("Looking for the main menu", ShowOpenOne)
     end)
 end
 
--- Turned on or off while it's open.
+-- Turned on or off, or lined up differently, while it's open.
 function MainMenu.OnSettingsChanged()
     ExecuteInGameThread(function()
         if not isActive() then return attempt("Going back to the game's menu", TakeDown) end
-        if State.Place() == "Main Menu" then attempt("Looking for the main menu", ShowOpenOne) end
+        if State.Place() ~= "Main Menu" then return end
+        attempt("Looking for the main menu", ShowOpenOne)
+        RefreshSoon()
     end)
 end
 

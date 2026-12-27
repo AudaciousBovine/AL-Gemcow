@@ -9,7 +9,6 @@
 
 local PLAYER_IN_SAVE, ANY_PLAYER = "BP_GCMCPlayerController_C", "PlayerController" -- the main menu has a different one
 local LAYER = 2000 -- above everything else
-local MENU_SCALE = 0.77 -- the game draws the main menu's buttons this much smaller
 local FROM_TOP, FROM_RIGHT, BETWEEN = 40, 40, 4
 local COG = "/Game/AGCMC/UIMisc/Texture/T_Icon_Cog"
 local LOOKS, BUTTONS_IN_MENU = 10000, 10 -- for timing it
@@ -81,8 +80,6 @@ local function Open()
     end
     local page = Pieces.Plain("Overlay", holder)
     Pieces.Layer(page, column, Pieces.RIGHT, Pieces.UP, { Top = FROM_TOP, Right = FROM_RIGHT })
-    column:SetRenderTransformPivot({ X = 1.0, Y = 0.0 })
-    column:SetRenderScale({ X = MENU_SCALE, Y = MENU_SCALE })
     page:SetVisibility(Pieces.ONLY_INSIDE)
     column:SetVisibility(Pieces.ONLY_INSIDE)
     holder.WidgetTree.RootWidget = page
