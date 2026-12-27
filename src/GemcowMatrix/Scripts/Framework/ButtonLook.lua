@@ -84,7 +84,11 @@ end
 function ButtonLook.Draw(button, owner, look)
     local size = button.Size
     local layers, line = Pieces.Plain("Overlay", owner), Pieces.Plain("HorizontalBox", owner)
-    if size.Picked == "Lines" then button.SideLines = { AddSideLine(owner, line, true) } end
+    if size.Picked == "Lines" then
+        -- At the left side there's only the one after the words, or the other would push the icon over.
+        button.SideLines, button.LineSides = {}, look.Left and 1 or 2
+        if not look.Left then button.SideLines[1] = AddSideLine(owner, line, true) end
+    end
     if look.Icon then
         button.Icon = Pieces.Picture(owner, look.Icon, COLOURS.Icon)
         if look.Angle then button.Icon:SetRenderTransformAngle(look.Angle) end
@@ -97,7 +101,7 @@ function ButtonLook.Draw(button, owner, look)
         if not look.Left then button.Words:SetJustification(1) end -- in the middle
         Pieces.NextInLine(line, button.Words, (look.Icon or look.Left) and iconRoom + Style.Space.Small or 0)
     end
-    if button.SideLines then button.SideLines[2] = AddSideLine(owner, line, false) end
+    if button.SideLines then button.SideLines[#button.SideLines + 1] = AddSideLine(owner, line, false) end
     button.Glow = MakeGlow(owner, size, GLOW, COLOURS.Glow)
     button.Glow:SetRenderOpacity(0.0)
 
@@ -132,7 +136,9 @@ end
 function ButtonLook.ShowSideLines(button, isShown)
     if not button.SideLineWidth then -- measured once, while they're hidden
         button.Line:ForceLayoutPrepass()
-        local beside = (button.Width - button.Line:GetDesiredSize().X) / 2 - Style.Space.Medium - Style.Space.Small
+        local sides = button.LineSides
+        local room = button.Width - button.Line:GetDesiredSize().X - (sides == 1 and button.Size.Left or 0)
+        local beside = room / sides - Style.Space.Medium - Style.Space.Small
         button.SideLineWidth = math.min(SIDE_LINE_WIDTH, math.floor(beside / Style.STEP) * Style.STEP)
     end
     local width = button.SideLineWidth

@@ -70,8 +70,11 @@ return {
         MainMenu = {
             Enabled = true,
 
-            -- Where the icon and words are in the big buttons: "Centre" or "Left".
+            -- Where the icon and words are in the main menu's big buttons: "Centre" or "Left".
             Align = "Centre",
+
+            -- The same, for the tabs in Mod Configuration.
+            SystemAlign = "Centre",
         },
 
         -- Shows the mod's keycaps and your real keys in the game's own hints, such as the list in the corner.

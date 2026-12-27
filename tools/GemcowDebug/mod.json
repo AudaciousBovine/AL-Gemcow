@@ -67,6 +67,13 @@
             "button": "Show Test Screen",
             "script": "Scripts/SettingsScreenTest.lua",
             "description": "Opens the new settings screen with made-up tabs, to check how it looks. Nothing on it changes a setting."
+        },
+        {
+            "type": "button",
+            "name": "Game Settings",
+            "button": "Run Test",
+            "script": "Scripts/GameSettingsTest.lua",
+            "description": "Changes Quick Move and the game's language for a few seconds, then puts them back. The log says how it went."
         }
     ]
 }

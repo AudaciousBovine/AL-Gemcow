@@ -36,6 +36,7 @@ local MODS_FOLDER = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\
 local LAYER = 2000 -- above everything else
 local INFO_ICON, SETTINGS_ICON = "JewelryDesign_GearGem", "Cog" -- for a mod that doesn't have its own
 local KEYS_ICON = "Key"
+local FRAMES_TO_CHANGE = 2
 local MATRIX = "GemcowMatrix"
 local IS_MATRIX_ON = Loading.IsOn(MODS_FOLDER, MATRIX) -- once, since turning it off needs a restart
 
@@ -98,6 +99,28 @@ local function RefreshKeys(page, place)
     page.Screen:EnableSubtab(place, keys.Section, keys.Page:IsOn())
 end
 
+-- Kind is "string" for a setting that's a word.
+local function MatrixSetting(name, kind)
+    return Config.Read(MODS_FOLDER .. "/" .. MATRIX .. "/config.lua", name, kind)
+end
+
+local function IsLeft() return MatrixSetting("Features.MainMenu.SystemAlign", "string") == "Left" end
+
+-- The same page again, for when the language or the look has just changed. A moment later, once the game's own words
+-- have changed too.
+local function Reopen()
+    local mine = open
+    ExecuteInGameThreadAfterFrames(FRAMES_TO_CHANGE, function()
+        local window = open == mine and mine and FindWindow(mine.Path)
+        if not window then return end
+        Localization.AskAgain()
+        local place, section = mine.Screen:Where()
+        Tools.Attempt("Opening it again", function()
+            NewPage.Show(window, mine.Player, mine.IsSeparate, { Place = place, Section = section })
+        end)
+    end)
+end
+
 -- The row for one setting. Page has the Mods, their Keys, and the Screen once it's up.
 local function MakeRow(page, place, setting, owner)
     local mod = page.Mods[place]
@@ -119,6 +142,7 @@ local function MakeRow(page, place, setting, owner)
             ShowNotice(page.Screen, page.Mods)
         end
         RefreshKeys(page, place)
+        if mod.Folder == MATRIX and open and IsLeft() ~= open.IsLeft then Reopen() end
         return saved
     end
     if setting.IsKey then
@@ -203,20 +227,23 @@ end
 
 function NewPage.IsWanted()
     if not IS_MATRIX_ON then return false end
-    local file = MODS_FOLDER .. "/" .. MATRIX .. "/config.lua"
-    return Config.Read(file, "Enabled") ~= false and Config.Read(file, "Features.MainMenu.Enabled") ~= false
+    return MatrixSetting("Enabled") ~= false and MatrixSetting("Features.MainMenu.Enabled") ~= false
 end
 
-function NewPage.Show(window, controller, isSeparate)
+-- Start is the tab and subtab to begin on, if it isn't the first.
+function NewPage.Show(window, controller, isSeparate, start)
     Close()
     local page, tabs, path = { Mods = ModList.Read(), Keys = {} }, {}, Tools.PathOf(window)
+    local isLeft = IsLeft()
     local worked = Tools.Attempt("Gemcow's look", function()
         for place in ipairs(page.Mods) do tabs[place] = MakeTab(page, place, controller) end
         page.Screen = SettingsScreen.New(controller, { Layer = LAYER, Tabs = tabs, OnReturn = Return,
-            ReturnWords = Say("Menu.Return"), Window = path }, Tools.Attempt)
+            ReturnWords = Say("Menu.Return"), Window = path, Place = start and start.Place,
+            Section = start and start.Section, OnLanguage = Reopen, IsLeft = isLeft }, Tools.Attempt)
     end)
     if not worked then return false end
-    open = { Screen = page.Screen, Path = path, IsSeparate = isSeparate }
+    open = { Screen = page.Screen, Path = path, IsSeparate = isSeparate, Player = controller,
+        IsLeft = isLeft }
     Tools.Follow(PAGE_CLASS, "Esc_Handle", OnLeaves)
     Tools.Follow(PAGE_CLASS, "CustomDestroy", OnLeaves)
     WhenGone(window, function() -- in case it goes without closing first

@@ -2,12 +2,13 @@
     Settings Layout
     Where everything on our settings screen goes, and how big it is. SettingsScreen is what it does.
 
-    - SettingsLayout.Make(screen, owner, look) puts together its tabs, subtab bar, page, info bar and Return button.
-      Look is the same as for SettingsScreen.New.
+    - SettingsLayout.Make(screen, owner, look) puts together its tabs, subtab bar, page, info bar, Return button
+      and language bar. Look is the same as for SettingsScreen.New.
     - SettingsLayout.PlaceList(screen, list, row) puts a row's list of choices over everything else, under its button,
       or above it if there's no room.
 ]]
 
+local LanguageBar = require("Framework.LanguageBar")
 local OwnButton = require("Framework.OwnButton")
 local OwnScroll = require("Framework.OwnScroll")
 local OwnTooltip = require("Framework.OwnTooltip")
@@ -127,7 +128,7 @@ function SettingsLayout.Make(screen, owner, look)
         place:SetSize({ X = width, Y = height })
     end
 
-    screen.TabList = TabList.New(owner, look.Tabs, function(place) screen:Pick(place) end)
+    screen.TabList = TabList.New(owner, look.Tabs, function(place) screen:Pick(place) end, look.IsLeft)
     for i, button in ipairs(screen.TabList.Buttons) do screen.Buttons[i] = button end
     Put(screen.TabList.Piece, -OwnScroll.WIDTH, 0, OwnScroll.WIDTH + TAB.Width, PAGE_HEIGHT) -- its bar is outside
     Put(MakePage(screen, owner), TAB.Width + SPACE.Small, 0, PAGE_WIDTH, PAGE_HEIGHT)
@@ -137,6 +138,8 @@ function SettingsLayout.Make(screen, owner, look)
     if look.ReturnWords then OwnTooltip.Add(owner, back.Button, look.ReturnWords) end
     screen.Buttons[#screen.Buttons + 1] = back
     Put(back.Piece, -RETURN_GAP - SQUARE.Width, INFO_TOP + SPACE.Medium, SQUARE.Width, SQUARE.Height)
+    screen.Buttons[#screen.Buttons + 1] = LanguageBar.New(owner, screen.Screen.Canvas, { OnPicked = look.OnLanguage,
+        Hold = function(cancel) screen:Hold(cancel) end })
 end
 
 -- How far down the middle of a row is. Worked out from what's above it, since the engine won't tell a script.

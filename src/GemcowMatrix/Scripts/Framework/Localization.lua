@@ -38,6 +38,9 @@ local function Language()
     return language
 end
 
+-- For when the language has just changed.
+function Localization.AskAgain() language = nil end
+
 local function Words(folder, code)
     local path = folder .. "/Localization/" .. code .. ".json"
     if files[path] == nil then

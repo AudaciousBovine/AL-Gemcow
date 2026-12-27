@@ -5,8 +5,9 @@
 
     - OwnDropdown.Make(owner, look) is the button. Look has its Options and Value. button.Piece is what goes on the
       screen, button:Set(value) shows another one, and button:Tall() is how tall it is, since a long name wraps.
-    - OwnDropdown.List(owner, look) is the list. Look has the Options, the Value that's picked, and OnPick(value). Put
-      its Behind over the whole screen, which closes it when it's clicked, and its Piece on top of that.
+    - OwnDropdown.List(owner, look) is the list. Look has the Options, the Value that's picked, and OnPick(value). It
+      can have a Width, and Most, which is how many show before it scrolls. Put its Behind over the whole screen, which
+      closes it when it's clicked, and its Piece on top of that.
     - list:Fit() works out its size, once it's on the screen, and gives back how tall it is.
     - list:Look(seconds) looks at the mouse. Call it once a frame. Gives back the choice that was just clicked. When
       list.IsDone is true, take it off the screen.
@@ -24,7 +25,7 @@ local ARROW, POINTS_DOWN = "/Game/AGCMC/UIMisc/Texture/T_TriArrow", 180
 local CONTROL, SHAPE, SPACE = Style.Button.Control, Style.Slider.Arrow, Style.Space
 local WRAP_AT = CONTROL.Width - (SHAPE.Icon + SPACE.Small * 2) * 2 -- the arrow has the space on the right
 local EDGE = SPACE.Small -- around the choices, and their scroll bar fits in it
-local CHOICE_WIDTH = CONTROL.Width - EDGE * 2
+local SPARE = Style.STEP -- a little extra room, or rounding to whole pixels can make a list that fits scroll by one
 
 local function NameOf(options, value)
     for _, option in ipairs(options) do
@@ -50,14 +51,16 @@ function OwnDropdown:Set(value) self.Button:SetWords(NameOf(self.Options, value)
 function OwnDropdown:Tall() return self.Button:FitTall() end
 
 function OwnDropdown.List(owner, look)
-    local self = setmetatable({ Choices = {}, Opacity = 0, Scroll = OwnScroll.Make(owner) }, List)
+    local self = setmetatable({ Choices = {}, Opacity = 0, Most = look.Most or CONTROL.Most,
+        Scroll = OwnScroll.Make(owner) }, List)
+    local width = (look.Width or CONTROL.Width) - EDGE * 2
     self.Behind = Pieces.Plain("Button", owner)
     self.Behind.IsFocusable = false
     self.Behind:SetBackgroundColor(Style.Colour.Clear)
 
     for i, option in ipairs(look.Options) do
         local choice = OwnButton.Make(owner, { Words = option.Name, Kind = "Control", Back = "None",
-            Width = CHOICE_WIDTH, WrapAt = CHOICE_WIDTH - SPACE.Medium * 2, OnClick = function()
+            Width = width, WrapAt = width - SPACE.Medium * 2, OnClick = function()
                 self.IsDone = true
                 if option.Value ~= look.Value then look.OnPick(option.Value) end
             end })
@@ -70,20 +73,21 @@ function OwnDropdown.List(owner, look)
     local frame = Pieces.Frame(owner)
     frame:SetVisibility(Pieces.VISIBLE) -- so a click on its edge doesn't go behind it
     Pieces.Layer(self.Piece, frame, Pieces.FILL, Pieces.FILL)
-    Pieces.Layer(self.Piece, self.Scroll, Pieces.FILL, Pieces.FILL, { Left = EDGE, Top = EDGE, Bottom = EDGE })
+    Pieces.Layer(self.Piece, self.Scroll, Pieces.FILL, Pieces.FILL, { Left = EDGE, Top = EDGE,
+        Bottom = EDGE - SPARE })
     self.Piece:SetRenderOpacity(0.0)
     return self
 end
 
 function List:Fit()
-    local all, above = 0, 0
+    local all, above, most = 0, 0, 0 -- how tall they are together, the ones above the picked one, and what shows
     for i, choice in ipairs(self.Choices) do
         if i == self.Picked then above = all end
         all = all + choice:FitTall()
+        if i <= self.Most then most = all end
     end
-    local most = CONTROL.Height * CONTROL.Most
     self.Scroll:SetScrollOffset(math.max(0, math.min(above - most / 2, all - most))) -- so the picked one shows
-    return math.min(all, most) + EDGE * 2
+    return most + EDGE * 2
 end
 
 function List:Look(seconds)

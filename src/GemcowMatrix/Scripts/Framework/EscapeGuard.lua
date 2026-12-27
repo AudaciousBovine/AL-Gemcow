@@ -4,7 +4,8 @@
     behind ours, and Escape closes that. The game can tie a window's Escape to a button, and leaves it alone while that
     button can't be used. So this ties it to a tiny piece of ours that can't be seen.
 
-    - EscapeGuard.New(owner, canvas, window) is one. Window is the full name of the game's window.
+    - EscapeGuard.New(owner, canvas, window) is one. Window is the full name of the game's window. Leave
+      it out if there isn't one, and it only listens.
     - guard:Block(true) stops Escape from closing it, and guard:Block(false) lets it again.
     - guard:WasPressed() is whether Escape was pressed since it was blocked, or since the last time this was asked.
     - guard:Release() is for when our screen closes. Escape goes back to normal.
@@ -43,7 +44,7 @@ function EscapeGuard.New(owner, canvas, window)
 end
 
 function EscapeGuard:TieTo(piece)
-    local window = Find(self.Window)
+    local window = self.Window and Find(self.Window)
     if window then StaticFindObject(LIBRARY):SetEscWindowControl(window, window, piece, false) end
 end
 
@@ -70,6 +71,6 @@ function EscapeGuard:WasPressed()
 end
 
 -- Tied to the window itself, which can always be used.
-function EscapeGuard:Release() self:TieTo(Find(self.Window)) end
+function EscapeGuard:Release() self:TieTo(self.Window and Find(self.Window)) end
 
 return EscapeGuard

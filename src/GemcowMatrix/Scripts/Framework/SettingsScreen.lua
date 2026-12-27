@@ -8,6 +8,8 @@
       Window behind it that Escape closes, by its full name. Each tab has a Name, maybe an Icon, and Sections. Each
       section has a Name, an Icon, and Fill(add, owner), which runs the first time it's shown. It makes the page's rows
       with SettingRow, and calls add(row) for each.
+    - Look can also have OnLanguage, for when the language is changed, and Place and Section, to start on another page.
+      IsLeft puts the tabs' icons and names at the left side.
     - Each section is a subtab. A tab with only one has no bar and no subtab name, and its page gets that space.
     - screen:Explain(words) changes what's in the bar along the bottom. Rows do it when the mouse goes on them.
     - screen:MarkTab(place, isRed) makes a tab red, and screen:SetNotice(words) puts some in red above the page.
@@ -42,7 +44,8 @@ function SettingsScreen.New(player, look, attempt)
         SettingsLayout.Make(self, owner, look)
         self.Guard = EscapeGuard.New(owner, self.Screen.Canvas, look.Window)
         self.Buttons[#self.Buttons + 1] = self:Rows()
-        self:Pick(1)
+        self:Pick(look.Place or 1)
+        if look.Section then self:PickSection(look.Section) end
     end)
     if not worked then -- half of one would only be in the way
         self.Screen:Close()
@@ -176,6 +179,9 @@ function SettingsScreen:PickSection(number)
     Show(made.Sections[number], true)
     self.Scroll:SetScrollOffset(0.0) -- back to the top
 end
+
+-- The tab and subtab that are showing.
+function SettingsScreen:Where() return self.Place, self.Made[self.Place].Section end
 
 function SettingsScreen:Explain(words)
     self.OffRows = nil

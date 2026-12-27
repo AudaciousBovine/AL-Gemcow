@@ -42,8 +42,8 @@ local BIG = {
     { Number = 0, Name = "Quit", Game = "WBP_MenuButton_Quit", Icon = ICONS .. "Exit" },
 }
 local SMALL = {
-    { Name = "QQ", Icon = ICONS .. "QQ", IsLabel = true }, -- only a number to read, like on the game's
     { Name = "Discord", Icon = ICONS .. "Discord" },
+    { Name = "QQ", Icon = ICONS .. "QQ", IsLabel = true }, -- only a number to read, like on the game's
 }
 
 local NUMBERS = {} -- by the game's names
@@ -142,7 +142,7 @@ local function WhatToShow(menu, player)
     table.sort(big, IsHigher)
     for _, info in ipairs(SMALL) do
         local look = LookFor(info, menu, player)
-        look.Kind = "Corner"
+        look.Kind, look.Left = "Corner", true
         small[#small + 1] = look
     end
     for _, look in ipairs(big) do
@@ -203,7 +203,7 @@ local function Show(menu, isOpening)
     Run("Showing the main menu", function()
         local player = menu:GetOwningPlayer()
         shown = { GameMenu = PathOf(menu), Was = menu:GetVisibility(), Player = player, Buttons = {},
-            Menu = MenuPieces.New(player) }
+            Menu = MenuPieces.New(player, RefreshSoon) }
         Refresh()
         menu:SetVisibility(Pieces.CLICK_THROUGH)
         menu:SetRenderOpacity(0.0)

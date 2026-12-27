@@ -137,6 +137,8 @@
     "Mod.MenuAlign.Info": "Where the icon and words are in the main menu's big buttons.",
     "Mod.MenuAlign.Centre": "Centre",
     "Mod.MenuAlign.Left": "Left",
+    "Mod.SystemAlign": "System Menu Alignment",
+    "Mod.SystemAlign.Info": "Where the icon and words are in the tabs of menus like this one.",
     "Mod.MenuKeybinds": "Keybinds in Main Menu",
     "Mod.MenuKeybinds.Info": "Shows the Keybinds settings in the main menu too, so you don't have to load a save first.",
     "Mod.KeyHints": "Key Hints",
