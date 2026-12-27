@@ -10,8 +10,8 @@
 local SETTINGS, SETTINGS_CLASS = "WBP_PauseMenu_C", "/Game/AGCMC/MenuAndSetting/WBP_PauseMenu.WBP_PauseMenu_C"
 local LAYER = 2000 -- above everything else
 local ICONS = "/Game/AGCMC/UIMisc/Texture/T_Icon_"
-local READ_AGAIN = { "Style", "Pieces", "Panel", "OwnScreen", "OwnScroll", "OwnButton", "OwnTooltip", "OwnSwitch",
-    "OwnDropdown", "OwnKeyBox", "OwnSlider", "SettingRow", "TabList", "SettingsScreen" }
+local READ_AGAIN = { "Style", "Pieces", "Panel", "OwnScreen", "OwnScroll", "ButtonLook", "OwnButton", "OwnTooltip",
+    "OwnSwitch", "OwnDropdown", "OwnKeyBox", "OwnSlider", "SettingRow", "TabList", "SettingsLayout", "SettingsScreen" }
 local MANY, GROUP = 18, 6 -- how many rows are on the long pages, so they scroll, and in each group
 
 -- Matrix's folder is beside this mod's.
