@@ -63,7 +63,7 @@
 
 #### Sort Keybinds
 - The game's Keybinds settings are sorted by where you use each key: General, Character, Gameplay, Station, Storage, Tool Mode and Jewelry Design. Your keys stay the same.
-- The mod's own keys are on the page too, for each feature that's on. Changing them there needs Gemcow Settings.
+- The mod's own keys are on the page too, for each feature that's on. Changing them there needs Gemcow Setting.
 - So is Close / Pause, which is Escape and can't be changed.
 - Every key is shown as a keycap, and the reset buttons are icons. The part you click to change a key is bigger, and the same size for all of them.
 - Right-click a key to unbind it. That works for the game's keys and the mod's, and it stays unbound.
@@ -82,10 +82,10 @@
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
 - Buttons from other mods show up on it too. Mod makers can list one in their `mod.json`, with a number for its place, and its own picture as the icon.
 - Settings has the same look as Mod Configuration, with more room than the game's, and it's sorted differently: Display, Audio, Interface, Gameplay, Key Bindings, Accessibility and Other, with smaller groups inside. Graphics and Screen have their Apply button at the top, where it's always in reach. On Key Bindings, the game's keys can each have a second key, and our own have a Reset button now too.
-- Interface also has the mod's own settings for tutorials, quest tracking and how the menus line up. Changing them there needs Gemcow Settings.
+- Interface also has the mod's own settings for tutorials, quest tracking and how the menus line up. Changing them there needs Gemcow Setting.
 - A language bar in the bottom right corner changes the game's language from any of our menus. QQ and Discord are smaller, and in the bottom left corner now.
 - The icons and words can be in the middle of the buttons or at the left. The tabs in Mod Configuration have their own setting for it.
-- With Gemcow Settings, the Mod Configuration menu has the same look.
+- With Gemcow Setting, the Mod Configuration menu has the same look.
 - Can be turned off in the mod's settings, which brings the game's back.
 
 #### Key Hints

@@ -5,7 +5,7 @@
 
     The game's menu is only asked for its translated words, its logo, and which buttons are hidden, such as Continue
     when there are no saves. If it doesn't have one of those anymore, ours has its own. MenuList has the buttons that
-    other mods add, such as Gemcow Settings.
+    other mods add, such as Gemcow Setting.
 ]]
 
 local BehindSettings = require("Features.MainMenu.BehindSettings")
@@ -264,7 +264,7 @@ function MainMenu.Start(context)
     State.Follow(function()
         if State.Place() ~= "Main Menu" then return end
         Connect()
-        RefreshSoon() -- the language, or a name in Gemcow Settings, may have changed
+        RefreshSoon() -- the language, or a name in Gemcow Setting, may have changed
     end)
     ExecuteInGameThread(function()
         attempt("Reading other mods' menu buttons", function() MenuList.Read(log) end)

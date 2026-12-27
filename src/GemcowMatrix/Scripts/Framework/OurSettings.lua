@@ -1,6 +1,6 @@
 --[[
     Our Settings
-    Reads and changes this mod's own settings in config.lua, for our settings screen. Changing them is Gemcow Settings'
+    Reads and changes this mod's own settings in config.lua, for our settings screen. Changing them is Gemcow Setting's
     own part, so without that mod they can't be.
 
     A setting is named by where it is in the config, such as "Features.MainMenu.Align".
@@ -24,7 +24,7 @@ local hasLooked, Config = false, nil
 function OurSettings.IsReady()
     if not hasLooked then
         hasLooked = true
-        package.path = package.path .. ";" .. modFolder:gsub("[^/\\]+$", "") .. "GemcowSettings/Scripts/?.lua"
+        package.path = package.path .. ";" .. modFolder:gsub("[^/\\]+$", "") .. "GemcowSetting/Scripts/?.lua"
         local worked, config = pcall(require, "Config")
         if worked then Config = config end
     end

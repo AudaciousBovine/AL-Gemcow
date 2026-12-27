@@ -3,7 +3,7 @@
     Checks that a script can read and change the game's own settings, before we build our own settings pages. It flips
     Quick Move and puts it back, then turns the game to French for a few seconds and puts that back too.
 
-    Gemcow Settings runs this file when its button is pressed (see mod.json). Everything it finds goes in the log, and
+    Gemcow Setting runs this file when its button is pressed (see mod.json). Everything it finds goes in the log, and
     each step is written there before it runs, so if the game crashes, the last line says where.
 ]]
 

@@ -4,7 +4,7 @@
     first press of the button gives Wait a second key, K. The next one takes it off again. In between, T and K should
     both open Wait, also after a restart.
 
-    Gemcow Settings runs this file when its button is pressed (see mod.json). Everything it finds goes in the log, and
+    Gemcow Setting runs this file when its button is pressed (see mod.json). Everything it finds goes in the log, and
     each step is written there before it runs, so if the game crashes, the last line says where.
 ]]
 

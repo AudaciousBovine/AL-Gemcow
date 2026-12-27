@@ -3,7 +3,7 @@
     Opens Matrix's settings screen with made-up tabs, to check how it looks. Nothing on it changes a setting. It needs
     Gemcow Matrix. The real settings page is hidden while it's up. Return goes back to that, and Escape closes both.
 
-    Gemcow Settings runs this file each time its button is pressed (see mod.json). It reads Matrix's files again every
+    Gemcow Setting runs this file each time its button is pressed (see mod.json). It reads Matrix's files again every
     time, so changes to them show here without a restart.
 ]]
 

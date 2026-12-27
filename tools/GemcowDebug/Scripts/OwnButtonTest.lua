@@ -3,7 +3,7 @@
     Puts three of Matrix's own buttons at the top right of the screen, to check how they look, light up and click. It
     needs Gemcow Matrix. The first one counts its clicks, the second is greyed out, and the third closes them.
 
-    Gemcow Settings runs this file each time its button is pressed (see mod.json). It reads this and Matrix's
+    Gemcow Setting runs this file each time its button is pressed (see mod.json). It reads this and Matrix's
     OwnButton.lua again every time, so changes to either show here without a restart.
 ]]
 

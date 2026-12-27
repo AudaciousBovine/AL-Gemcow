@@ -1,6 +1,6 @@
 --[[
     Cap
-    Draws a key the way it looks on a keyboard. Gemcow Settings uses this one too, so changing something here changes
+    Draws a key the way it looks on a keyboard. Gemcow Setting uses this one too, so changing something here changes
     it there as well.
 
     - Cap.Make(controller, owner, key, scale) is one key, by its name in UE4SS. Gives back the piece and how wide it is.

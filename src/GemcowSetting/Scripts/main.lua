@@ -1,5 +1,5 @@
 --[[
-    Gemcow Settings - Mod Configuration Menu
+    Gemcow Setting - Mod Configuration Menu
     Adds a "Mod Configuration Menu" button to the main menu and the pause menu (MenuButton). It opens a page with a tab
     for every installed mod, and that mod's settings as rows. ModList finds the mods. Changing one changes it in the
     mod's own config.lua (Config does that), and mods see it when they next read their config. "Load Mod" turns a whole

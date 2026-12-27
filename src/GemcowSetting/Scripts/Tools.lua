@@ -13,7 +13,7 @@ local Tools = {}
 local hooked = {}
 
 function Tools.Log(message)
-    print("[GemcowSettings] " .. message .. "\n")
+    print("[GemcowSetting] " .. message .. "\n")
 end
 
 function Tools.Attempt(what, fn)

@@ -52,7 +52,7 @@ local MODS_FOLDER = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\
 package.path = package.path .. ";" .. (MODS_FOLDER or "Mods") .. "/GemcowMatrix/Scripts/?.lua"
 local hasCaps, Cap = pcall(require, "Framework.Cap")
 local Pieces = hasCaps and require("Framework.Pieces")
-if not hasCaps then print("[GemcowSettings] Keys are plain text, since Gemcow Matrix's keycaps weren't found.\n") end
+if not hasCaps then print("[GemcowSetting] Keys are plain text, since Gemcow Matrix's keycaps weren't found.\n") end
 
 local boxes = {} -- by full name, since a new box can get the address of one that's gone
 local isShowing = false -- the box also says a key was picked when this sets it
@@ -148,7 +148,7 @@ RegisterKeyBind(Key.RIGHT_MOUSE_BUTTON, function()
     if next(boxes) == nil then return end
     ExecuteInGameThread(function()
         local worked, problem = pcall(Unbind)
-        if not worked then print("[GemcowSettings] Unbinding a key didn't work: " .. tostring(problem) .. "\n") end
+        if not worked then print("[GemcowSetting] Unbinding a key didn't work: " .. tostring(problem) .. "\n") end
     end)
 end)
 

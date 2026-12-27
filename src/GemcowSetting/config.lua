@@ -1,4 +1,4 @@
--- Gemcow Settings - Mod Configuration Menu
+-- Gemcow Setting - Mod Configuration Menu
 
 return {
     -- Shortens the button on the main menu and pause menu to "MCM".

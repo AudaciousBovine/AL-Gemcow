@@ -3,14 +3,14 @@
     Fills the screen with every key Gemcow can draw, to check how they look. Each one is there twice: the size on the
     settings page, then the size on the game's buttons. They're drawn by Gemcow Matrix, so it needs that mod.
 
-    Gemcow Settings runs this file each time its button is pressed (see mod.json). It reads this and Matrix's Cap.lua
+    Gemcow Setting runs this file each time its button is pressed (see mod.json). It reads this and Matrix's Cap.lua
     again every time, so changes to either show here without a restart.
 ]]
 
 local PLAYER_IN_SAVE, ANY_PLAYER = "BP_GCMCPlayerController_C", "PlayerController" -- the main menu has a different one
 local CLICK = "OnButtonClickedEvent"
 local LAYER = 2000 -- above everything else
-local SIZES = { 1.5, 1 } -- the first is the same as CAP_SCALE in Gemcow Settings' KeyRow.lua
+local SIZES = { 1.5, 1 } -- the first is the same as CAP_SCALE in Gemcow Setting's KeyRow.lua
 local MARGIN, NAME_WIDTH = 50, 190
 local BETWEEN_SIZES, BETWEEN_KEYS, BETWEEN_LINES = 8, 34, 20
 local BACKGROUND = { R = 0.004, G = 0.004, B = 0.004, A = 0.96 }

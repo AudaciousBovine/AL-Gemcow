@@ -1,4 +1,4 @@
-# Gemcow Settings - Mod Configuration Menu changelog
+# Gemcow Setting - Mod Configuration Menu changelog
 
 ## 1.0.0 - First Release - 2026-12-22
 

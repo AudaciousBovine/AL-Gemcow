@@ -32,7 +32,7 @@ GameKeys.NO_KEY = "Section"
 local QUICK_NAME = "ShiftQuick" -- what the game calls Quick Action
 local QUICK_DEFAULT = "LEFT_SHIFT" -- the game's default, used until the real setting has been read
 
--- UE4SS's names for the ones that differ. Gemcow Settings has its own list in KeyRow, since it works without Matrix.
+-- UE4SS's names for the ones that differ. Gemcow Setting has its own list in KeyRow, since it works without Matrix.
 local NAMES = {
     SpaceBar = "SPACE", BackSpace = "BACKSPACE", Enter = "RETURN", CapsLock = "CAPS_LOCK",
     LeftShift = "LEFT_SHIFT", RightShift = "RIGHT_SHIFT",

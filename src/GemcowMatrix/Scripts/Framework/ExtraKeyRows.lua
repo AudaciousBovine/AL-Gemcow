@@ -19,7 +19,7 @@
     is whether its key can be, KeyOf(info) and DefaultOf(info) are its key now and at first, and Save(info, key)
     saves one, and gives back whether it worked and what went wrong. Caps(owner, info, key) draws it.
 
-    Picking a key and saving it are Gemcow Settings' own parts. Without that mod, the rows only show their keys.
+    Picking a key and saving it are Gemcow Setting's own parts. Without that mod, the rows only show their keys.
 ]]
 
 local Actions = require("Framework.Actions")
@@ -31,14 +31,14 @@ local Text = require("Framework.Localization").Text
 
 local ExtraKeyRows = {}
 
-local CAP_SCALE = 1.5 -- the same as in Gemcow Settings
+local CAP_SCALE = 1.5 -- the same as in Gemcow Setting
 local SEE_THROUGH = 2 -- hidden, but keeps its room
 
 local all = {}
 local names = {} -- by a row's full name, what puts its words on it
 local boxes = {} -- the key boxes on the page that's open
 
--- Looked for once, when the page first opens. KeyRow is nil if Gemcow Settings isn't there.
+-- Looked for once, when the page first opens. KeyRow is nil if Gemcow Setting isn't there.
 local hasLooked, KeyRow = false, nil
 local function FindSettings()
     if hasLooked then return end

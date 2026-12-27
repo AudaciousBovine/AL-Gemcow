@@ -33,7 +33,7 @@ local WORDS_PADDING = { Left = 10, Top = 1, Right = 10, Bottom = 1 } -- what the
 local BESIDE_SCALE, BESIDE_GAP = 1.25, 8 -- for ones that aren't on a button, where the words are bigger
 local NO_EDGES = { Left = 0, Top = 0, Right = 0, Bottom = 0 }
 local ICON_SIZE = 25 -- the same as the game's icons on an ore's buttons
-local BOX_SCALE = 1.5 -- for a key box, the same as on Gemcow Settings' page
+local BOX_SCALE = 1.5 -- for a key box, the same as on Gemcow Setting's page
 local SEE_THROUGH = 2 -- hidden, but keeps its room, so there's still something to click
 local CANT_PRESS = 0.4 -- how solid it is on a greyed out button
 
@@ -162,7 +162,7 @@ end
 local inBoxes = {} -- by the box's full name: what holds its keycap, the keycap, and which key it is
 
 -- The game only makes the part you can click as wide as the key's name, so this makes it as big as the whole box. Words
--- that are longer still shrink to fit. Gemcow Settings does the same in KeyRow, since it works without Matrix.
+-- that are longer still shrink to fit. Gemcow Setting does the same in KeyRow, since it works without Matrix.
 local function FillBox(box)
     local selector = box.InputKeySelector
     local fit = selector:GetParent()

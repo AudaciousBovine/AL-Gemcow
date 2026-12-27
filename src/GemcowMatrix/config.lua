@@ -1,6 +1,6 @@
 -- Gemcow Matrix settings
 -- Change true to false (or back) and save this file. If the game is running, open and close the
--- pause menu and the change is in. The main switches are also in Gemcow Settings.
+-- pause menu and the change is in. The main switches are also in Gemcow Setting.
 -- A key set to "NONE" is unbound. If one key does more than one thing in the same place, the one that's higher up on
 -- the Keybinds page only needs the key, the next one needs Quick Action held too, and a third one needs Ctrl.
 

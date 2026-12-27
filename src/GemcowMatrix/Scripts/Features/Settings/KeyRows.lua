@@ -7,7 +7,7 @@
     KeyRows.Sections(list, helpers) is the subtabs, for SettingsScreen. List is the game's, and helpers has Attempt, and
     Tell(words) for the bar along the bottom.
 
-    Picking a key of ours needs Gemcow Settings. Without that mod, those rows only show their keys.
+    Picking a key of ours needs Gemcow Setting. Without that mod, those rows only show their keys.
 ]]
 
 local Actions = require("Framework.Actions")

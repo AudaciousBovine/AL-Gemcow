@@ -13,7 +13,7 @@
     - The script runs inside Matrix when it's clicked, not inside the mod it came from.
     - For a button the mod already puts on the game's menu, only give the number and "onGameMenu": a list of what that
       button can say, in plain words or tags. It keeps its own icon, and clicking it presses the one on the game's menu.
-      Gemcow Settings does this, since its window belongs to it, and it has to work without Matrix too.
+      Gemcow Setting does this, since its window belongs to it, and it has to work without Matrix too.
 
     Any other button that's been added to the game's menu shows up right below the one it's under there.
 
