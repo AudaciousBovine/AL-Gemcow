@@ -2,7 +2,7 @@
     "format": 1,
     "name": "Gemcow Bezel",
     "subtitle": "Photo Mode",
-    "icon": "JewelryDesign_SunburstGem",
+    "icon": "Assets/Icons/UI_Icon_GemBezel.png",
     "author": "AudaciousBovine",
     "version": "1.0.0"
 }
