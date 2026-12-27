@@ -5,6 +5,7 @@
 
     - Panel.Make(owner, hasDiamond) is a whole one, with what's behind it blurred. Gives back the panel, and an empty
       "CanvasPanel" that fills it, to put things on.
+    - Panel.Line(owner) is one thin line, as wide as what it's in.
     - Panel.AddLines(overlay, owner) puts only the lines on an overlay.
     - Panel.AddDiamond(overlay, owner) puts the ornament on its top line.
 ]]
@@ -24,10 +25,13 @@ local LINE_HEIGHT = 2
 local BLUR, BLUR_EDGES = 3.0, { Left = FADE, Top = LINE_HEIGHT, Right = FADE, Bottom = LINE_HEIGHT }
 local DIAMOND_SIZE, DIAMOND_UP = 25, -14.5 -- so it sits on the line
 
+function Panel.Line(owner)
+    return Pieces.InBox(owner, Pieces.Picture(owner, LINE, LINE_COLOUR), nil, LINE_HEIGHT)
+end
+
 function Panel.AddLines(overlay, owner)
     for _, side in ipairs({ Pieces.UP, Pieces.DOWN }) do
-        local line = Pieces.Picture(owner, LINE, LINE_COLOUR)
-        Pieces.Layer(overlay, Pieces.InBox(owner, line, nil, LINE_HEIGHT), Pieces.FILL, side)
+        Pieces.Layer(overlay, Panel.Line(owner), Pieces.FILL, side)
     end
 end
 

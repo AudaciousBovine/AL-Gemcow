@@ -6,10 +6,16 @@
     - OwnButton.Make(owner, look) is one button. Look has its Words if it has any, an Icon if it has one (a picture's
       path, or one that's already loaded), OnClick, its Kind from Style.Button (Menu if it's left out), and Left to put
       it all at the left side. Then the words line up with each other, with or without an icon. The Window kind also
-      needs a Width, which is the smallest it can be. Back is for a different one than its kind has.
+      needs a Width, which is the smallest it can be. Back is for a different one than its kind has. Kind can also be
+      the sizes themselves. Angle turns the icon, and WrapAt is how wide a line of its words can be.
     - button:Pick(isPicked) shows it as the picked one, for the kinds that can be, such as tabs.
     - button:Fit() makes one of the Window kind wider if its words need it, and gives back how wide it is. Only works
       once it's on the screen.
+    - button:FitTall(least) makes it taller if its words take more lines, or shorter again, and gives back how tall. It
+      has to be on the screen too. Least is how tall it has to be anyway.
+    - button:SetWords(words) changes them.
+    - button:Carry(piece, across, edges) puts something else on it, that drops along with its words when it's pressed.
+    - button.StaysDown keeps it pressed while it's true, and button:Tap() shows it being pressed for a moment.
     - button.Piece is what goes on the screen. button:Enable(false) greys it out, and button:Enable(true) undoes that.
     - OwnButton.Watch(owner, buttons, player, attempt, onProblem) lights them up and notices clicks, for as long as the
       owner is on the screen. Start it once the owner is there. The engine can't tell a script that a plain button was
@@ -32,6 +38,9 @@ local BACKGROUND, GLOW, LINE = TEXTURES .. "T_GFGradient_Black_Center", TEXTURES
     TEXTURES .. "T_GFWindow_Line"
 -- Ours fade away at the edges, for under the mouse and behind a picked one. The game's are for if ours can't load.
 local SOFT_GLOW, SOFT_SQUARE_GLOW = "Textures/UI_Glow_Soft", "Textures/UI_Glow_Soft_Square"
+-- Our frame with a thicker bottom, and how much of it isn't stretched. The bottom has the whole edge and its corner.
+local RAISED = "UIElements/UI_Element_ButtonRaised"
+local RAISED_EDGE = { Left = 0.1, Top = 10 / 54, Right = 0.1, Bottom = 14 / 54 }
 local PICKED_GLOW, PICKED_EDGES = TEXTURES .. "T_GFWindow_CenterGradient", { Top = 2, Bottom = 2 }
 local CLICK_SOUND, VOLUME = "/Game/AGCMC/Audio/SoundWave/UI/SW_UIButton_Click", 0.3
 local SOUNDS = "/Script/Engine.Default__GameplayStatics"
@@ -80,18 +89,22 @@ local function AddSideLine(owner, line, isLeft)
 end
 
 function OwnButton.Make(owner, look)
-    local size = Style.Button[look.Kind or "Menu"]
-    local self = setmetatable({ OnClick = look.OnClick, IsOn = true, IsPicked = false, Light = 0, Grown = 0 },
+    local size = type(look.Kind) == "table" and look.Kind or Style.Button[look.Kind or "Menu"]
+    local self = setmetatable({ OnClick = look.OnClick, IsOn = true, IsPicked = false, Light = 0, Grown = 0,
+        Held = 0, LooksPushed = false },
         OwnButton)
     local layers, line = Pieces.Plain("Overlay", owner), Pieces.Plain("HorizontalBox", owner)
     if size.Picked == "Lines" then self.SideLines = { AddSideLine(owner, line, true) } end
     if look.Icon then
         self.Icon = Pieces.Picture(owner, look.Icon, COLOURS.Icon)
+        if look.Angle then self.Icon:SetRenderTransformAngle(look.Angle) end
         Pieces.NextInLine(line, Pieces.InBox(owner, self.Icon, size.Icon, size.Icon), 0)
     end
     local iconRoom = look.Left and not look.Icon and size.Icon or 0
     if look.Words then
         self.Words = Pieces.Words(owner, look.Words, size.Text, COLOURS.Text)
+        if look.WrapAt then self.Words.WrapTextAt = look.WrapAt end
+        if not look.Left then self.Words:SetJustification(1) end -- in the middle
         Pieces.NextInLine(line, self.Words, (look.Icon or look.Left) and iconRoom + Style.Space.Small or 0)
     end
     if self.SideLines then self.SideLines[2] = AddSideLine(owner, line, false) end
@@ -103,7 +116,9 @@ function OwnButton.Make(owner, look)
     self.Button.IsFocusable = false
     self.Button:SetBackgroundColor(COLOURS.Clear)
 
-    AddBack(layers, owner, look.Back or size.Back)
+    local back = look.Back or size.Back
+    local isRaised = size.Raised and back == "Frame"
+    if not isRaised then AddBack(layers, owner, back) end
     if size.Picked then
         self.Picked = MakePicked(owner, size, size.Picked == "Diamond")
         Pieces.Layer(layers, self.Picked, Pieces.FILL, Pieces.FILL)
@@ -116,11 +131,28 @@ function OwnButton.Make(owner, look)
         Pieces.Layer(layers, Pieces.InBox(owner, Pieces.Picture(owner, LINE, LINE_COLOUR), nil, LINE_HEIGHT),
             Pieces.FILL, Pieces.UP)
     end
+    self.Face = layers
+    if isRaised then layers = self:Raise(owner, size.Raised) end
     Pieces.Layer(layers, self.Button, Pieces.FILL, Pieces.FILL)
     self.Size, self.Line, self.Width = size, line, look.Width or size.Width
     self.Piece = Pieces.InBox(owner, layers, self.Width, size.Height)
     return self
 end
+
+-- Two frames, and only one shows: the raised one, or the game's plain one lower down, for when it's pressed. What gets
+-- the mouse doesn't move.
+function OwnButton:Raise(owner, height)
+    local whole, ours = Pieces.Plain("Overlay", owner), Picture.Load(owner, RAISED)
+    self.Up = ours and Pieces.Stretched(owner, ours, RAISED_EDGE, COLOURS.White) or Pieces.Frame(owner)
+    self.Down = Pieces.Frame(owner)
+    self.Down:SetVisibility(Pieces.HIDDEN)
+    Pieces.Layer(whole, self.Up, Pieces.FILL, Pieces.FILL)
+    Pieces.Layer(whole, self.Down, Pieces.FILL, Pieces.FILL, { Top = height })
+    Pieces.Layer(whole, self.Face, Pieces.FILL, Pieces.FILL, { Bottom = height })
+    return whole
+end
+
+function OwnButton:Carry(piece, across, edges) Pieces.Layer(self.Face, piece, across, Pieces.MIDDLE, edges) end
 
 function OwnButton:Fit()
     self.Line:ForceLayoutPrepass() -- so the engine works out its size now
@@ -131,6 +163,19 @@ function OwnButton:Fit()
     end
     return self.Width
 end
+
+function OwnButton:FitTall(least)
+    self.Line:ForceLayoutPrepass()
+    local needs = math.max(self.Size.Height, least or 0, self.Line:GetDesiredSize().Y + Style.Space.Small * 2)
+    local tall = math.ceil(needs / Style.STEP) * Style.STEP
+    if tall ~= self.Tall then
+        self.Tall = tall
+        self.Piece:SetHeightOverride(tall)
+    end
+    return tall
+end
+
+function OwnButton:SetWords(words) self.Words:SetText(FText(words)) end
 
 function OwnButton:Pick(isPicked)
     if not self.Picked or isPicked == self.IsPicked then return end
@@ -176,8 +221,22 @@ function OwnButton:Grow(isBig, isDown, seconds)
     self.Line:SetRenderScale({ X = scale, Y = scale })
 end
 
+-- Drops all at once, and stays down for a moment, or a quick click would hardly show.
+function OwnButton:Push(isDown, seconds)
+    self.Held = isDown and Style.Hover.Press or math.max(0, self.Held - seconds)
+    local isPushed = self.Held > 0
+    if isPushed == self.LooksPushed then return end
+    self.LooksPushed = isPushed
+    self.Up:SetVisibility(isPushed and Pieces.HIDDEN or Pieces.CLICK_THROUGH)
+    self.Down:SetVisibility(isPushed and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
+    self.Face:SetRenderTranslation({ X = 0, Y = isPushed and self.Size.Raised or 0 })
+end
+
+function OwnButton:Tap() self.Held = Style.Hover.Press end
+
 -- Lights up at once and fades out, like the game's. Only touches the screen when something changed.
 function OwnButton:Draw(isOver, isDown, seconds)
+    isDown = isDown or self.StaysDown or false
     local light = isOver and 1 or math.max(0, self.Light - seconds / Style.Hover.Out)
     if light ~= self.Light then
         self.Light = light
@@ -187,16 +246,21 @@ function OwnButton:Draw(isOver, isDown, seconds)
         self.LooksDown = isDown
         self.Glow:SetColorAndOpacity(isDown and COLOURS.Pressed or COLOURS.Glow)
     end
-    if self.Size.Grow then self:Grow(isOver and not isDown, isDown, seconds) end
+    if self.Up then
+        self:Push(isDown, seconds)
+    elseif self.Size.Grow then
+        self:Grow(isOver and not isDown, isDown, seconds)
+    end
 end
 
 -- One look at the mouse. Gives back true if it was just clicked: held down here, then let go while still on it.
-function OwnButton:Look(seconds)
+-- IsInside is for when the mouse is on something that's on top of it, so it still lights up.
+function OwnButton:Look(seconds, isInside)
     local isOver = self.IsOn and self.Button:IsHovered()
     local isDown = (isOver or self.WasDown) and self.IsOn and self.Button:IsPressed() or false
     local isClicked = self.WasDown and not isDown and isOver
-    self.WasDown = isDown
-    self:Draw(isOver, isDown and isOver, seconds)
+    self.WasDown, self.IsOver = isDown, isOver
+    self:Draw(isOver or isInside, isDown and isOver, seconds)
     return isClicked
 end
 

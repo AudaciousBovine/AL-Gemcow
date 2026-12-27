@@ -56,6 +56,7 @@
     "Keybinds.CycleForward": "Cycle Consumable Forward",
     "Keybinds.Unbind": "Right-click the key to unbind it.",
     "Keybinds.Unbound": "Unbound",
+    "Keybinds.PressAKey": "Press a key",
     "SelectedOres.Selected": "Selected",
     "SelectedOres.Move": "Move",
     "SelectedOres.Add": "Add",

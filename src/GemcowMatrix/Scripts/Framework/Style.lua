@@ -13,6 +13,7 @@ local Style = { STEP = 4 }
 Style.Text = {
     Medium = { Size = 16, From = "M" },
     Large = { Size = 20, From = "L" },
+    Header = { Size = 24, From = "L" },
     Title = { Size = 32, From = "XXL" },
 }
 
@@ -23,20 +24,31 @@ Style.Space = { Small = 8, Medium = 12, Large = 24 }
 
 local Text, Icon, Space = Style.Text, Style.Icon, Style.Space
 
+local OFF = { R = 0.25, G = 0.23, B = 0.2, A = 1.0 } -- a grey that's lighter than for something that can't be used
+local RESET = { Width = 40, Height = 40, Icon = Icon.Small, Back = "Frame", Raised = 4 }
+
 -- Left is how far in the icon is when it's all at the left side. One with an Edge can grow to fit its words, and that's
 -- the least space beside them. Its width is up to the window it's in. Grow is how much bigger the icon gets under the
 -- mouse, and the words grow along with it. Back is what's behind it: Frame or None, or the main menu's soft one if it's
--- left out. One with Picked can show that it's picked: a glow, and either Lines beside its words or the Diamond on top.
+-- left out. Raised is how tall the edge under a frame is, and how far it drops when it's pressed. Those don't grow. One
+-- with Picked can show that it's picked: a glow, and either Lines beside its words or the Diamond on top.
 Style.Button = {
     Menu = { Width = 360, Height = 60, Icon = Icon.Large, Text = Text.Medium, Left = 20, Grow = 4,
         HasLine = true },
     Corner = { Width = 300, Height = 48, Icon = Icon.Medium, Text = Text.Medium, Left = 20, Grow = 4 },
     Window = { Height = 48, Icon = Icon.Small, Text = Text.Medium, Left = Space.Medium, Edge = Space.Medium,
-        Back = "Frame" },
+        Back = "Frame", Raised = 4 },
     Tab = { Width = 420, Height = 72, Icon = Icon.Large, Text = Text.Large, Left = 20, Grow = 4,
         HasLine = true, Picked = "Lines" },
     Square = { Width = 72, Height = 72, Icon = Icon.Huge, Left = Space.Small, Back = "None", Grow = 4,
-        Picked = "Diamond" },
+        Raised = 4, Picked = "Diamond" },
+    -- A setting. Its name starts at Start, and wraps at WrapAt. Column is the space for what you change, which sits in
+    -- the middle of it, and Reset is the button at the far right. Faded is for one that can't be changed.
+    Row = { Width = 836, Height = 60, Text = Text.Medium, Left = Space.Medium, Start = 20, WrapAt = 420, Column = 320,
+        Right = Space.Medium, Back = "None", Reset = RESET, Faded = 0.4 },
+    -- What you change on a setting, when it's a button, and the choices in its list. Most is how many of those show.
+    Control = { Width = 240, Height = 40, Text = Text.Medium, Left = Space.Medium, Back = "Frame", Picked = "Glow",
+        Raised = 4, Most = 8 },
 }
 
 Style.TextBox = { Height = 68, Text = Text.Title, Edge = Space.Medium }
@@ -54,13 +66,27 @@ Style.Colour = {
     Text = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 },
     Icon = { R = 1.0, G = 0.8306, B = 0.590163, A = 1.0 },
     Grey = { R = 0.089583, G = 0.080249, B = 0.067001, A = 1.0 }, -- anything that can't be used
+    Bronze = { R = 0.42, G = 0.26, B = 0.15, A = 1.0 }, -- to match the frame around a button
     Diamond = { R = 0.476522, G = 0.32643, B = 0.241365, A = 1.0 }, -- on top of a window
     Picked = { R = 1.0, G = 0.847, B = 0.533, A = 1.0 }, -- the glow behind a picked one
     Scroll = { R = 1.0, G = 0.847, B = 0.533, A = 0.4 },
     Glow = { R = 1.0, G = 0.847, B = 0.533, A = 0.6 }, -- under the mouse, a lighter one
     Pressed = { R = 1.0, G = 0.847, B = 0.533, A = 1.0 },
+    Black = { R = 0.0, G = 0.0, B = 0.0, A = 1.0 }, -- behind a frame, so nothing shows through it
     White = White(1.0),
     Clear = White(0.0),
+}
+
+-- An on/off switch. Knob is the diamond's outline and Core is its middle. Slide is how many seconds it takes to move.
+Style.Switch = { Width = 96, Height = 40, Knob = 32, Core = 16, Edge = 4, Slide = 0.15, Off = OFF,
+    Back = "Frame" }
+
+-- A strip with an arrow on top of each end, and a button on it that has the number. Track is how tall the strip is.
+Style.Slider = {
+    Width = 320, Track = 24,
+    Knob = { Width = 72, Height = 40, Text = Text.Medium, Left = Space.Small, Back = "Frame",
+        Raised = 4 },
+    Arrow = { Width = 40, Height = 40, Icon = Icon.Small, Back = "Frame", Raised = 4 },
 }
 
 return Style
