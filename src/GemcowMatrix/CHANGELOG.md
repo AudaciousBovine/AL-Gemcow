@@ -72,6 +72,10 @@
 #### Keybinds in Main Menu
 - The Keybinds settings are in the main menu too, so you don't have to load a save to change a key.
 
+#### Gemcow Main Menu
+- The main menu is our own version now, made to look and work like the game's. Buttons from other mods show up on it too.
+- Can be turned off in the mod's settings, which brings the game's back right away.
+
 #### Key Hints
 - The game's own hints, like the list in the corner, show keycaps with the keys you've really set, for the game's keys and the mod's. A hint for an unbound key is hidden.
 

@@ -53,6 +53,13 @@
             "button": "Show All Keycaps",
             "script": "Scripts/KeycapSheet.lua",
             "description": "Fills the screen with every key Gemcow can draw. Click anywhere to close it."
+        },
+        {
+            "type": "button",
+            "name": "Own Buttons",
+            "button": "Show Test Buttons",
+            "script": "Scripts/OwnButtonTest.lua",
+            "description": "Puts three of Matrix's own buttons at the top right of the screen, to check how they look and click."
         }
     ]
 }

@@ -33,6 +33,7 @@ local FEATURES = {
     "QualityOfLife.Keycaps",
     "QualityOfLife.KeyHints",
     "Features.CommissionsBar.CommissionsBar",
+    "Features.MainMenu.MainMenu",
 }
 
 -- Features that share one group of settings in config.lua. The rest have their own, with the same name.
@@ -131,11 +132,12 @@ end)
 
 -- Read the config again when a save loads and when the pause menu closes. The game is paused while
 -- settings are being changed, so they're in place by the time the player is back.
--- State counts both menus as System. The pause menu doesn't always run its own function for closing.
+-- State counts both menus as System. The pause menu doesn't always run its own function for closing. The settings can
+-- also be opened from the main menu, so closing them there counts too.
 local State = require("Framework.State.State")
-local wasInMenu = false
+local wasInMenu, wasInSettings = false, false
 State.Follow(function()
-    local isInMenu = State.Is("System")
-    if wasInMenu and not isInMenu then LoadConfig() end
-    wasInMenu = isInMenu
+    local isInMenu, isInSettings = State.Is("System"), State.IsIn("Pause Menu")
+    if wasInMenu and not isInMenu or wasInSettings and not isInSettings then LoadConfig() end
+    wasInMenu, wasInSettings = isInMenu, isInSettings
 end)

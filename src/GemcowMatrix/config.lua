@@ -65,6 +65,11 @@ return {
             Enabled = true,
         },
 
+        -- Our own version of the main menu. Turn this off to get the game's back.
+        MainMenu = {
+            Enabled = true,
+        },
+
         -- Shows the mod's keycaps and your real keys in the game's own hints, such as the list in the corner.
         KeyHints = {
             Enabled = true,

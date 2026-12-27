@@ -178,6 +178,12 @@
         },
         {
             "type": "toggle",
+            "name": "Mod.MainMenu",
+            "setting": "Features.MainMenu.Enabled",
+            "description": "Mod.MainMenu.Info"
+        },
+        {
+            "type": "toggle",
             "name": "Mod.KeyHints",
             "setting": "Features.KeyHints.Enabled",
             "description": "Mod.KeyHints.Info"

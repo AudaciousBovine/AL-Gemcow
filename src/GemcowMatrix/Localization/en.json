@@ -15,6 +15,16 @@
     "Commissions.Reserve": "Reserve",
     "Commissions.Unreserve": "Unreserve",
 
+    "MainMenu.Continue": "Continue",
+    "MainMenu.NewGame": "New Game",
+    "MainMenu.LoadGame": "Load Game",
+    "MainMenu.PatchNotes": "Patch Notes",
+    "MainMenu.Settings": "Settings",
+    "MainMenu.Credits": "Credits",
+    "MainMenu.Quit": "Quit to Desktop",
+    "MainMenu.QQ": "QQ : 190049976",
+    "MainMenu.Discord": "Discord",
+
     "Vendors.Owned": "{heading} (Owned)",
 
     "Keys.Control": "Ctrl",
@@ -116,6 +126,8 @@
     "Mod.Vendors.Info": "Shops and crafting show how many of each item you already own, like 3 (1).",
     "Mod.Keybinds": "Sort Keybinds",
     "Mod.Keybinds.Info": "Sorts the keys in the game's Keybinds settings by where you use them.",
+    "Mod.MainMenu": "Gemcow Main Menu",
+    "Mod.MainMenu.Info": "Shows our own version of the main menu in place of the game's.",
     "Mod.MenuKeybinds": "Keybinds in Main Menu",
     "Mod.MenuKeybinds.Info": "Shows the Keybinds settings in the main menu too, so you don't have to load a save first.",
     "Mod.KeyHints": "Key Hints",
