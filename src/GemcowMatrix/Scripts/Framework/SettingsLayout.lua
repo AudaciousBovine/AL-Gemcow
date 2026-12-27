@@ -163,7 +163,7 @@ function SettingsLayout.Make(screen, owner, look)
         place:SetSize({ X = width, Y = height })
     end
 
-    screen.TabList = TabList.New(owner, look.Tabs, function(place) screen:Pick(place) end, look.IsLeft)
+    screen.TabList = TabList.New(owner, look.Tabs, function(place) screen:Pick(place) end, look.IsLeft, PAGE_HEIGHT)
     for i, button in ipairs(screen.TabList.Buttons) do screen.Buttons[i] = button end
     Put(screen.TabList.Piece, -OwnScroll.WIDTH, 0, OwnScroll.WIDTH + TAB.Width, PAGE_HEIGHT) -- its bar is outside
     Put(MakePage(screen, owner), TAB.Width + SPACE.Small, 0, PAGE_WIDTH, PAGE_HEIGHT)
