@@ -262,6 +262,13 @@
         },
         {
             "type": "toggle",
+            "name": "Mod.SkipQuests",
+            "setting": "Features.SkipTutorials.SkipQuests",
+            "default": false,
+            "description": "Mod.SkipQuests.Info"
+        },
+        {
+            "type": "toggle",
             "name": "Mod.NoFreeKit",
             "setting": "Features.NoFreeJewelleryKit.Enabled",
             "default": false,

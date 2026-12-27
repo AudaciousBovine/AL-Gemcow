@@ -13,8 +13,8 @@
     to start fresh.
 
     The guided lesson on your first rock sample and the Jewelry Station's guide are different: the game asks
-    if you want them. "NewOnly" presses Skip for you if you've been asked before, and "Disabled" always does.
-    That's in SkipTutorials/Questions.lua. Once you've started one its popups are left alone, because its steps
+    if you want them. SkipQuests in config.lua presses Skip for you, whatever Show is set to. That's in
+    SkipTutorials/Questions.lua. Once you've started one its popups are left alone, because its steps
     need them.
 
     Left alone:
@@ -249,7 +249,7 @@ function SkipTutorials.Start(context)
     -- Made once, since Follow goes by the function it's given to tell if it's connected.
     local onSmallOpened, onBigOpened = Opened(OnSmall), Opened(OnBig)
     local onPageAdded = Soon(OnBig)
-    local FollowQuestions = Questions.Start(context, seen, Remember, Soon, CloseQuestion)
+    local FollowQuestions = Questions.Start(context, Soon, CloseQuestion)
 
     local function Connect()
         Attempt("Following tutorials", function()

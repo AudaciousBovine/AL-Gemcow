@@ -103,7 +103,8 @@
 - Quest Auto-Tracking (off by default): getting a new quest doesn't change which one you're tracking. Turn it on to have the game pick for you again.
 
 #### Tutorial Popups
-- Choose Enabled, New Only (just the ones you haven't seen on any save) or Disabled. New Only and Disabled also skip the guided lesson on your first rock sample and the Jewelry Station's guide. You still get the guide's free materials, and can ask to see it again.
+- Choose Enabled, New Only (just the ones you haven't seen on any save) or Disabled.
+- Skip Tutorial Quests (off by default): skips the guided lesson on your first rock sample and the Jewelry Station's guide. You still get the guide's free materials, and can ask to see it again.
 - No Free Jewellery Kit (off by default): the Jewelry Station only gives you its free copper and gem if you start its guide. Turn it on before you first use the station.
 
 #### Localization

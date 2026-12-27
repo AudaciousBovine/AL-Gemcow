@@ -42,7 +42,8 @@ SettingsTabs.LIST = {
     } } } },
     { Tag = "Settings.Interface", Icon = "Diagram", Sections = {
         { Tag = "Settings.ScreenHelp", Icon = "QuestionMarkSphere", Rows = {
-            "gcmc.ShowInputHints", "Features.SkipTutorials.Show", "Features.DontAutoTrackQuests.AutoTrack",
+            "gcmc.ShowInputHints", "Features.SkipTutorials.Show", "Features.SkipTutorials.SkipQuests",
+            "Features.DontAutoTrackQuests.AutoTrack",
         } },
         { Tag = "Settings.Menus", Icon = "CenterAlign", Rows = {
             "Features.MainMenu.Align", "Features.MainMenu.SystemAlign",

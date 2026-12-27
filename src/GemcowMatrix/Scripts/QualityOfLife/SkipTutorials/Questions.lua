@@ -1,9 +1,9 @@
 --[[
     Questions
     The game asks before two guided lessons: the one on your first rock sample, and the Jewelry Station's guide.
-    This presses Skip for you when Skip Tutorials says to, and otherwise remembers that you've been asked.
+    This presses Skip for you when SkipQuests is on in config.lua. In the settings it's called Skip Tutorial Quests.
 
-    Questions.Start(context, seen, Remember, Soon, Close) gives back what to run each time a save has loaded, to follow
+    Questions.Start(context, Soon, Close) gives back what to run each time a save has loaded, to follow
     the game. Questions.WasLessonSkipped() is whether that happened to the rock sample's lesson since the game started.
 
     The jewellery guide's other questions are left alone: leaving it while it's on, and asking to see it again. The
@@ -21,9 +21,6 @@ local BENCH_CLASS = "/Game/AGCMC/OreAndGem/Adornment/BP_AdornmentWorkbench.BP_Ad
 local PAGE_CLASS = "/Game/AGCMC/OreAndGem/Adornment/Widgets/WBP_JewelryMaking.WBP_JewelryMaking_C"
 local GUIDE_LIBRARY = "/Script/GCMC.Default__JewelryTutorialLibrary"
 
-local LESSON = "^RockSample_" -- what the names of the lesson's popups start with
--- Our names for the questions. The guide has a few different ones, so its number goes after.
-local LESSON_QUESTION, GUIDE_QUESTION = "RockSample_Question", "Jewellery_Question_"
 local FRAMES_TO_KEEP = 3 -- one more than it takes for a question to be looked at
 
 local wasLessonSkipped = false
@@ -31,16 +28,12 @@ local asking -- what the jewellery guide is asking, until its question has been 
 
 function Questions.WasLessonSkipped() return wasLessonSkipped end
 
-function Questions.Start(context, seen, Remember, Soon, Close)
+function Questions.Start(context, Soon, Close)
     -- Leaves it up or skips it. Gives back whether it was skipped.
-    local function Decide(popup, name, wasSeen, words)
-        local show = context.Active().Show
-        if show == "Disabled" or show == "NewOnly" and wasSeen then
-            Close(popup, words)
-            return true
-        end
-        Remember({ name }, seen)
-        return false
+    local function Decide(popup, words)
+        local isSkipped = context.Active().SkipQuests == true
+        if isSkipped then Close(popup, words) end
+        return isSkipped
     end
 
     local function OnGuideAsks(bench)
@@ -64,14 +57,11 @@ function Questions.Start(context, seen, Remember, Soon, Close)
             local isOn = guide.IsOn and ", while it's on" or ""
             context.Log(("The jewellery guide asks question %s%s."):format(guide.Kind, isOn))
             if guide.IsOn or guide.IsWanted then return end
-            local name = GUIDE_QUESTION .. guide.Kind
-            Decide(popup, name, seen[name] == true, "the jewellery guide")
+            Decide(popup, "the jewellery guide")
             return
         end
         if not IsReal(FindFirstOf("BP_RockSampleTutorialDirector_C")) then return end -- it runs the lesson
-        local hadLesson = false
-        for name in pairs(seen) do hadLesson = hadLesson or name:find(LESSON) ~= nil end
-        wasLessonSkipped = Decide(popup, LESSON_QUESTION, hadLesson, "the rock sample lesson")
+        wasLessonSkipped = Decide(popup, "the rock sample lesson")
     end
 
     -- Made once, since Follow goes by the function it's given to tell if it's connected.

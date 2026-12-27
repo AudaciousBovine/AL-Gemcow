@@ -90,8 +90,7 @@ return {
             AutoTrack = false,
         },
 
-        -- Which tutorial popups you get, and whether to skip the guided lesson on your first rock
-        -- sample and the Jewelry Station's guide.
+        -- Which tutorial popups you get, and whether to skip the guided lessons.
         SkipTutorials = {
             -- Turning this off also stops it remembering which ones you've seen.
             Enabled = true,
@@ -99,6 +98,9 @@ return {
             -- "Enabled" shows them like the game normally does, "NewOnly" only shows ones you haven't
             -- seen on any save, and "Disabled" closes them all as soon as they open.
             Show = "Enabled",
+
+            -- Skips the guided lessons: the one on your first rock sample, and the Jewelry Station's guide.
+            SkipQuests = false,
         },
 
         -- The Jewelry Station only gives you its free copper and gem if you start its guide. Your save notes it, so
