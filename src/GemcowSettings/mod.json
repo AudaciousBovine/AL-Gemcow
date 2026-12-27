@@ -5,7 +5,7 @@
     "author": "AudaciousBovine",
     "version": "1.0.0",
     "menuButtons": [
-        { "number": 19, "icon": "JewelryDesign_GearGem" }
+        { "number": 29, "onGameMenu": ["Menu.Button", "Menu.Button.Short"] }
     ],
     "settings": [
         {

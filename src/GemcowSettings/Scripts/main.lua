@@ -18,6 +18,9 @@ local ModList = require("ModList")
 
 local Say = Localization.Text
 local ICON_FILE = "/Game/AGCMC/UIMisc/Texture/T_Icon_JewelryDesign_GearGem" -- a gear with a cut gem in it
+local OWN_ICON = "/Assets/Icons/UI_Icon_MCM.png" -- ours, as big as the game's cog. It needs Gemcow Matrix to load it.
+local MOD_FOLDER = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]")
+local hasPictures, Picture = pcall(require, "Framework.Picture") -- KeyRow has added Matrix's folder by now
 
 -- Each menu, its Settings button, and what the class is called.
 local MENUS = {
@@ -557,8 +560,8 @@ local function AddButton(menu, info)
 
     local count = list:GetChildrenCount()
     button.ButtonText = ButtonName() -- set before adding it, because the button reads these as it's drawn
-    local found, icon = pcall(Load, ICON_FILE)
-    if found and icon then button.TextureIcon = icon else Log("The icon wasn't found, so the button has none.") end
+    local icon = hasPictures and Picture.From(controller, MOD_FOLDER .. OWN_ICON) or Load(ICON_FILE)
+    if icon then button.TextureIcon = icon else Log("The icon wasn't found, so the button has none.") end
     list:AddChild(button)
     ourButtons[address] = { Button = button, Menu = menu, IsPauseMenu = info.Path == PAGE_PATH }
     MoveUnder(list, settingsButton, count)

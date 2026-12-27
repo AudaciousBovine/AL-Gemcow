@@ -13,32 +13,34 @@ local MenuActions = require("Features.MainMenu.MenuActions")
 local MenuList = require("Features.MainMenu.MenuList")
 local MenuPieces = require("Features.MainMenu.MenuPieces")
 local OwnButton = require("Framework.OwnButton")
+local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
 local Text = require("Framework.Localization").Text
 
 local MainMenu = {}
 
-local MENU_FOLDER, TEXTURES = "/Game/AGCMC/MenuAndSetting/", "/Game/AGCMC/UIMisc/Texture/"
+local MENU_FOLDER, ICONS = "/Game/AGCMC/MenuAndSetting/", "/Game/AGCMC/UIMisc/Texture/T_Icon_"
 local MENU, MENU_CLASS = "WBP_Menu_C", MENU_FOLDER .. "WBP_Menu.WBP_Menu_C"
 local BUTTON_CLASS = MENU_FOLDER .. "WBP_MenuButton.WBP_MenuButton_C"
 local LOGO = MENU_FOLDER .. "logo_en"
 local WIPE_IN, WIPE_OUT = 2, 1 -- seconds, the same as the game
 
 -- Our buttons. Number is the place, from the bottom up, with room for other mods between them. Game is what the game
--- calls its own one.
+-- calls its own one. Ours is a picture from Matrix's Assets folder to use instead of Icon, if it can be loaded.
 local BIG = {
-    { Number = 60, Name = "Continue", Game = "WBP_MenuButton_Continue" },
-    { Number = 50, Name = "NewGame", Game = "WBP_MenuButton_NewSave" },
-    { Number = 40, Name = "LoadGame", Game = "WBP_MenuButton_LoadSave" },
-    { Number = 30, Name = "PatchNotes", Game = "Button_PatchNotes_0" },
-    { Number = 20, Name = "Settings", Game = "WBP_MenuButton_Setting", Icon = TEXTURES .. "T_Icon_Cog" },
-    { Number = 10, Name = "Credits", Game = "WBP_MenuButton_Credits" },
-    { Number = 0, Name = "Quit", Game = "WBP_MenuButton_Quit", Icon = TEXTURES .. "T_Icon_Exit" },
+    { Number = 60, Name = "Continue", Game = "WBP_MenuButton_Continue", Icon = ICONS .. "IllustrationHandbook" },
+    { Number = 50, Name = "LoadGame", Game = "WBP_MenuButton_LoadSave", Icon = ICONS .. "BookCover" },
+    { Number = 40, Name = "NewGame", Game = "WBP_MenuButton_NewSave", Icon = ICONS .. "QuillAndInk" },
+    { Number = 30, Name = "Settings", Game = "WBP_MenuButton_Setting", Icon = ICONS .. "Cog" },
+    { Number = 20, Name = "PatchNotes", Game = "Button_PatchNotes_0", Ours = "Icons/UI_Icon_Newspaper",
+        Icon = ICONS .. "Scroll" },
+    { Number = 10, Name = "Credits", Game = "WBP_MenuButton_Credits", Icon = ICONS .. "Reputation" },
+    { Number = 0, Name = "Quit", Game = "WBP_MenuButton_Quit", Icon = ICONS .. "Exit" },
 }
 local SMALL = {
-    { Name = "QQ", Icon = TEXTURES .. "T_Icon_QQ", IsLabel = true }, -- only a number to read, like on the game's
-    { Name = "Discord", Icon = TEXTURES .. "T_Icon_Discord" },
+    { Name = "QQ", Icon = ICONS .. "QQ", IsLabel = true }, -- only a number to read, like on the game's
+    { Name = "Discord", Icon = ICONS .. "Discord" },
 }
 
 local NUMBERS = {} -- by the game's names
@@ -86,7 +88,7 @@ local function LookFor(info, menu, player)
     return {
         Number = info.Number,
         Words = words ~= "" and words or Text("MainMenu." .. info.Name),
-        Icon = info.Icon,
+        Icon = info.Ours and Picture.Load(menu, info.Ours) or info.Icon,
         OnClick = not info.IsLabel and function()
             Run(info.Name, function()
                 MenuActions[info.Name](player, function() SetSeen(false) end, function() SetSeen(true) end)

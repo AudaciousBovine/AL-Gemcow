@@ -9,11 +9,11 @@
     - The number is its place, counted from the bottom up. The game's are in MainMenu, ten apart: Quit to Desktop is
       0 and Continue is 60. Ones with the same number go by name.
     - The name is plain words, or a tag from that mod's own Localization folder. The icon is optional: one of the
-      game's, by its name, or a whole path.
+      game's, by its name, or one of the mod's own, by its file, such as "Assets/Icons/MyIcon.png" (see Picture).
     - The script runs inside Matrix when it's clicked, not inside the mod it came from.
-    - For a button the mod already puts on the game's menu, leave out the name and the script, and give the same icon.
-      It gets that number, and clicking it presses the one on the game's menu. Gemcow Settings does this, since its
-      window belongs to it, and it has to work without Matrix too.
+    - For a button the mod already puts on the game's menu, only give the number and "onGameMenu": a list of what that
+      button can say, in plain words or tags. It keeps its own icon, and clicking it presses the one on the game's menu.
+      Gemcow Settings does this, since its window belongs to it, and it has to work without Matrix too.
 
     Any other button that's been added to the game's menu shows up right below the one it's under there.
 
@@ -26,6 +26,7 @@
 local Icons = require("Framework.Icons")
 local Json = require("Framework.Json")
 local Localization = require("Framework.Localization")
+local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
 
 local MenuList = {}
@@ -39,7 +40,7 @@ local MODS_FOLDER, OWN_FOLDER = debug.getinfo(1, "S").source:gsub("^@", "")
     :match("^(.*)[/\\]([^/\\]+)[/\\][Ss]cripts[/\\]")
 
 local listed = {} -- buttons with a script
-local places = {} -- for ones that are on the game's menu: their number, by the icon's name
+local places = {} -- for ones that are on the game's menu: the mod's folder, their number and what they can say
 
 local function ReadFile(path)
     local file = io.open(path, "rb")
@@ -71,20 +72,24 @@ end
 
 local function Text(value) return type(value) == "string" and value ~= "" and value or nil end
 
-local function PathOf(icon) return icon:find("^/") and icon or Icons.Path(icon) end
+-- One of the mod's own is loaded once there's a menu to put it on. The game's is only a path.
+local function FindIcon(home, icon, menu)
+    if not icon then return nil end
+    if icon:lower():find("%.png$") then return Picture.From(menu, home .. "/" .. icon) end
+    return icon:find("^/") and icon or Icons.Path(icon)
+end
 
 -- Gives back false if it doesn't have what it needs.
 local function Add(folder, info)
     if type(info) ~= "table" or type(info.number) ~= "number" then return false end
     local home = MODS_FOLDER .. "/" .. folder
-    local name, script, icon = Localization.FromMod(home, Text(info.name)), Text(info.script), Text(info.icon)
-    if script and name then
-        listed[#listed + 1] = { Number = info.number, Words = name, Icon = icon and PathOf(icon),
-            Click = function() dofile(home .. "/" .. script) end }
+    if type(info.onGameMenu) == "table" then
+        places[#places + 1] = { Home = home, Number = info.number, Names = info.onGameMenu }
         return true
     end
-    if script or not icon then return false end
-    places[PathOf(icon):match("[^/]+$")] = info.number
+    if not (Text(info.name) and Text(info.script)) then return false end
+    listed[#listed + 1] = { Home = home, Number = info.number, Name = info.name, Script = info.script,
+        Icon = Text(info.icon) }
     return true
 end
 
@@ -103,7 +108,7 @@ function MenuList.Read(log)
             end
             for i, button in ipairs(buttons) do
                 if not Add(folder, button) then
-                    log(folder .. "'s menu button " .. i .. " needs a number, and a name with a script, or an icon.")
+                    log(folder .. "'s menu button " .. i .. " needs a number, and a name with a script, or onGameMenu.")
                 end
             end
         end
@@ -127,15 +132,34 @@ local function Press(path)
     button[click](button)
 end
 
+-- The number a mod asked for, by what its button says now. The words follow the language, so they're looked up here.
+local function NumberFor(words)
+    for _, place in ipairs(places) do
+        for _, name in ipairs(place.Names) do
+            if Localization.FromMod(place.Home, Text(name)) == words then return place.Number end
+        end
+    end
+    return nil
+end
+
 local function AddFromGame(all, button, number)
     local picture = Pieces.IsReal(button.TextureIcon) and button.TextureIcon or nil
-    local path = button:GetFullName():match("^%S+%s+(.+)$")
-    all[#all + 1] = { Number = picture and places[picture:GetFName():ToString()] or number, Icon = picture,
-        Words = button.ButtonText:ToString(), OnGame = true, Click = function() Press(path) end }
+    local path, words = button:GetFullName():match("^%S+%s+(.+)$"), button.ButtonText:ToString()
+    all[#all + 1] = { Number = NumberFor(words) or number, Icon = picture, Words = words, OnGame = true,
+        Click = function() Press(path) end }
+end
+
+local function AddListed(all, menu)
+    for _, info in ipairs(listed) do
+        all[#all + 1] = { Number = info.Number, Words = Localization.FromMod(info.Home, info.Name),
+            Icon = FindIcon(info.Home, info.Icon, menu),
+            Click = function() dofile(info.Home .. "/" .. info.Script) end }
+    end
 end
 
 function MenuList.Buttons(menu, numbers)
-    local all, known, line = { table.unpack(listed) }, {}, nil
+    local all, known, line = {}, {}, nil
+    AddListed(all, menu)
     for name, number in pairs(numbers) do
         local button = MenuList.OnGame(menu, name)
         if button then
