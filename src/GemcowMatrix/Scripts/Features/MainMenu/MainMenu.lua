@@ -124,7 +124,7 @@ local function WhatToShow(menu, player)
     table.sort(big, IsHigher)
     for _, info in ipairs(SMALL) do
         local look = LookFor(info, menu, player)
-        look.Small = true
+        look.Kind = "Corner"
         small[#small + 1] = look
     end
     for _, look in ipairs(big) do

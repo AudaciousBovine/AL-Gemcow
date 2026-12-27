@@ -12,6 +12,7 @@
 ]]
 
 local Pieces = require("Framework.Pieces")
+local Style = require("Framework.Style")
 
 local OwnWindow = {}
 OwnWindow.__index = OwnWindow
@@ -21,8 +22,6 @@ local BASE, DIAMOND = TEXTURES .. "T_GFWindow_Base", TEXTURES .. "T_WindowRec_Ne
 local BASE_EDGE = { Left = 0.0, Top = 0.03, Right = 0.0, Bottom = 0.03 } -- how much of the picture is its lines
 local BLUR, BLUR_EDGES = 3.0, { Left = 4, Top = 14, Right = 4, Bottom = 4 }
 local DIAMOND_SIZE, DIAMOND_UP = 25, -6.5 -- the game's own, so it sits on the line
-local DIAMOND_COLOUR = { R = 0.476522, G = 0.32643, B = 0.241365, A = 1.0 }
-local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
 local CENTRE = { X = 0.5, Y = 0.5 }
 
 OwnWindow.LEFT, OwnWindow.MIDDLE, OwnWindow.RIGHT = 0.0, 0.5, 1.0
@@ -33,12 +32,13 @@ function OwnWindow.New(player, width, height, layer)
     local screen, layers = Pieces.Plain("CanvasPanel", holder), Pieces.Plain("Overlay", holder)
     self.Inside = Pieces.Plain("CanvasPanel", holder)
 
-    local base = Pieces.Stretched(holder, BASE, BASE_EDGE, WHITE)
+    local base = Pieces.Stretched(holder, BASE, BASE_EDGE, Style.Colour.White)
     base:SetVisibility(Pieces.VISIBLE) -- so clicks don't reach what's behind the window
     local blur = Pieces.Plain("BackgroundBlur", holder)
     blur:SetBlurStrength(BLUR)
     blur:SetVisibility(Pieces.CLICK_THROUGH)
-    local diamond = Pieces.InBox(holder, Pieces.Picture(holder, DIAMOND, DIAMOND_COLOUR), DIAMOND_SIZE, DIAMOND_SIZE)
+    local diamond = Pieces.InBox(holder, Pieces.Picture(holder, DIAMOND, Style.Colour.Diamond), DIAMOND_SIZE,
+        DIAMOND_SIZE)
     diamond:SetRenderTranslation({ X = 0, Y = DIAMOND_UP })
     diamond:SetVisibility(Pieces.CLICK_THROUGH)
 

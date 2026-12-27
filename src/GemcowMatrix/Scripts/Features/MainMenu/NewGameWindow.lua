@@ -15,6 +15,7 @@ local OwnButton = require("Framework.OwnButton")
 local OwnTextBox = require("Framework.OwnTextBox")
 local OwnWindow = require("Framework.OwnWindow")
 local Pieces = require("Framework.Pieces")
+local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
 
 local NewGameWindow = {}
@@ -22,17 +23,19 @@ local NewGameWindow = {}
 local MENU_FOLDER, ICONS = "/Game/AGCMC/MenuAndSetting/", "/Game/AGCMC/UIMisc/Texture/T_Icon_"
 local GAME_CLASS = MENU_FOLDER .. "WBP_NewSave.WBP_NewSave_C"
 local STARTER_CLASS = MENU_FOLDER .. "BP_MenuSubsystem.BP_MenuSubsystem_C"
-local CREAM = { R = 1.0, G = 0.8306, B = 0.590163, A = 1.0 }
 
--- The sizes are from Bezel. The window's line is 8 down from its real edge, so the name is 12 under the line. The quill
--- and the name are measured from the middle to their middles, and together they're centred.
-local LAYER, WIDTH, HEIGHT = 2, 640, 172
-local QUILL = { OwnWindow.MIDDLE, -252, 26, 56, 56 }
-local NAME_WIDTH, NAME_HEIGHT = 500, 68
-local NAME = { OwnWindow.MIDDLE, 30, 20, NAME_WIDTH, NAME_HEIGHT }
+local LAYER, WIDTH, EDGE = 2, 640, Style.Space.Medium
+-- The quill and the name are measured from the middle to their middles, and together they're centred.
+local QUILL_SIZE, QUILL_GAP, NAME_WIDTH, NAME_HEIGHT = Style.Icon.Huge, 4, 500, Style.TextBox.Height
+local TOP = Style.Window.Line + EDGE
+local QUILL = { OwnWindow.MIDDLE, -(NAME_WIDTH + QUILL_GAP) / 2, TOP + (NAME_HEIGHT - QUILL_SIZE) / 2,
+    QUILL_SIZE, QUILL_SIZE }
+local NAME = { OwnWindow.MIDDLE, (QUILL_SIZE + QUILL_GAP) / 2, TOP, NAME_WIDTH, NAME_HEIGHT }
 -- The buttons are in the bottom corners, and grow towards each other if their words are longer. The widths are the
--- smallest they can be. If they'd get closer than the gap, the window gets wider.
-local CANCEL_WIDTH, INHERIT_WIDTH, BUTTON_TOP, EDGE, GAP = 180, 340, 112, 12, 12
+-- smallest they can be. If they'd get closer than the edge's space, the window gets wider.
+local CANCEL_WIDTH, INHERIT_WIDTH = 180, 340
+local BUTTON_TOP = TOP + NAME_HEIGHT + Style.Space.Large
+local HEIGHT = BUTTON_TOP + Style.Button.Window.Height + EDGE
 local FRAMES_UNTIL_TYPING = 2
 
 local open -- ours, the game's one by name, and who's playing. Kept while the difficulty cards are up.
@@ -91,18 +94,18 @@ local function Draw()
     local holder = open.Window:Holder()
     local function Put(piece, place) open.Window:Put(piece, table.unpack(place)) end
     local function Button(words, icon, side, width, onClick)
-        local button = OwnButton.Make(holder, { Words = words, Icon = ICONS .. icon, Framed = true, Width = width,
+        local button = OwnButton.Make(holder, { Words = words, Icon = ICONS .. icon, Kind = "Window", Width = width,
             OnClick = function() Run(words, onClick) end })
         Put(button.Piece, { side, EDGE, BUTTON_TOP })
         return button
     end
-    open.Name = OwnTextBox.Make(holder, { Width = NAME_WIDTH, Height = NAME_HEIGHT,
+    open.Name = OwnTextBox.Make(holder, { Width = NAME_WIDTH,
         Words = game.EditableText_SaveName:GetText():ToString() })
-    Put(Pieces.Picture(holder, ICONS .. "QuillAndInk", CREAM), QUILL)
+    Put(Pieces.Picture(holder, ICONS .. "QuillAndInk", Style.Colour.Icon), QUILL)
     Put(open.Name.Piece, NAME)
     local cancel = Button(CancelWords(game), "CrossFinger_Skip", OwnWindow.LEFT, CANCEL_WIDTH, Cancel)
     local inherit = Button(Text("NewGame.Inherit"), "License", OwnWindow.RIGHT, INHERIT_WIDTH, Inherit)
-    open.Window:Widen(math.max(WIDTH, EDGE * 2 + GAP + cancel:Fit() + inherit:Fit()))
+    open.Window:Widen(math.max(WIDTH, EDGE * 3 + cancel:Fit() + inherit:Fit()))
     game:SetRenderOpacity(0.0)
     OwnButton.Watch(holder, { cancel, inherit }, open.Player, attempt, NewGameWindow.GiveBack)
     local mine = open.Window

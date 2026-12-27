@@ -12,6 +12,7 @@
 
 local OwnButton = require("Framework.OwnButton")
 local Pieces = require("Framework.Pieces")
+local Style = require("Framework.Style")
 
 local MenuPieces = {}
 MenuPieces.__index = MenuPieces
@@ -22,13 +23,12 @@ local LEFT, FROM_BOTTOM = 272, 80
 local LOGO_WIDTH, LOGO_HEIGHT, LOGO_INDENT, LOGO_GAP = 656, 220, 20, 28
 local SMALL_GAP, SMALL_RIGHT = 80, 200
 local WIPE, HOW_FAR = "/Game/AGCMC/UIMisc/TextStyles/M_RetainerFade_Inst", "Progress"
-local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
 
 local function Edges(left, top, right) return { Left = left or 0, Top = top or 0, Right = right or 0, Bottom = 0 } end
 
 local function AddColumn(menu, canvas, holder)
     local column = Pieces.Plain("VerticalBox", holder)
-    menu.Logo = Pieces.Block(holder, WHITE)
+    menu.Logo = Pieces.Block(holder, Style.Colour.White)
     menu.Wiper = Pieces.Plain("RetainerBox", holder)
     menu.Wiper:SetEffectMaterial(Pieces.Load(WIPE))
     menu.Wiper:SetContent(Pieces.InBox(holder, menu.Logo, LOGO_WIDTH, LOGO_HEIGHT))

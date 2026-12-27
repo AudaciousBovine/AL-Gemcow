@@ -1,0 +1,51 @@
+--[[
+    Style
+    The sizes, spacing and colours our own menus share, so they all match. Changing one here changes it everywhere. Use
+    these instead of writing a number in a menu. Only something there's just one of, like the logo, keeps its own.
+
+    These are the real sizes on the screen, the same as in Bezel. Keep them a multiple of the step.
+]]
+
+local Style = { STEP = 4 }
+
+-- From is which of the game's text styles the font comes from.
+Style.Text = {
+    Medium = { Size = 16, From = "M" },
+    Title = { Size = 32, From = "XXL" },
+}
+
+Style.Icon = { Small = 32, Medium = 40, Large = 48, Huge = 56 }
+
+-- Small is between an icon and its words, Medium is around the edges, and Large is between groups of things.
+Style.Space = { Small = 8, Medium = 12, Large = 24 }
+
+local Text, Icon, Space = Style.Text, Style.Icon, Style.Space
+
+-- Left is how far in the icon is when it's all at the left side. One with an Edge can grow to fit its words, and that's
+-- the least space beside them. Its width is up to the window it's in.
+Style.Button = {
+    Menu = { Width = 360, Height = 60, Icon = Icon.Large, Text = Text.Medium, Left = 20, HasLine = true },
+    Corner = { Width = 300, Height = 48, Icon = Icon.Medium, Text = Text.Medium, Left = 20 },
+    Window = { Height = 48, Icon = Icon.Small, Text = Text.Medium, Left = Space.Medium, Edge = Space.Medium,
+        HasFrame = true },
+}
+
+Style.TextBox = { Height = 68, Text = Text.Title, Edge = Space.Medium }
+
+-- The line at the top of a window is this far below its real edge.
+Style.Window = { Line = 8 }
+
+local function White(opacity) return { R = 1.0, G = 1.0, B = 1.0, A = opacity } end
+
+Style.Colour = {
+    Text = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 },
+    Icon = { R = 1.0, G = 0.8306, B = 0.590163, A = 1.0 },
+    Grey = { R = 0.089583, G = 0.080249, B = 0.067001, A = 1.0 }, -- anything that can't be used
+    Diamond = { R = 0.476522, G = 0.32643, B = 0.241365, A = 1.0 }, -- on top of a window
+    Glow = White(0.6), -- under the mouse
+    Pressed = White(1.0),
+    White = White(1.0),
+    Clear = White(0.0),
+}
+
+return Style

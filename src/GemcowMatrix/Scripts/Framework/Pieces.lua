@@ -6,6 +6,8 @@
     An owner is the window a piece is made for, and has to be on the screen for it to show.
 ]]
 
+local Style = require("Framework.Style")
+
 local Pieces = {}
 
 local WBPS = "/Game/AGCMC/UIMisc/WBPs/"
@@ -24,7 +26,6 @@ local CORE_COLOUR = { R = 1.0, G = 0.846613, B = 0.532915, A = 1.0 }
 
 local KEEP_EDGES = 1 -- the engine's number for it
 local FRAME_EDGE = { Left = 0.1, Top = 0.1, Right = 0.1, Bottom = 0.1 }
-local WHITE = { R = 1.0, G = 1.0, B = 1.0, A = 1.0 }
 
 Pieces.BUTTON_CLASS = WBPS .. "WBP_GCMCButton.WBP_GCMCButton_C"
 Pieces.TEXT_CLASS = "/Game/AGCMC/UIMisc/TextStyles/WBP_GCMCText.WBP_GCMCText_C"
@@ -154,13 +155,10 @@ end
 -- Makes a text field use the game's font, in one of its sizes.
 function Pieces.UseGameFont(field, size) field:SetFont(Pieces.Load(TEXT_STYLES .. size).FontInfo) end
 
--- The text sizes for our own menus. The game's are different, such as 15 for its M.
-Pieces.OUR_SIZES = { M = 16, XXL = 32 }
-
--- The game's font on a plain "TextBlock", in one of our own sizes.
-function Pieces.UseOurFont(text, size)
-    Pieces.UseGameFont(text, size)
-    text.Font.Size = Pieces.OUR_SIZES[size]
+-- The game's font on a plain "TextBlock", in one of our own sizes, from Style.Text.
+function Pieces.UseOurFont(text, preset)
+    Pieces.UseGameFont(text, preset.From)
+    text.Font.Size = preset.Size
     text:SetFont(text.Font)
 end
 
@@ -199,7 +197,9 @@ function Pieces.Stretched(owner, picture, edge, colour)
 end
 
 -- The frame around the game's buttons, black inside.
-function Pieces.Frame(owner) return Pieces.Stretched(owner, TEXTURES .. "T_GCMCButton", FRAME_EDGE, WHITE) end
+function Pieces.Frame(owner)
+    return Pieces.Stretched(owner, TEXTURES .. "T_GCMCButton", FRAME_EDGE, Style.Colour.White)
+end
 
 -- Putting something in a box that isn't a real piece crashes the game, so stop with an error instead.
 local function Check(content)
