@@ -4,8 +4,9 @@
     and hears Escape. Only its buttons are hidden, and they come back if ours ever fails or gets turned off.
 
     Each of our buttons clicks the game's own one, so the game does the rest. It's also asked for their words, and
-    whether you can save right now. Ones that other mods add to the game's show up here too (see MenuList), such as
-    Gemcow Setting's. Settings and Mod Configuration are on the same window, so ours fades out while it shows those.
+    whether you can save right now. The two that leave ask with our own question first (see LeaveQuestion). Ones that
+    other mods add to the game's show up here too (see MenuList), such as Gemcow Setting's. Settings and Mod
+    Configuration are on the same window, so ours fades out while it shows those.
 
     The save you're playing is beside them (see PauseCard). The rest works without it.
 
@@ -15,6 +16,8 @@
 local Follow = require("Framework.Follow")
 local GameClick = require("Framework.GameClick")
 local Icons = require("Framework.Icons")
+local LastSaved = require("Features.PauseMenu.LastSaved")
+local LeaveQuestion = require("Features.PauseMenu.LeaveQuestion")
 local MenuList = require("Features.MainMenu.MenuList")
 local MenuPieces = require("Features.MainMenu.MenuPieces")
 local OwnButton = require("Framework.OwnButton")
@@ -36,19 +39,21 @@ local NOTE = { X = -104, Y = -56 } -- from the corner of the game's menu, so it'
 local FRAMES_TO_SETTLE = 2 -- so everything that changed together is only looked at once
 
 -- Number is the place, from the bottom up, with room for other mods between them. Game is what the game calls it.
+-- Leaves is what the game runs once you've said yes to leaving.
 local BUTTONS = {
     { Number = 70, Game = "Button_Continue", Icon = "IllustrationHandbook" },
     { Number = 60, Game = "Button_SaveGame", Icon = "Save" },
     { Number = 50, Game = "Button_LoadGame", Icon = "BookCover" },
     { Number = 30, Game = "Button_Setting", Icon = "Cog" },
     { Number = 20, Game = "Button_TutorialReview_0", Icon = "GraduateCap" },
-    { Number = 10, Game = "Button_ExitToMenu", Icon = "House" },
-    { Number = 0, Game = "Button_ExitToDesktop", Icon = "Exit" },
+    { Number = 10, Game = "Button_ExitToMenu", Icon = "House", Leaves = "Confirm_Event_ExitToMenu" },
+    { Number = 0, Game = "Button_ExitToDesktop", Icon = "Exit", Leaves = "Confirm_Event_ExitToDesktop" },
 }
 local NUMBERS = {} -- by the game's names
 for _, info in ipairs(BUTTONS) do NUMBERS[info.Game] = info.Number end
 
--- Our menu, its save card, the game's one, what's hidden on it, the buttons being watched, and what they said.
+-- Our menu, its save card, its question, the game's one, what's hidden on it, the buttons being watched, and what they
+-- said.
 local shown
 local attempt, log, isActive
 
@@ -86,6 +91,7 @@ local function TakeDown(seconds)
     local mine = shown
     shown = nil
     if mine and mine.Card then mine.Card:Close() end
+    if mine and mine.Leave then mine.Leave:Close() end
     if mine then mine.Menu:Close(seconds) end
     return mine
 end
@@ -110,12 +116,25 @@ local function Run(what, fn)
     end
 end
 
+-- Gives back whether it could ask. If not, the game's own question is still there.
+local function AskToLeave(info, words)
+    return attempt("Asking before leaving", function()
+        shown.Leave:Ask(words, info.Icon, function()
+            Run(words, function()
+                local window = shown and Find(shown.Path)
+                if window then window[info.Leaves](window) end
+            end)
+        end)
+    end)
+end
+
 local function LookFor(info, window)
     local button = MenuList.OnGame(window, info.Game)
     if not button or button:GetVisibility() == Pieces.HIDDEN then return nil end
     local words, path = button.ButtonText:ToString(), PathOf(button)
     return { Number = info.Number, Words = words, Icon = Icons.Path(info.Icon),
         IsOff = not button.WBP_GCMCButton:GetIsEnabled(), OnClick = function()
+            if info.Leaves and AskToLeave(info, words) then return end
             Run(words, function()
                 local now = Find(path)
                 if not (now and GameClick(now, ITS_CLICK)) then error("the game's button is gone", 0) end
@@ -151,6 +170,12 @@ local function AddCard(player, path)
     end)
 end
 
+local function AddQuestion(player)
+    attempt("Adding the question", function()
+        shown.Leave = LeaveQuestion.New({ Menu = shown.Menu, Player = player, Layer = LAYER }, attempt)
+    end)
+end
+
 -- Makes the buttons again if any of them changed.
 local function Refresh()
     local window = shown and Find(shown.Path)
@@ -162,6 +187,7 @@ local function Refresh()
     shown.Words = words
     local clickable = shown.Menu:Fill(looks, {})
     clickable[#clickable + 1] = shown.Card
+    clickable[#clickable + 1] = shown.Leave
     for i = 1, math.max(#clickable, #shown.Buttons) do shown.Buttons[i] = clickable[i] end
 end
 
@@ -198,6 +224,7 @@ local function Show(window)
         shown = { Path = path, Hidden = {}, Buttons = {},
             Menu = MenuPieces.New(player, RefreshSoon, { Layer = LAYER, Window = path, IsCentred = true }) }
         AddCard(player, path)
+        AddQuestion(player)
         Refresh()
         HideTheirs(window)
         attempt("Moving the saved note", function() MoveNote(window) end)
@@ -240,6 +267,7 @@ function PauseMenu.Start(context)
             Follow(MENU_CLASS, "OnTutorialReviewClosed", OnTutorialsClosed, attempt)
             Follow(BUTTON_CLASS, "Construct", OnButtonMade, attempt)
         end)
+        attempt("Following when the game saves", function() LastSaved.Start(attempt) end)
     end)
 end
 

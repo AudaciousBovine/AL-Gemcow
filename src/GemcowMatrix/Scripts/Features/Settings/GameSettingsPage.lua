@@ -10,8 +10,6 @@
     - Shares the on/off switch of our main menu, Gemcow Menus.
 ]]
 
-local DifficultyData = require("Features.Difficulty.DifficultyData")
-local DifficultyPage = require("Features.Difficulty.DifficultyPage")
 local Follow = require("Framework.Follow")
 local GameRows = require("Features.Settings.GameRows")
 local GraphicsRows = require("Features.Settings.GraphicsRows")
@@ -73,7 +71,6 @@ local function Close()
     local closing, window = open, Window()
     if not closing then return end
     open = nil
-    DifficultyPage.Close()
     closing.Screen:Close()
     if window and not closing.IsSeparate then ShowWindow(window, closing.IsSeparate, true) end
 end
@@ -99,13 +96,6 @@ local function Reopen()
             GameSettingsPage.Show(window, mine.Player, mine.IsSeparate, mine.Screen:Where())
         end)
     end)
-end
-
-local function AddDifficulty(add, owner)
-    local window = Window()
-    add(DifficultyPage.Make(owner, { Player = window:GetOwningPlayer(), Layer = LAYER,
-        Find = function() return DifficultyData.On(Window()) end,
-        BackWords = window.Button_Return.Text:ToString() }, attempt))
 end
 
 -- The moving picture that shows what the visual aids look like. It's the game's own piece. The rest of the page is fine
@@ -144,9 +134,9 @@ end
 
 local function IsShown(window, button) return window["Button_Setting_" .. button]:GetVisibility() ~= Pieces.HIDDEN end
 
-local function FindRows(window, isSeparate)
+local function FindRows(window)
     local rows = GameRows.New(log, attempt)
-    rows.IsInSave, rows.OnOurs = not isSeparate, OnOurs
+    rows.OnOurs = OnOurs
     rows.OnSaved = function() GraphicsRows.Tell(Window()) end
     for _, tab in ipairs(LISTS) do
         if IsShown(window, tab.Button) then rows:Find(window[tab.List], SPECIALS) end
@@ -174,16 +164,14 @@ local function IconOf(entry, player)
     return entry.Ours and Picture.Load(player, entry.Ours) or Icons.Path(entry.Icon)
 end
 
--- Nothing if there's nothing to show on it. There's no save to change the difficulty of in the main menu.
+-- Nothing if there's nothing to show on it.
 local function MakeSection(window, section, rows, tabName, player)
     local names = section.HasRest and WithRest(rows, section.Rows) or section.Rows
-    if section.InSave and not rows.IsInSave then return nil end
-    if not section.IsDifficulty and not rows:Has(names) then return nil end
+    if not rows:Has(names) then return nil end
     local words = window.Button_Apply.Text:ToString()
     local icon = section.Icon and IconOf(section, player)
     return { Name = section.Tag and Text(section.Tag) or tabName, Icon = icon,
         Fill = function(add, owner, addBeside)
-            if section.IsDifficulty then AddDifficulty(add, owner) end
             if section.HasPreview then AddPreview(add, owner) end
             rows:Fill(names, add, owner, { Name = section.Apply and Text(section.Apply), Words = words },
                 addBeside)
@@ -210,7 +198,7 @@ function GameSettingsPage.Show(window, player, isSeparate, start, section)
     Close()
     local path, tabs = PathOf(window), {}
     local worked = attempt("Showing the settings", function()
-        local rows = FindRows(window, isSeparate)
+        local rows = FindRows(window)
         for _, tab in ipairs(SettingsTabs.LIST) do
             local made = MakeTab(window, tab, rows, player)
             if #made.Sections > 0 then tabs[#tabs + 1] = made end

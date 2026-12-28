@@ -76,7 +76,6 @@
 - The main menu is our own version now, made to work like the game's. The buttons are a little narrower, the icons are bigger, every button has one, and they're in a new order.
 - New Game opens our own window to name your save, with **Inherit Vermilion House** in place of Create Save.
 - Picking a difficulty for a new save is a tarot reading now. The cards are dealt in a row, lift up under the mouse to show what they do, and picking one shows more about it before you Accept Fortune. Tight has the copper card.
-- Difficulty has its own page in Settings, with the same cards for changing it. Locking it asks first, since it's for good.
 - The main menu and New Game fade in and out instead of popping.
 - The main menu fades away behind Settings and Mod Configuration, so it doesn't show through.
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
@@ -85,7 +84,8 @@
 - Interface also has the mod's own settings for tutorials, quest tracking and how the menus line up. Changing them there needs Gemcow Setting.
 - A language bar in the bottom right corner changes the game's language from any of our menus. QQ and Discord are smaller, and in the bottom left corner now.
 - The pause menu matches the main menu now, with the same look and order, and slightly bigger buttons in the middle of the screen. Report a Problem and Save Folder aren't on it anymore.
-- The pause menu shows the save you're playing, with its name, difficulty, funds, licence and how much you've found in the Codex. Point at the tarot card to see what the difficulty does. You can change or lock the difficulty from there.
+- The pause menu shows the save you're playing, with its name, difficulty, funds, licence and how much you've found in the Codex. Point at the tarot card to see what the difficulty does. You can change or lock the difficulty from there instead of in Settings, with the same cards. Locking it asks first, since it's for good.
+- Leaving from the pause menu says how long ago you last saved.
 - The icons and words can be in the middle of the buttons or at the left. The pause menu and the tabs in Mod Configuration have their own settings for it.
 - With Gemcow Setting, the Mod Configuration menu has the same look.
 - Can be turned off in the mod's settings, which brings the game's back.

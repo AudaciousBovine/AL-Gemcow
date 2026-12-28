@@ -12,8 +12,9 @@ local Pieces = require("Framework.Pieces")
 local hooked = {} -- for each callback, the functions it follows
 
 -- Name is the function's whole name, or part of a button's or key's event, since those have a number in them that
--- updates can change. The callback gets the object and the function's values. Attempt(what, fn) runs it
--- and writes any problem to the log. Does nothing if the game hasn't loaded the class yet.
+-- updates can change. One that ends in _ is only the start of the name, for the same reason. The callback gets the
+-- object and the function's values. Attempt(what, fn) runs it and writes any problem to the log. Does nothing if the
+-- game hasn't loaded the class yet.
 return function(classPath, name, callback, attempt)
     local class = StaticFindObject(classPath)
     if not Pieces.IsReal(class) then return false end
@@ -37,7 +38,8 @@ return function(classPath, name, callback, attempt)
     class:ForEachFunction(function(fn)
         local full = fn:GetFName():ToString()
         local isEvent = full:find("^BndEvt") or full:find("^InpActEvt")
-        if full == name or isEvent and full:find(name, 1, true) then Connect(fn) end
+        local isStart = name:sub(-1) == "_" and full:sub(1, #name) == name
+        if full == name or isStart or isEvent and full:find(name, 1, true) then Connect(fn) end
     end)
     return isNew
 end

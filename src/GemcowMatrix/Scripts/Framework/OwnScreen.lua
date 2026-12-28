@@ -3,6 +3,7 @@
     An empty layer over the whole screen to put our own pieces on. It fades in, and fades out when it's closed.
 
     - OwnScreen.New(player, layer) puts one up. screen.Canvas is a "CanvasPanel" to put things on.
+    - screen:Cover(colour) puts a see-through colour behind everything on it, and stops clicks from going through.
     - screen:Holder() is what to make its pieces for, or nil once it's gone. screen:Close() takes it down.
 ]]
 
@@ -12,6 +13,9 @@ local Style = require("Framework.Style")
 
 local OwnScreen = {}
 OwnScreen.__index = OwnScreen
+
+local EVERYWHERE = { Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 1.0 } }
+local BEHIND = -1
 
 function OwnScreen.New(player, layer)
     local self = setmetatable({}, OwnScreen)
@@ -29,6 +33,15 @@ function OwnScreen.New(player, layer)
     end, 0)
     self.Fade:To(1, Style.Fade.In)
     return self
+end
+
+function OwnScreen:Cover(colour)
+    local shade = Pieces.Block(self:Holder(), colour)
+    shade:SetVisibility(Pieces.VISIBLE) -- so clicks don't go through it
+    local slot = self.Canvas:AddChildToCanvas(shade)
+    slot:SetAnchors(EVERYWHERE)
+    slot:SetOffsets({ Left = 0, Top = 0, Right = 0, Bottom = 0 })
+    slot:SetZOrder(BEHIND)
 end
 
 -- Asked for by name each time, since a window that's gone can leave something else at its address.

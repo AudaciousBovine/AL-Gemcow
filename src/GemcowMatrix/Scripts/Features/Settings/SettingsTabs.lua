@@ -13,8 +13,8 @@
     - Apply, for ones that wait until a button is pressed. It goes beside the subtab's name. This is what to call it
       when there's only one subtab, since then it gets a row.
     - HasPreview, for the game's moving picture of the visual aids.
-    - InSave, for one that only shows in a save, and IsDifficulty for that page.
     - HasRest, for where to put any setting that isn't on this list, such as from an update.
+    The difficulty isn't here, since it's on the pause menu (see PauseCard).
 ]]
 
 local SettingsTabs = {}
@@ -57,8 +57,6 @@ SettingsTabs.LIST = {
         } },
     } },
     { Button = "GamePlay", Icon = "Click_Manual", Sections = {
-        { Tag = "Settings.Difficulty", Icon = "JewelryDesign_BoneHandGem", InSave = true,
-            IsDifficulty = true, Rows = {} },
         { Tag = "Settings.Movement", Icon = "Compass", Rows = {
             "gcmc.QuickMove", "gcmc.QuickMove.NodeMap", "gcmc.AutoSprint",
         } },
