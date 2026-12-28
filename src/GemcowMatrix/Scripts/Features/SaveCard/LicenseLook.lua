@@ -3,26 +3,30 @@
     The name and colour of each license, by its level, starting at 1.
 
     - LicenseLook.Name(level) is only the rank, such as Copper.
-    - LicenseLook.Colour(level, log) is the game's own colour for it, or nothing if that can't be read. Then the log
-      says why, once.
+    - LicenseLook.Colour(level) is the game's own colour for it, or nothing for a level we don't know.
 ]]
 
-local Pieces = require("Framework.Pieces")
-local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local Text = require("Framework.Localization").Text
 
 local LicenseLook = {}
 
-local RANKS = { "Copper", "Silver", "Gold", "Crystal", "Emerald", "Sapphire", "Ruby", "Diamond", "Master" }
-local TABLES = "/Script/Engine.Default__DataTableFunctionLibrary"
-local LOOKS, COLUMN = "/Game/AGCMC/CharacterAndItem/CampAndReputation/DT_ReputationDisplay", "Color"
-
-local colours -- the game's, read once
+-- From the game's list, DT_ReputationDisplay, in version 1.0.7. If an update changes it, change these too.
+local RANKS = {
+    { Name = "Copper", R = 255, G = 170, B = 125 },
+    { Name = "Silver", R = 248, G = 248, B = 248 },
+    { Name = "Gold", R = 255, G = 218, B = 0 },
+    { Name = "Crystal", R = 215, G = 175, B = 255 },
+    { Name = "Emerald", R = 93, G = 255, B = 92 },
+    { Name = "Sapphire", R = 40, G = 65, B = 255 },
+    { Name = "Ruby", R = 255, G = 70, B = 82 },
+    { Name = "Diamond", R = 255, G = 255, B = 255 },
+    { Name = "Master", R = 240, G = 190, B = 90 },
+}
 
 function LicenseLook.Name(level)
     local rank = RANKS[level]
     if not rank then error("there's no license for level " .. tostring(level), 0) end
-    return Text("License." .. rank)
+    return Text("License." .. rank.Name)
 end
 
 -- The engine draws with brightness that's even to a computer, and the game's list has what's even to your eyes.
@@ -31,28 +35,9 @@ local function ToEngine(number)
     return part <= 0.04045 and part / 12.92 or ((part + 0.055) / 1.055) ^ 2.4
 end
 
--- The engine gives each one as words, such as "(B=125,G=170,R=255,A=255)", in the list's order. A is
--- 0 for some of them, which would hide the words, so that's left out.
-local function ReadColours()
-    local found = {}
-    local lines = StaticFindObject(TABLES):GetDataTableColumnAsString(Pieces.Load(LOOKS), FName(COLUMN))
-    for _, line in ipairs(SaveFiles.Names(lines)) do
-        local red, green, blue = line:match("R=(%d+)"), line:match("G=(%d+)"), line:match("B=(%d+)")
-        if red and green and blue then
-            found[#found + 1] = { R = ToEngine(red), G = ToEngine(green), B = ToEngine(blue), A = 1.0 }
-        end
-    end
-    if #found ~= #RANKS then error(("%d colours were found for %d licenses"):format(#found, #RANKS), 0) end
-    return found
-end
-
-function LicenseLook.Colour(level, log)
-    if not colours then
-        local worked, found = pcall(ReadColours)
-        colours = worked and found or {}
-        if not worked then log("The license colours couldn't be read: " .. tostring(found)) end
-    end
-    return colours[level]
+function LicenseLook.Colour(level)
+    local rank = RANKS[level]
+    return rank and { R = ToEngine(rank.R), G = ToEngine(rank.G), B = ToEngine(rank.B), A = 1.0 } or nil
 end
 
 return LicenseLook

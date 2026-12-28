@@ -31,10 +31,12 @@ local function MakeSide(owner, save)
     end
     Add(OneLine(owner, save.Name, TEXT.Title, COLOURS.Icon, SIDE_WIDTH), 0)
     Add(Panel.Line(owner), SPACE.Small)
+    local isTight = #save.Rows > ACROSS * 2 -- three lines only just fit
+    local first, between = isTight and SPACE.Medium or SPACE.Large, isTight and SPACE.Small or SPACE.Medium
     for i, row in ipairs(save.Rows) do
         if i % ACROSS == 1 then
             line = Pieces.Plain("HorizontalBox", owner)
-            Add(line, i == 1 and SPACE.Large or SPACE.Medium)
+            Add(line, i == 1 and first or between)
         end
         Pieces.NextInLine(line, Pieces.InBox(owner, IconRow(owner, row, VALUE), VALUE_WIDTH), 0)
     end

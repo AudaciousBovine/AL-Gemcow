@@ -9,6 +9,7 @@
 ]]
 
 local BehindSettings = require("Features.MainMenu.BehindSettings")
+local ContinueCard = require("Features.MainMenu.ContinueCard")
 local Fade = require("Framework.Fade")
 local Follow = require("Framework.Follow")
 local MenuActions = require("Features.MainMenu.MenuActions")
@@ -110,6 +111,7 @@ local function LookFor(info, menu, player)
     if game and game:GetVisibility() == Pieces.HIDDEN then return nil end
     local words = game and game.ButtonText:ToString() or ""
     return {
+        Name = info.Name,
         Number = info.Number,
         Words = words ~= "" and words or Text("MainMenu." .. info.Name),
         Icon = info.Ours and Picture.Load(menu, info.Ours) or info.Icon,
@@ -170,6 +172,8 @@ local function Refresh()
     if words == shown.Words then return end
     shown.Words = words
     local clickable = shown.Menu:Fill(big, small)
+    if shown.Card then shown.Card:Follow(big) end
+    clickable[#clickable + 1] = shown.Card
     for i = 1, math.max(#clickable, #shown.Buttons) do shown.Buttons[i] = clickable[i] end
     SetLogo(menu)
 end
@@ -206,6 +210,7 @@ local function Show(menu, isOpening)
         local player = menu:GetOwningPlayer()
         shown = { GameMenu = PathOf(menu), Was = menu:GetVisibility(), Player = player, Buttons = {},
             Menu = MenuPieces.New(player, RefreshSoon) }
+        attempt("Adding Continue's card", function() shown.Card = ContinueCard.New(shown.Menu, attempt, log) end)
         Refresh()
         menu:SetVisibility(Pieces.CLICK_THROUGH)
         menu:SetRenderOpacity(0.0)

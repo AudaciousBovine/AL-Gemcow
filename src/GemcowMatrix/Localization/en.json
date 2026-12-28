@@ -50,6 +50,7 @@
     "Saves.OnDay": "Day {day}",
     "Saves.DayAt": "Day {day}, {time}",
     "Saves.Playtime.Value": "{hours} h {minutes} min",
+    "Saves.TimeLost": "??:??",
     "Saves.NoDate": "No date",
     "Saves.Main": "Main",
     "Saves.Main.List": "Main Saves",

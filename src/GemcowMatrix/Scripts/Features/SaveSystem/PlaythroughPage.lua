@@ -48,8 +48,8 @@ PlaythroughPage.WIDTH = Style.SaveCard.Width + (LIST_GAP + LIST_WIDTH) * #LISTS
 local function NameOf(playthrough, note)
     if note.Kind == "Main" then return Text("Saves.Main") end
     if note.Kind == "Daily" then return Text("Saves.OnDay", { day = note.Day }) end
-    if note.Kind == "Manual" then return note.Folder:sub(#playthrough.Name + #" - " + 1) end
-    return Text("Saves.DayAt", { day = note.Day, time = ("%02d:%02d"):format(note.Time // 60, note.Time % 60) })
+    if note.Kind == "Manual" and not note.IsTimeLost then return note.Folder:sub(#playthrough.Name + #" - " + 1) end
+    return Text("Saves.DayAt", { day = note.Day, time = SaveLook.Time(note.Time, note.IsTimeLost) })
 end
 
 local function DateOf(note)

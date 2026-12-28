@@ -36,6 +36,7 @@ local SIDE_LEFT = SIZE.Edge + TAROT.Width + SPACE.Large
 local SIDE_WIDTH = SIZE.Width - SIDE_LEFT - SIZE.Edge
 local HEIGHT = TAROT.Height + TOP * 2 -- without buttons
 local VALUE = { Text = TEXT.Large, Icon = Style.Icon.Medium }
+local MOST_BIG = 6 -- rows that fit beside the tarot card. With more, their icons are smaller
 local LOCK, LOCK_ICON = Style.Icon.Medium, "PadLock"
 local LOCK_EDGES = { Top = SPACE.Small, Right = SPACE.Small }
 
@@ -62,8 +63,9 @@ end
 
 local function MakeValues(owner, rows)
     local list = Pieces.Plain("VerticalBox", owner)
+    local look = #rows > MOST_BIG and { Text = VALUE.Text, Icon = Style.Icon.Small } or VALUE
     for i, row in ipairs(rows) do
-        list:AddChildToVerticalBox(IconRow(owner, row, VALUE)):SetPadding({ Left = 0,
+        list:AddChildToVerticalBox(IconRow(owner, row, look)):SetPadding({ Left = 0,
             Top = i > 1 and SPACE.Medium or 0, Right = 0, Bottom = 0 })
     end
     return list

@@ -22,6 +22,7 @@
 
 local Follow = require("Framework.Follow")
 local Pieces = require("Framework.Pieces")
+local RunInfo = require("Features.SaveCard.RunInfo")
 local SaveBackup = require("Features.SaveSystem.SaveBackup")
 local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local SaveNames = require("Features.SaveSystem.SaveNames")
@@ -163,7 +164,7 @@ local function BringIn(playthrough, slots)
             if date <= main.Date or HasCopy(playthrough, notes, slots[i]) then return end
             local _, kind = SaveNames.Split(slots[i])
             local note = SaveNotes.From(Open(slots[i]))
-            note.Kind, note.Date, note.Playtime = kind, date, main.Playtime
+            note.Kind, note.Date, note.Playtime, note.Started = kind, date, main.Playtime, main.Started
             Keep(playthrough, slots[i], notes, note, i == 1)
             count = count + 1
         end)
@@ -196,21 +197,25 @@ end
 function SaveKeeper.Playtime() return session and session.Before + os.time() - session.At end
 
 local function KeepNewest()
-    local started, slot = os.clock(), SaveFiles.List()[1] -- the one it just made
+    local clock, slot = os.clock(), SaveFiles.List()[1] -- the one it just made
     local playthrough, kind = SaveNames.Split(slot)
     if playthrough ~= Loaded() then error("the newest save is " .. slot .. ", from another playthrough", 0) end
-    local notes = SaveNotes.Read(playthrough)
+    local notes, started = SaveNotes.Read(playthrough), nil
     if not notes then -- the first one we keep, so any it already had come before it
-        BringIn(playthrough, OthersOf(playthrough, slot))
+        local others = OthersOf(playthrough, slot)
+        BringIn(playthrough, others)
         notes = SaveNotes.Read(playthrough) or {}
+        if #others == 0 and session then started = session.At end -- a new game
     end
     local note = SaveNotes.From(Open())
     note.Kind, note.Date = kind, os.time()
-    note.Playtime = SaveKeeper.Playtime() or 0
+    note.Playtime, note.IsTimeLost = SaveKeeper.Playtime() or 0, RunInfo.IsTimeLost() or nil
+    local main = notes[FindNote(notes, playthrough .. MAIN)]
+    note.Started = started or main and main.Started
     resumed = nil
     Keep(playthrough, slot, notes, note, true)
     SaveNotes.Write(playthrough, notes)
-    log(("Kept %s in %.0f ms."):format(note.Folder, (os.clock() - started) * 1000))
+    log(("Kept %s in %.0f ms."):format(note.Folder, (os.clock() - clock) * 1000))
 end
 
 local function CanRun() return isActive ~= nil and isActive() ~= nil and SaveBackup.IsDone() end

@@ -10,6 +10,8 @@
       only something to read. One with IsOff is greyed out. Gives back the ones that can be clicked.
     - menu:AddBeside(piece, across) puts something else at the left of centred buttons. Across is how far its right side
       is from the middle of the screen. It fades along with the buttons.
+    - menu:AddRight(piece) puts something at the right of the buttons, for a menu with a logo. It fades along with them
+      too. menu:MoveRight(place, count) lines its top up with one of them, counted from the top, out of how many.
     - menu:SetLogo(picture) changes the logo.
     - menu:FadeLogo(isSeen, seconds) and menu:FadeButtons(isSeen, seconds) fade each part in or out. Both start hidden,
       and can't be clicked.
@@ -110,6 +112,7 @@ function MenuPieces:Fill(big, small)
         local button = OwnButton.Make(holder, look)
         if look.IsOff then button:Enable(false) end
         if look.OnClick then clickable[#clickable + 1] = button end
+        look.Button = button
         return button.Piece
     end
     for _, look in ipairs(big) do
@@ -132,6 +135,23 @@ function MenuPieces:AddBeside(piece, across)
     piece:SetVisibility(Pieces.CLICK_THROUGH) -- until it fades in
     piece:SetRenderOpacity(0.0)
     self.Parts[#self.Parts + 1] = piece
+end
+
+function MenuPieces:AddRight(piece)
+    local slot = self.Canvas:AddChildToCanvas(piece)
+    slot:SetAnchors({ Minimum = MIDDLE_LEFT, Maximum = MIDDLE_LEFT })
+    slot:SetAlignment({ X = 0.0, Y = 0.0 })
+    slot:SetAutoSize(true)
+    piece:SetVisibility(Pieces.CLICK_THROUGH) -- until it fades in
+    piece:SetRenderOpacity(0.0)
+    self.Parts[#self.Parts + 1], self.Right = piece, slot
+end
+
+-- The logo and the buttons are in the middle of the screen together, from top to bottom.
+function MenuPieces:MoveRight(place, count)
+    local top, each = LOGO_HEIGHT + LOGO_GAP, Style.Button.Menu.Height
+    self.Right:SetPosition({ X = LEFT + Style.Button.Menu.Width + Style.Space.Large,
+        Y = top + each * (place - 1) - (top + each * count) / 2 })
 end
 
 function MenuPieces:SetLogo(picture) self.Logo:SetBrushFromTexture(picture, false) end

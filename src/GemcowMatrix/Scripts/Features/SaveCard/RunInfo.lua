@@ -9,6 +9,7 @@
       one you're playing.
     - RunInfo.Funds(from) is how much you have of each kind of money, by its Key in RunInfo.MONEY. RunInfo.Codex(from)
       is how many you've found. From is whatever part of the game has them. The game's save object has both.
+    - RunInfo.IsTimeLost() is whether you've lost track of time, from being near Anachronite. The game hides its clock.
 ]]
 
 local Icons = require("Framework.Icons")
@@ -29,6 +30,7 @@ local MOST_DIGITS = 324 -- the engine's own number for no limit
 local FUNDS_ICON, LICENSE_ICON, CODEX_ICON = "Cash_BagMoney", "License", "IllustrationHandbook"
 local OUR_CODEX_ICON = "Icons/UI_Icon_BookGem3" -- instead of that one, if it can be loaded
 local LOCKED = "Locked_3_87CE7C1C4A1957ABBB9790810513A485"
+local TIME_LOST = 0.001 -- how strong it has to be for the game to hide its clock
 local NOT_FOUND = "^Tutorial_" -- on the codex too, but not something you find
 
 local function Get(class)
@@ -57,6 +59,11 @@ function RunInfo.Codex(from)
     return count
 end
 
+function RunInfo.IsTimeLost()
+    local screen = FindFirstOf("UI_Resident_C")
+    return Pieces.IsReal(screen) and screen.HourbanePlayerIntensity > TIME_LOST
+end
+
 function RunInfo.Name()
     return SaveNames.ToShown((SaveNames.Split(Get("EMSObject").CurrentSaveGameName:ToString())))
 end
@@ -77,7 +84,7 @@ function RunInfo.Rows(owner, log, note)
     Add("The license", function()
         local level = note and note.License or Get("BP_CharacterSubsystem_C").SumReputationLevel
         return { Icon = Icons.Path(LICENSE_ICON), Value = LicenseLook.Name(level),
-            Colour = LicenseLook.Colour(level, log) }
+            Colour = LicenseLook.Colour(level) }
     end)
     Add("The codex", function()
         local count = note and note.Codex or RunInfo.Codex(Get("BP_CodexSubsystem_C"))

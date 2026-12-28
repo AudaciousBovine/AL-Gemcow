@@ -24,6 +24,7 @@ local PauseCard = {}
 PauseCard.__index = PauseCard
 
 local FROM_MIDDLE = Style.Button.Pause.Width / 2 + Style.Space.Large
+local MINUTES = 1440 -- in a day
 local CHANGE_ICON, LOCK_ICON = "JewelryDesign_Refresh", "PadLock"
 
 function PauseCard.New(look, attempt, log)
@@ -43,12 +44,14 @@ function PauseCard.New(look, attempt, log)
     return self
 end
 
--- The day, then the same as on any card, then how long you've played.
+-- The day and time, then the same as on any card, then how long you've played.
 local function RowsFor(self, window)
     local rows = RunInfo.Rows(window, self.Log)
     self.Attempt("Reading the day", function()
-        local day = FindFirstOf("BP_TimeSubsystem_C"):GetCurrentTotalDays() + 1 -- the game counts from 0
-        table.insert(rows, 1, SaveLook.Day(window, math.floor(day)))
+        local clock = FindFirstOf("BP_TimeSubsystem_C")
+        local day = math.floor(clock:GetCurrentTotalDays()) + 1 -- the game counts from 0
+        local time = math.floor(clock.CurrentTime) % MINUTES
+        table.insert(rows, 1, SaveLook.Day(window, day, time, RunInfo.IsTimeLost()))
     end)
     local played = SaveKeeper.IsReady() and SaveKeeper.Playtime()
     if played then rows[#rows + 1] = SaveLook.Playtime(played) end
