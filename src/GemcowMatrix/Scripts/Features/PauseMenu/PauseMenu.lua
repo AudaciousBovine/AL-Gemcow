@@ -46,7 +46,7 @@ local BUTTONS = {
     { Number = 50, Game = "Button_LoadGame", Icon = "BookCover" },
     { Number = 30, Game = "Button_Setting", Icon = "Cog" },
     { Number = 20, Game = "Button_TutorialReview_0", Icon = "GraduateCap" },
-    { Number = 10, Game = "Button_ExitToMenu", Icon = "House", Leaves = "Confirm_Event_ExitToMenu" },
+    { Number = 10, Game = "Button_ExitToMenu", Icon = "Compass", Leaves = "Confirm_Event_ExitToMenu" },
     { Number = 0, Game = "Button_ExitToDesktop", Icon = "Exit", Leaves = "Confirm_Event_ExitToDesktop" },
 }
 local NUMBERS = {} -- by the game's names

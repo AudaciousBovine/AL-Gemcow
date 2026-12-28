@@ -29,6 +29,11 @@ local KeyRows = {}
 local ROW = "WBP_SettingBar_C"
 local FRAMES_TO_SAVE = 2 -- for the game to start using a new key
 
+-- Always Escape, so there's nothing to change. It's only on the page so you can see what else it's used for.
+ExtraKeyRows.Add({
+    Name = "ClosePause", Words = "Keybinds.ClosePause", Info = "Keybinds.ClosePause.Info", Key = "ESCAPE",
+})
+
 -- What the game's own box says its key is. It can be the second one, so this is only for when KeySlots can't tell.
 local function KeyIn(box) return GameKeys.NameOf(box.InputKeySelector.SelectedKey.Key.KeyName:ToString()) end
 

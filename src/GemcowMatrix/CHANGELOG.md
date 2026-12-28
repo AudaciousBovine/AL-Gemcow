@@ -61,17 +61,6 @@
 #### Vendors Show Owned
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).
 
-#### Sort Keybinds
-- The game's Keybinds settings are sorted by where you use each key: General, Character, Gameplay, Station, Storage, Tool Mode and Jewelry Design. Your keys stay the same.
-- The mod's own keys are on the page too, for each feature that's on. Changing them there needs Gemcow Setting.
-- So is Close / Pause, which is Escape and can't be changed.
-- Every key is shown as a keycap, and the reset buttons are icons. The part you click to change a key is bigger, and the same size for all of them.
-- Right-click a key to unbind it. That works for the game's keys and the mod's, and it stays unbound.
-- If one key does more than one thing in the same place, the first one on the page only needs the key, the second needs "Shift" too, and the third needs "Ctrl". The page shows which. A key for a tool in your hand can be the same as one for empty hands, such as "A" and "D" for switching stations.
-
-#### Keybinds in Main Menu
-- The Keybinds settings are in the main menu too, so you don't have to load a save to change a key.
-
 #### Gemcow Menus
 - The main menu is our own version now, made to work like the game's. The buttons are a little narrower, the icons are bigger, every button has one, and they're in a new order.
 - New Game opens our own window to name your save, with **Inherit Vermilion House** in place of Create Save.
@@ -82,6 +71,10 @@
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
 - Buttons from other mods show up on it too. Mod makers can list one in their `mod.json`, with a number for its place, and its own picture as the icon.
 - Settings has the same look as Mod Configuration, with more room than the game's, and it's sorted differently: Display, Audio, Interface, Gameplay, Key Bindings, Accessibility and Other, with smaller groups inside. Graphics and Screen have their Apply button at the top, where it's always in reach. On Key Bindings, every key can have a second one, the game's and our own, and our own have a Reset button now too.
+- Key Bindings sorts the keys by where you use them: General, Character, Gameplay, Station, Storage, Tool Mode and Jewelry Design. The mod's own keys are there too, for each feature that's on. Changing them needs Gemcow Setting.
+- Right-click a key to unbind it. That works for the game's keys and the mod's, and it stays unbound.
+- If one key does more than one thing in the same place, the first one on the page only needs the key, the second needs "Shift" too, and the third needs "Ctrl". The page shows which. A key for a tool in your hand can be the same as one for empty hands, such as "A" and "D" for switching stations.
+- Key Bindings is in the main menu's Settings too, so you don't have to load a save to change a key.
 - Interface also has the mod's own settings for tutorials, quest tracking and how the menus line up. Changing them there needs Gemcow Setting.
 - A language bar in the bottom right corner changes the game's language from any of our menus. QQ and Discord are smaller, and in the bottom left corner now.
 - The pause menu matches the main menu now, with the same look and order, and slightly bigger buttons in the middle of the screen. Report a Problem and Save Folder aren't on it anymore.
@@ -107,7 +100,7 @@
 #### Quests
 - Quest Auto-Tracking (off by default): getting a new quest doesn't change which one you're tracking. Turn it on to have the game pick for you again.
 
-#### Save System
+#### Gemcow Save System
 - Backs up all your saves in a `GemcowBackups` folder, beside the game's `SaveGames` folder, so you can always get them back. It makes one each time you turn the save system on, and when the game updates, and the folder says which. A window tells you when it's done, with a button to open the folder.
 - It keeps the newest 5, and the very first one always stays.
 - Keeps its own copy of every save, in a `GemcowSaves` folder with one folder for each playthrough. Pressing Save Game makes a new save instead of replacing the last one, there's a daily save for every day, and it keeps the newest 3 automatic ones. Menus for them are coming.

@@ -15,8 +15,7 @@ local FEATURES = {
     "QualityOfLife.CharacterMenu", -- first, so Tab is free before the game reads its keys
     "QualityOfLife.GetUpExitsMore",
     "QualityOfLife.VendorsShowOwned",
-    "QualityOfLife.SortKeybinds",
-    "QualityOfLife.KeybindsInMainMenu",
+    "QualityOfLife.UnboundKeys",
     "QualityOfLife.DontAutoTrackQuests",
     "QualityOfLife.SkipTutorials",
     "QualityOfLife.NoFreeJewelleryKit",
@@ -34,6 +33,7 @@ local FEATURES = {
     "QualityOfLife.KeyHints",
     "Features.CommissionsBar.CommissionsBar",
     "Features.MainMenu.MainMenu",
+    "Features.MainMenu.MenuKeys",
     "Features.Settings.GameSettingsPage",
     "Features.PauseMenu.PauseMenu",
     "Features.SaveSystem.SaveBackup", -- before SaveKeeper, which waits for it
@@ -42,7 +42,7 @@ local FEATURES = {
 
 -- Features that share one group of settings in config.lua. The rest have their own, with the same name.
 local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys",
-    GameSettingsPage = "MainMenu", PauseMenu = "MainMenu", SaveBackup = "SaveSystem",
+    MenuKeys = "MainMenu", GameSettingsPage = "MainMenu", PauseMenu = "MainMenu", SaveBackup = "SaveSystem",
     SaveKeeper = "SaveSystem" }
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")

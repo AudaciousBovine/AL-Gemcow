@@ -9,6 +9,32 @@
     "settings": [
         {
             "type": "header",
+            "name": "Mod.Header.System",
+            "icon": "Cog"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.MainMenu",
+            "setting": "Features.MainMenu.Enabled",
+            "default": true,
+            "description": "Mod.MainMenu.Info"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.SaveSystem",
+            "setting": "Features.SaveSystem.Enabled",
+            "default": true,
+            "description": "Mod.SaveSystem.Info"
+        },
+        {
+            "type": "toggle",
+            "name": "Mod.Commissions",
+            "setting": "Features.CommissionsBar.Enabled",
+            "default": true,
+            "description": "Mod.Commissions.Info"
+        },
+        {
+            "type": "header",
             "name": "Mod.Header.Gameplay",
             "icon": "Click_Manual"
         },
@@ -20,43 +46,11 @@
             "description": "Mod.Hotkeys.Info"
         },
         {
-            "type": "key",
-            "name": "Mod.ContinueKey",
-            "setting": "Features.ActionHotkeys.ContinueKey",
-            "second": "Features.ActionHotkeys.SecondContinueKey",
-            "default": "SPACE",
-            "description": "Mod.ContinueKey.Info"
-        },
-        {
-            "type": "key",
-            "name": "Mod.ActionKey",
-            "setting": "Features.ActionHotkeys.ActionKey",
-            "second": "Features.ActionHotkeys.SecondActionKey",
-            "default": "SPACE",
-            "description": "Mod.ActionKey.Info"
-        },
-        {
             "type": "toggle",
             "name": "Mod.Stations",
             "setting": "Features.SwitchStations.Enabled",
             "default": true,
             "description": "Mod.Stations.Info"
-        },
-        {
-            "type": "key",
-            "name": "Mod.LeftKey",
-            "setting": "Features.SwitchStations.LeftKey",
-            "second": "Features.SwitchStations.SecondLeftKey",
-            "default": "A",
-            "description": "Mod.LeftKey.Info"
-        },
-        {
-            "type": "key",
-            "name": "Mod.RightKey",
-            "setting": "Features.SwitchStations.RightKey",
-            "second": "Features.SwitchStations.SecondRightKey",
-            "default": "D",
-            "description": "Mod.RightKey.Info"
         },
         {
             "type": "toggle",
@@ -66,51 +60,11 @@
             "description": "Mod.PutDown.Info"
         },
         {
-            "type": "key",
-            "name": "Mod.PutDownKey",
-            "setting": "Features.PutToolDown.Key",
-            "second": "Features.PutToolDown.SecondKey",
-            "default": "W",
-            "description": "Mod.PutDownKey.Info"
-        },
-        {
             "type": "toggle",
             "name": "Mod.Sliders",
             "setting": "Features.ToolSliders.Enabled",
             "default": true,
             "description": "Mod.Sliders.Info"
-        },
-        {
-            "type": "key",
-            "name": "Mod.Back1Key",
-            "setting": "Features.ToolSliders.Back1Key",
-            "second": "Features.ToolSliders.SecondBack1Key",
-            "default": "Q",
-            "description": "Mod.Back1Key.Info"
-        },
-        {
-            "type": "key",
-            "name": "Mod.Forward1Key",
-            "setting": "Features.ToolSliders.Forward1Key",
-            "second": "Features.ToolSliders.SecondForward1Key",
-            "default": "E",
-            "description": "Mod.Forward1Key.Info"
-        },
-        {
-            "type": "key",
-            "name": "Mod.Back2Key",
-            "setting": "Features.ToolSliders.Back2Key",
-            "second": "Features.ToolSliders.SecondBack2Key",
-            "default": "Q",
-            "description": "Mod.Back2Key.Info"
-        },
-        {
-            "type": "key",
-            "name": "Mod.Forward2Key",
-            "setting": "Features.ToolSliders.Forward2Key",
-            "second": "Features.ToolSliders.SecondForward2Key",
-            "default": "E",
-            "description": "Mod.Forward2Key.Info"
         },
         {
             "type": "toggle",
@@ -120,27 +74,11 @@
             "description": "Mod.CycleBack.Info"
         },
         {
-            "type": "key",
-            "name": "Mod.CycleBackKey",
-            "setting": "Features.CycleBack.Key",
-            "second": "Features.CycleBack.SecondKey",
-            "default": "G",
-            "description": "Mod.CycleBackKey.Info"
-        },
-        {
             "type": "toggle",
             "name": "Mod.Discard",
             "setting": "Features.DiscardOre.Enabled",
             "default": true,
             "description": "Mod.Discard.Info"
-        },
-        {
-            "type": "key",
-            "name": "Mod.DiscardKey",
-            "setting": "Features.DiscardOre.Key",
-            "second": "Features.DiscardOre.SecondKey",
-            "default": "X",
-            "description": "Mod.DiscardKey.Info"
         },
         {
             "type": "toggle",
@@ -164,28 +102,11 @@
             "description": "Mod.CharacterMenu.Info"
         },
         {
-            "type": "key",
-            "name": "Mod.CharacterMenuKey",
-            "setting": "Features.CharacterMenu.Key",
-            "second": "Features.CharacterMenu.SecondKey",
-            "default": "TAB",
-            "description": "Mod.CharacterMenuKey.Info"
-        },
-        {
             "type": "toggle",
             "name": "Mod.Crouch",
             "setting": "Features.Crouch.Enabled",
             "default": true,
             "description": "Mod.Crouch.Info"
-        },
-        {
-            "type": "key",
-            "name": "Mod.CrouchKey",
-            "setting": "Features.Crouch.Key",
-            "second": "Features.Crouch.SecondKey",
-            "default": "LEFT_CONTROL",
-            "modifiers": true,
-            "description": "Mod.CrouchKey.Info"
         },
         {
             "type": "toggle",
@@ -205,27 +126,6 @@
             "setting": "Features.VendorsShowOwned.Enabled",
             "default": true,
             "description": "Mod.Vendors.Info"
-        },
-        {
-            "type": "toggle",
-            "name": "Mod.Keybinds",
-            "setting": "Features.SortKeybinds.Enabled",
-            "default": true,
-            "description": "Mod.Keybinds.Info"
-        },
-        {
-            "type": "toggle",
-            "name": "Mod.MenuKeybinds",
-            "setting": "Features.KeybindsInMainMenu.Enabled",
-            "default": true,
-            "description": "Mod.MenuKeybinds.Info"
-        },
-        {
-            "type": "toggle",
-            "name": "Mod.MainMenu",
-            "setting": "Features.MainMenu.Enabled",
-            "default": true,
-            "description": "Mod.MainMenu.Info"
         },
         {
             "type": "choice",
@@ -259,13 +159,6 @@
                 { "value": "Centre", "name": "Mod.MenuAlign.Centre" },
                 { "value": "Left", "name": "Mod.MenuAlign.Left" }
             ]
-        },
-        {
-            "type": "toggle",
-            "name": "Mod.SaveSystem",
-            "setting": "Features.SaveSystem.Enabled",
-            "default": true,
-            "description": "Mod.SaveSystem.Info"
         },
         {
             "type": "toggle",
@@ -318,21 +211,6 @@
             "icon": "Quest"
         },
         {
-            "type": "toggle",
-            "name": "Mod.Commissions",
-            "setting": "Features.CommissionsBar.Enabled",
-            "default": true,
-            "description": "Mod.Commissions.Info"
-        },
-        {
-            "type": "key",
-            "name": "Mod.ToggleKey",
-            "setting": "Features.CommissionsBar.ToggleKey",
-            "second": "Features.CommissionsBar.SecondToggleKey",
-            "default": "J",
-            "description": "Mod.ToggleKey.Info"
-        },
-        {
             "type": "choice",
             "name": "Mod.ToggleSize",
             "setting": "Features.CommissionsBar.ToggleSize",
@@ -350,6 +228,127 @@
             "setting": "Features.CommissionsBar.SharedLocation",
             "default": true,
             "description": "Mod.SharedLocation.Info"
+        },
+        {
+            "type": "header",
+            "name": "Mod.Header.GameplayKeys"
+        },
+        {
+            "type": "key",
+            "name": "Mod.ContinueKey",
+            "setting": "Features.ActionHotkeys.ContinueKey",
+            "second": "Features.ActionHotkeys.SecondContinueKey",
+            "default": "SPACE",
+            "description": "Mod.ContinueKey.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.ActionKey",
+            "setting": "Features.ActionHotkeys.ActionKey",
+            "second": "Features.ActionHotkeys.SecondActionKey",
+            "default": "SPACE",
+            "description": "Mod.ActionKey.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.LeftKey",
+            "setting": "Features.SwitchStations.LeftKey",
+            "second": "Features.SwitchStations.SecondLeftKey",
+            "default": "A",
+            "description": "Mod.LeftKey.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.RightKey",
+            "setting": "Features.SwitchStations.RightKey",
+            "second": "Features.SwitchStations.SecondRightKey",
+            "default": "D",
+            "description": "Mod.RightKey.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.PutDownKey",
+            "setting": "Features.PutToolDown.Key",
+            "second": "Features.PutToolDown.SecondKey",
+            "default": "W",
+            "description": "Mod.PutDownKey.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.Back1Key",
+            "setting": "Features.ToolSliders.Back1Key",
+            "second": "Features.ToolSliders.SecondBack1Key",
+            "default": "Q",
+            "description": "Mod.Back1Key.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.Forward1Key",
+            "setting": "Features.ToolSliders.Forward1Key",
+            "second": "Features.ToolSliders.SecondForward1Key",
+            "default": "E",
+            "description": "Mod.Forward1Key.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.Back2Key",
+            "setting": "Features.ToolSliders.Back2Key",
+            "second": "Features.ToolSliders.SecondBack2Key",
+            "default": "Q",
+            "description": "Mod.Back2Key.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.Forward2Key",
+            "setting": "Features.ToolSliders.Forward2Key",
+            "second": "Features.ToolSliders.SecondForward2Key",
+            "default": "E",
+            "description": "Mod.Forward2Key.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.CycleBackKey",
+            "setting": "Features.CycleBack.Key",
+            "second": "Features.CycleBack.SecondKey",
+            "default": "G",
+            "description": "Mod.CycleBackKey.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.DiscardKey",
+            "setting": "Features.DiscardOre.Key",
+            "second": "Features.DiscardOre.SecondKey",
+            "default": "X",
+            "description": "Mod.DiscardKey.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.CharacterMenuKey",
+            "setting": "Features.CharacterMenu.Key",
+            "second": "Features.CharacterMenu.SecondKey",
+            "default": "TAB",
+            "description": "Mod.CharacterMenuKey.Info"
+        },
+        {
+            "type": "key",
+            "name": "Mod.CrouchKey",
+            "setting": "Features.Crouch.Key",
+            "second": "Features.Crouch.SecondKey",
+            "default": "LEFT_CONTROL",
+            "modifiers": true,
+            "description": "Mod.CrouchKey.Info"
+        },
+        {
+            "type": "header",
+            "name": "Mod.Header.CommissionsKeys"
+        },
+        {
+            "type": "key",
+            "name": "Mod.ToggleKey",
+            "setting": "Features.CommissionsBar.ToggleKey",
+            "second": "Features.CommissionsBar.SecondToggleKey",
+            "default": "J",
+            "description": "Mod.ToggleKey.Info"
         }
     ]
 }

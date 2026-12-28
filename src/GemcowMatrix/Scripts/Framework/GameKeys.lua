@@ -26,7 +26,7 @@ local GameKeys = {}
 
 GameKeys.UNBOUND = "NONE"
 -- The game only lets a key take the place of another of the same kind, so this has to be one from a keyboard. Hardly
--- any have it, and SortKeybinds makes sure it does nothing on the ones that do.
+-- any have it, and UnboundKeys makes sure it does nothing on the ones that do.
 GameKeys.NO_KEY = "Section"
 
 local QUICK_NAME = "ShiftQuick" -- what the game calls Quick Action

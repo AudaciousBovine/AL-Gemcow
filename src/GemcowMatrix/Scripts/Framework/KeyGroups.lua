@@ -1,8 +1,7 @@
 --[[
     Key Groups
     Every key on the Keybinds page, under its heading and in order. On our settings screen, KeyRows has a subtab for
-    each heading. SortKeybinds uses them on the game's page. When a key is used more than once, the one that's higher up
-    comes first (see SharedKeys).
+    each heading. When a key is used more than once, the one that's higher up comes first (see SharedKeys).
 
     KeyGroups.Groups is each heading's tag, then its keys, by the game's own names for them or the names of our rows.
     KeyGroups.Place(name) is how far down the page a key is.

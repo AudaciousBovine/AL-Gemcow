@@ -56,18 +56,9 @@ return {
             },
         },
 
-        -- Sorts the keys in the game's Keybinds settings by where you use them.
-        SortKeybinds = {
-            Enabled = true,
-        },
-
-        -- Shows the Keybinds settings in the main menu too, so you don't have to load a save first.
-        KeybindsInMainMenu = {
-            Enabled = true,
-        },
-
         -- Gemcow Menus: our own main menu, New Game window, pause menu, Settings and Mod Configuration screens.
-        -- Turn this off to get the game's back.
+        -- The Keybinds settings are in the main menu too, so you don't have to load a save first. Turn this off to get
+        -- the game's back.
         MainMenu = {
             Enabled = true,
 
