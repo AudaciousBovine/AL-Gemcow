@@ -12,7 +12,6 @@
 
 local EscapeGuard = require("Framework.EscapeGuard")
 local Follow = require("Framework.Follow")
-local Icons = require("Framework.Icons")
 local LastSaved = require("Features.PauseMenu.LastSaved")
 local OwnButton = require("Framework.OwnButton")
 local OwnQuestion = require("Framework.OwnQuestion")
@@ -22,6 +21,7 @@ local Panel = require("Framework.Panel")
 local Pieces = require("Framework.Pieces")
 local PlaythroughCard = require("Features.SaveCard.PlaythroughCard")
 local PlaythroughPage = require("Features.SaveSystem.PlaythroughPage")
+local ReturnButton = require("Framework.ReturnButton")
 local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
 local SaveLoader = require("Features.SaveSystem.SaveLoader")
@@ -38,13 +38,13 @@ local STARTER = "/Game/AGCMC/MenuAndSetting/BP_MenuSubsystem.BP_MenuSubsystem_C"
 local OPENS = "ButtonClicked_LoadSave" -- what both menus run
 local LAYER = 12 -- the same as the game's window
 local SHADE = { R = 0.0, G = 0.0, B = 0.0, A = 0.5 } -- the same as behind a question
-local RETURN_ICON, LOAD_ICON, OK_ICON = "T_ReturnIcon", "BookCover", "Talent_灵巧手腕_OK"
+local LOAD_ICON, OK_ICON = "BookCover", "Talent_灵巧手腕_OK"
 
 -- Everything goes on one piece in the middle of the screen, which shrinks to fit on a narrow one.
-local SPACE, CARD = Style.Space, Style.PlaythroughCard
-local WIDTH, PAGE_HEIGHT, RETURN_WIDTH = PlaythroughPage.WIDTH, 760, 240
+local SPACE, CARD, SQUARE = Style.Space, Style.PlaythroughCard, Style.Button.Square
+local WIDTH, PAGE_HEIGHT = PlaythroughPage.WIDTH, 760
 local PAGE_TOP = Panel.TITLE_HEIGHT + SPACE.Medium
-local HEIGHT = PAGE_TOP + PAGE_HEIGHT + SPACE.Large + Style.Button.Window.Height
+local HEIGHT = PAGE_TOP + PAGE_HEIGHT + SPACE.Large + SQUARE.Height
 local MIDDLE = { X = 0.5, Y = 0.5 }
 local ACROSS, GAP = 2, SPACE.Large -- how many cards are beside each other
 local LIST_WIDTH = CARD.Width * ACROSS + GAP * (ACROSS - 1)
@@ -225,10 +225,9 @@ local function Draw(playthroughs)
     Put(stage, open.List, LIST_LEFT, PAGE_TOP, LIST_WIDTH + OwnScroll.WIDTH, PAGE_HEIGHT)
     Put(stage, open.PageSpace, 0, PAGE_TOP, WIDTH, PAGE_HEIGHT)
     FillList(owner, playthroughs)
-    open.Return = OwnButton.Make(owner, { Words = Text("Saves.Return"), Icon = Icons.Path(RETURN_ICON),
-        Kind = "Window", Width = RETURN_WIDTH, OnClick = function() Run("Going back", Return) end })
-    Put(stage, open.Return.Piece, (WIDTH - RETURN_WIDTH) / 2, HEIGHT - Style.Button.Window.Height, RETURN_WIDTH,
-        Style.Button.Window.Height)
+    open.Return = ReturnButton(owner, Text("Saves.Return"), function() Run("Going back", Return) end)
+    -- In line with the tarot cards, since the edge of what's behind them is faded.
+    Put(stage, open.Return.Piece, LIST_LEFT + CARD.Edge, HEIGHT - SQUARE.Height, SQUARE.Width, SQUARE.Height)
 end
 
 local function Show(window)

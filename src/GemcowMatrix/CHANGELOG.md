@@ -106,7 +106,7 @@
 - Keeps its own copy of every save, in a `GemcowSaves` folder with one folder for each playthrough. Pressing Save Game makes a new save instead of replacing the last one, there's a daily save for every day, and it keeps the newest 3 automatic ones.
 - Load Game is our own screen now, from the main menu and the pause menu. Each playthrough has a card, last played first, with its difficulty, day, funds, licence, Codex, when you last played it and for how long. Click one to see all of its saves: main, daily, and automatic ones.
 - Clicking a save shows it on the card first, and Load loads it. Playing on never replaces the save you loaded, and loading from the pause menu asks first. Continue loads your newest save. Point at it on the main menu to see which one that is.
-- New playthroughs show the date you started them. If you save after losing track of time, that save doesn't know what time it was either.
+- New playthroughs show the date you started them, and older ones show a dash. If you save after losing track of time, that save doesn't know what time it was either.
 - Saves you made while the save system was off are copied in the next time it's on.
 
 #### Tutorial Popups

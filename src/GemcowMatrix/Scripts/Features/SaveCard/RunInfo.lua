@@ -6,7 +6,7 @@
     - RunInfo.Name() is what the save is called, without what the game adds to an automatic one.
     - RunInfo.Rows(owner, log, note) is your funds, license and codex, as rows for IconRow. One that can't be read is
       left out, and the log says why. Owner is any window, to load our own icon for. Note is for a save that isn't the
-      one you're playing.
+      one you're playing. RunInfo.Named(owner, log, note) is the same ones by name: Funds, License and Codex.
     - RunInfo.Funds(from) is how much you have of each kind of money, by its Key in RunInfo.MONEY. RunInfo.Codex(from)
       is how many you've found. From is whatever part of the game has them. The game's save object has both.
     - RunInfo.IsTimeLost() is whether you've lost track of time, from being near Anachronite. The game hides its clock.
@@ -25,6 +25,7 @@ RunInfo.MONEY = {
     { Key = "Funds", Game = "Currency_MillennialNote", Icon = "Coin1" },
 }
 
+local ORDER = { "Funds", "License", "Codex" }
 local TEXTS = "/Script/Engine.Default__KismetTextLibrary"
 local MOST_DIGITS = 324 -- the engine's own number for no limit
 local FUNDS_ICON, LICENSE_ICON, CODEX_ICON = "Cash_BagMoney", "License", "IllustrationHandbook"
@@ -68,28 +69,34 @@ function RunInfo.Name()
     return SaveNames.ToShown((SaveNames.Split(Get("EMSObject").CurrentSaveGameName:ToString())))
 end
 
-function RunInfo.Rows(owner, log, note)
-    local rows = {}
-    local function Add(what, make)
+function RunInfo.Named(owner, log, note)
+    local named = {}
+    local function Add(name, make)
         local worked, row = pcall(make)
-        if worked then rows[#rows + 1] = row else log(what .. " couldn't be read: " .. tostring(row)) end
+        if worked then named[name] = row else log("The " .. name:lower() .. " couldn't be read: " .. tostring(row)) end
     end
-    Add("The funds", function()
+    Add("Funds", function()
         local amounts, values = note or RunInfo.Funds(Get("BP_CharacterSubsystem_C")), {}
         for i, money in ipairs(RunInfo.MONEY) do
             values[i] = { Icon = Icons.Path(money.Icon), Value = Number(amounts[money.Key] or 0) }
         end
         return { Icon = Icons.Path(FUNDS_ICON), More = values }
     end)
-    Add("The license", function()
+    Add("License", function()
         local level = note and note.License or Get("BP_CharacterSubsystem_C").SumReputationLevel
         return { Icon = Icons.Path(LICENSE_ICON), Value = LicenseLook.Name(level),
             Colour = LicenseLook.Colour(level) }
     end)
-    Add("The codex", function()
+    Add("Codex", function()
         local count = note and note.Codex or RunInfo.Codex(Get("BP_CodexSubsystem_C"))
         return { Icon = Picture.Load(owner, OUR_CODEX_ICON) or Icons.Path(CODEX_ICON), Value = Number(count) }
     end)
+    return named
+end
+
+function RunInfo.Rows(owner, log, note)
+    local named, rows = RunInfo.Named(owner, log, note), {}
+    for _, name in ipairs(ORDER) do rows[#rows + 1] = named[name] end
     return rows
 end
 

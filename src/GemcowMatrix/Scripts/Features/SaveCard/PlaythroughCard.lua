@@ -21,24 +21,22 @@ local SIZE, SPACE, TEXT, COLOURS = Style.PlaythroughCard, Style.Space, Style.Tex
 local TAROT, VALUE = SIZE.Tarot, { Text = TEXT.Medium, Icon = Style.Icon.Small }
 local WHOLE = { Width = SIZE.Width, Height = SIZE.Height, Back = "None" } -- a button as big as the card
 local SIDE_WIDTH = SIZE.Width - SIZE.Edge * 2 - TAROT.Width - SPACE.Large
-local ACROSS = 3 -- values beside each other
-local VALUE_WIDTH = SIDE_WIDTH // ACROSS
+local SPOT_WIDTH = SIDE_WIDTH // 3 -- three beside each other
 
 local function MakeSide(owner, save)
-    local list, line = Pieces.Plain("VerticalBox", owner), nil
+    local list = Pieces.Plain("VerticalBox", owner)
     local function Add(piece, top)
         list:AddChildToVerticalBox(piece):SetPadding({ Left = 0, Top = top, Right = 0, Bottom = 0 })
     end
     Add(OneLine(owner, save.Name, TEXT.Title, COLOURS.Icon, SIDE_WIDTH), 0)
     Add(Panel.Line(owner), SPACE.Small)
-    local isTight = #save.Rows > ACROSS * 2 -- three lines only just fit
-    local first, between = isTight and SPACE.Medium or SPACE.Large, isTight and SPACE.Small or SPACE.Medium
-    for i, row in ipairs(save.Rows) do
-        if i % ACROSS == 1 then
-            line = Pieces.Plain("HorizontalBox", owner)
-            Add(line, i == 1 and first or between)
+    for i, spots in ipairs(save.Spots) do
+        local line = Pieces.Plain("HorizontalBox", owner)
+        Add(line, i == 1 and SPACE.Medium or SPACE.Small)
+        for _, row in ipairs(spots) do
+            local piece = row and IconRow(owner, row, VALUE) or Pieces.Plain("HorizontalBox", owner) -- or an empty spot
+            Pieces.NextInLine(line, Pieces.InBox(owner, piece, SPOT_WIDTH), 0)
         end
-        Pieces.NextInLine(line, Pieces.InBox(owner, IconRow(owner, row, VALUE), VALUE_WIDTH), 0)
     end
     return Pieces.InBox(owner, list, SIDE_WIDTH)
 end

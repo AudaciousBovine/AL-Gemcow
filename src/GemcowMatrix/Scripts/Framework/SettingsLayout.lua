@@ -10,11 +10,10 @@
 ]]
 
 local LanguageBar = require("Framework.LanguageBar")
-local OwnButton = require("Framework.OwnButton")
 local OwnScroll = require("Framework.OwnScroll")
-local OwnTooltip = require("Framework.OwnTooltip")
 local Panel = require("Framework.Panel")
 local Pieces = require("Framework.Pieces")
+local ReturnButton = require("Framework.ReturnButton")
 local Style = require("Framework.Style")
 local TabList = require("Framework.TabList")
 
@@ -32,7 +31,6 @@ local UP = 24 -- above the middle of the screen, so it stays clear of the langua
 -- Where a list of choices goes, from the left: right under the middle of the rows' right column.
 local LIST_LEFT = TAB.Width + SPACE.Small + SPACE.Medium + ROW.Width - ROW.Right - ROW.Reset.Width - SPACE.Small
     - (ROW.Column + CONTROL.Width) / 2
-local RETURN_ICON = "/Game/AGCMC/UIMisc/Texture/T_ReturnIcon"
 local NOTICE_HEIGHT = 40
 local CENTRE, BOTTOM = { X = 0.5, Y = 0.5 }, { X = 0.5, Y = 1.0 }
 local EVERYWHERE = { Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 1.0 } }
@@ -159,8 +157,7 @@ function SettingsLayout.Make(screen, owner, look)
     Put(MakePage(screen, owner), TAB.Width + SPACE.Small, 0, PAGE_WIDTH, PAGE_HEIGHT)
     Put(MakeInfo(screen, owner), 0, INFO_TOP, WIDTH, INFO_HEIGHT)
     Put(MakeNotice(screen, owner), TAB.Width + SPACE.Small, -NOTICE_HEIGHT, PAGE_WIDTH, NOTICE_HEIGHT)
-    local back = OwnButton.Make(owner, { Icon = RETURN_ICON, Kind = "Square", Back = "Frame", OnClick = look.OnReturn })
-    if look.ReturnWords then OwnTooltip.Add(owner, back.Button, look.ReturnWords) end
+    local back = ReturnButton(owner, look.ReturnWords, look.OnReturn)
     screen.Buttons[#screen.Buttons + 1] = back
     PutReturn(screen, back.Piece)
     screen.Buttons[#screen.Buttons + 1] = LanguageBar.New(owner, screen.Screen.Canvas, { OnPicked = look.OnLanguage,

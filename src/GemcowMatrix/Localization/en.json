@@ -51,6 +51,8 @@
     "Saves.DayAt": "Day {day}, {time}",
     "Saves.Playtime.Value": "{hours} h {minutes} min",
     "Saves.TimeLost": "??:??",
+    "Saves.Funds": "Funds",
+    "Saves.Unknown": "–",
     "Saves.NoDate": "No date",
     "Saves.Main": "Main",
     "Saves.Main.List": "Main Saves",
