@@ -10,6 +10,8 @@
     - Panel.Line(owner) is one thin line, as wide as what it's in.
     - Panel.AddLines(overlay, owner) puts only the lines on an overlay.
     - Panel.AddDiamond(overlay, owner) puts the ornament on its top line.
+    - Panel.Title(owner, words) is a strip with the diamond, for the name of a screen, and its words, in case they
+      change. It's Panel.TITLE_HEIGHT tall, and as wide as what it's in.
 ]]
 
 local Pieces = require("Framework.Pieces")
@@ -26,6 +28,8 @@ local BACK_COLOUR, LINE_COLOUR = { R = 1.0, G = 1.0, B = 1.0, A = 0.75 }, { R = 
 local LINE_HEIGHT = 2
 local BLUR, BLUR_EDGES = 3.0, { Left = FADE, Top = LINE_HEIGHT, Right = FADE, Bottom = LINE_HEIGHT }
 local DIAMOND_SIZE, DIAMOND_UP = 25, -14.5 -- so it sits on the line
+
+Panel.TITLE_HEIGHT = 64
 
 function Panel.Line(owner)
     return Pieces.InBox(owner, Pieces.Picture(owner, LINE, LINE_COLOUR), nil, LINE_HEIGHT)
@@ -66,6 +70,16 @@ function Panel.Make(owner, hasDiamond)
     layers:SetVisibility(Pieces.ONLY_INSIDE)
     inside:SetVisibility(Pieces.ONLY_INSIDE)
     return layers, inside
+end
+
+function Panel.Title(owner, words)
+    local panel, inside = Panel.Make(owner, true)
+    local text, space = Pieces.Words(owner, words, Style.Text.Title, Style.Colour.Text), Pieces.Plain("Overlay", owner)
+    Pieces.Layer(space, text, Pieces.MIDDLE, Pieces.MIDDLE)
+    local slot = inside:AddChildToCanvas(space)
+    slot:SetAnchors({ Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 1.0 } })
+    slot:SetOffsets({ Left = 0, Top = 0, Right = 0, Bottom = 0 })
+    return Pieces.InBox(owner, panel, nil, Panel.TITLE_HEIGHT), text
 end
 
 return Panel

@@ -38,12 +38,13 @@ local FEATURES = {
     "Features.PauseMenu.PauseMenu",
     "Features.SaveSystem.SaveBackup", -- before SaveKeeper, which waits for it
     "Features.SaveSystem.SaveKeeper",
+    "Features.SaveSystem.SaveMenu",
 }
 
 -- Features that share one group of settings in config.lua. The rest have their own, with the same name.
 local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys",
-    MenuKeys = "MainMenu", GameSettingsPage = "MainMenu", PauseMenu = "MainMenu", SaveBackup = "SaveSystem",
-    SaveKeeper = "SaveSystem" }
+    MenuKeys = "MainMenu", GameSettingsPage = "MainMenu", PauseMenu = "MainMenu",
+    SaveMenu = "MainMenu", SaveBackup = "SaveSystem", SaveKeeper = "SaveSystem" }
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"

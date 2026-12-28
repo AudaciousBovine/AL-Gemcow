@@ -78,7 +78,7 @@
 - Interface also has the mod's own settings for tutorials, quest tracking and how the menus line up. Changing them there needs Gemcow Setting.
 - A language bar in the bottom right corner changes the game's language from any of our menus. QQ and Discord are smaller, and in the bottom left corner now.
 - The pause menu matches the main menu now, with the same look and order, and slightly bigger buttons in the middle of the screen. Report a Problem and Save Folder aren't on it anymore.
-- The pause menu shows the save you're playing, with its name, difficulty, funds, licence and how much you've found in the Codex. Point at the tarot card to see what the difficulty does. You can change or lock the difficulty from there instead of in Settings, with the same cards. Locking it asks first, since it's for good.
+- The pause menu shows the save you're playing, with its name, day, difficulty, funds, licence, how long you've played and how much you've found in the Codex. Licences are in the game's own colour for each rank. Point at the tarot card to see what the difficulty does. You can change or lock the difficulty from there instead of in Settings, with the same cards. Locking it asks first, since it's for good.
 - Leaving from the pause menu says how long ago you last saved.
 - The icons and words can be in the middle of the buttons or at the left. The pause menu and the tabs in Mod Configuration have their own settings for it.
 - With Gemcow Setting, the Mod Configuration menu has the same look.
@@ -103,7 +103,10 @@
 #### Gemcow Save System
 - Backs up all your saves in a `GemcowBackups` folder, beside the game's `SaveGames` folder, so you can always get them back. It makes one each time you turn the save system on, and when the game updates, and the folder says which. A window tells you when it's done, with a button to open the folder.
 - It keeps the newest 5, and the very first one always stays.
-- Keeps its own copy of every save, in a `GemcowSaves` folder with one folder for each playthrough. Pressing Save Game makes a new save instead of replacing the last one, there's a daily save for every day, and it keeps the newest 3 automatic ones. Menus for them are coming.
+- Keeps its own copy of every save, in a `GemcowSaves` folder with one folder for each playthrough. Pressing Save Game makes a new save instead of replacing the last one, there's a daily save for every day, and it keeps the newest 3 automatic ones.
+- Load Game is our own screen now, from the main menu and the pause menu. Each playthrough has a card, last played first, with its difficulty, day, funds, licence, Codex, when you last played it and for how long. Click one to see all of its saves: main, daily, and automatic ones.
+- Clicking a save shows it on the card first, and Load loads it. Playing on never replaces the save you loaded, and loading from the pause menu asks first. Continue loads your newest save.
+- Saves you made while the save system was off are copied in the next time it's on.
 
 #### Tutorial Popups
 - Choose Enabled, New Only (just the ones you haven't seen on any save) or Disabled.

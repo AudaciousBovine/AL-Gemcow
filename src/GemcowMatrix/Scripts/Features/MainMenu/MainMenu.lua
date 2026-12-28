@@ -18,6 +18,7 @@ local NewGameWindow = require("Features.MainMenu.NewGameWindow")
 local OwnButton = require("Framework.OwnButton")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
+local SaveMenu = require("Features.SaveSystem.SaveMenu")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
@@ -249,6 +250,7 @@ local function OnMenuOpens(menu) Show(menu, true) end
 function MainMenu.Start(context)
     attempt, log, isActive = context.Attempt, context.Log, context.Active
     NewGameWindow.Start(context)
+    SaveMenu.AddBehind(FadeAll)
 
     local function Connect()
         attempt("Following the main menu", function()

@@ -8,6 +8,8 @@
 local GameSettingsPage = require("Features.Settings.GameSettingsPage")
 local NewGameWindow = require("Features.MainMenu.NewGameWindow")
 local Pieces = require("Framework.Pieces")
+local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
+local SaveLoader = require("Features.SaveSystem.SaveLoader")
 local WhenGone = require("Framework.WhenGone")
 
 local MenuActions = {}
@@ -28,7 +30,13 @@ local function Starter()
     return starter
 end
 
-function MenuActions.Continue() Starter():ButtonClicked_ContinueSave() end
+-- The newest of our own saves, or the game's if the save system is off.
+function MenuActions.Continue()
+    if SaveKeeper.IsReady() and SaveLoader.LoadLatest() then return end
+    Starter():ButtonClicked_ContinueSave()
+end
+
+-- The game opens its own window, and ours goes over it (see SaveMenu).
 function MenuActions.LoadGame() Starter():ButtonClicked_LoadSave() end
 
 -- The game opens its own window, and ours goes over it.

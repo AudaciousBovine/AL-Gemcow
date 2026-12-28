@@ -6,6 +6,9 @@
     beside it.
 
     - SaveFiles.List() is the names of all the game's saves, newest first.
+    - SaveFiles.Names(list) is one of the game's own lists of names, as a plain one.
+    - SaveFiles.Exists(path) is whether there's a save there, and SaveFiles.IsSame(one, other) is whether two
+      of them are the same save.
     - SaveFiles.Copy(from, to) copies one save. The folder it goes in is made if it isn't there.
     - SaveFiles.Empty(path) deletes one save's files. A script can't delete the folder, so that stays.
     - SaveFiles.Read(path) is what's in a file, or nothing if it isn't there. SaveFiles.Write(path, text) needs its
@@ -13,7 +16,7 @@
     - SaveFiles.Where(path) is the whole path to it on your computer.
     - SaveFiles.Rename(from, to) is for a folder. Gives back whether it worked.
     - SaveFiles.Safely(fn) runs fn so that folders can have letters from any language. Use it around all of the above
-      but List. Errors come through.
+      but List and Names. Errors come through.
 ]]
 
 local Pieces = require("Framework.Pieces")
@@ -44,14 +47,18 @@ function SaveFiles.Safely(fn)
     return result
 end
 
-function SaveFiles.List()
-    local found, names = StaticFindObject(EMS):GetSortedSaveSlots(FindFirstOf("PlayerController")), {}
-    for i = 1, #found do
-        local name = found[i]
+function SaveFiles.Names(list)
+    local names = {}
+    for i = 1, #list do
+        local name = list[i]
         if type(name) ~= "string" then name = (name.get and name:get() or name):ToString() end
         names[i] = name
     end
     return names
+end
+
+function SaveFiles.List()
+    return SaveFiles.Names(StaticFindObject(EMS):GetSortedSaveSlots(FindFirstOf("PlayerController")))
 end
 
 function SaveFiles.Read(path)
@@ -70,6 +77,16 @@ function SaveFiles.Write(path, text)
     if not worked then error(trouble, 0) end
 end
 
+-- The smallest of the three files, which has the exact time it was saved.
+local function StampOf(path) return SaveFiles.Read(path .. "/" .. FILES[#FILES]) end
+
+function SaveFiles.Exists(path) return StampOf(path) ~= nil end
+
+function SaveFiles.IsSame(one, other)
+    local stamp = StampOf(one)
+    return stamp ~= nil and stamp == StampOf(other)
+end
+
 -- Has the engine save something there, since it makes any folders that are missing. A script would need a command
 -- window for that.
 local function MakeFolder(path)
@@ -86,7 +103,7 @@ function SaveFiles.Copy(from, to)
         files[i] = SaveFiles.Read(from .. "/" .. name)
         if not files[i] then error(from .. " has no " .. name, 0) end
     end
-    if not SaveFiles.Read(to .. "/" .. FILES[#FILES]) then MakeFolder(to) end
+    if not SaveFiles.Exists(to) then MakeFolder(to) end
     for i, name in ipairs(FILES) do
         local path = to .. "/" .. name
         SaveFiles.Write(path, files[i])

@@ -53,6 +53,9 @@ Style.Button = {
     -- Around is the least space above and below its words, together, before it gets taller.
     Control = { Width = 240, Height = 40, Text = Text.Medium, Left = Space.Medium, Back = "Frame", Picked = "Glow",
         Raised = 4, Around = Space.Small, Most = 8 },
+    -- One save on a list: its icon, with its name above the date.
+    Save = { Width = 360, Height = 64, Icon = Icon.Medium, Left = Space.Medium, Back = "Frame", Picked = "Glow",
+        Raised = 4 },
 }
 
 -- A tarot card. The pictures are twice as tall as they're wide, so keep it that way. Six fit in a row like this. Lift
@@ -62,6 +65,9 @@ Style.Card = { Width = 224, Height = 448, Gap = 32, Lift = 1.25, Dim = 0.6, Back
 -- What shows a save, such as on the pause menu. It's as tall as eight of that menu's buttons. Edge is the space at the
 -- sides, where its panel fades out, and Tarot is a smaller tarot card.
 Style.SaveCard = { Width = 680, Height = 512, Edge = 48, Tarot = { Width = 200, Height = 400 } }
+
+-- One playthrough on the Load Game screen, with an even smaller tarot card. Six fit, in two columns.
+Style.PlaythroughCard = { Width = 880, Height = 236, Edge = 48, Tarot = { Width = 104, Height = 208 } }
 
 -- In seconds, for cards that move. Beat is how long after the one before it each one is dealt.
 Style.Slide = { Deal = 0.9, Beat = 0.2, Lift = 0.2, Away = 0.6 }

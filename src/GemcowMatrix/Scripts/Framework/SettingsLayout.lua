@@ -25,7 +25,7 @@ local ROW, CONTROL = Style.Button.Row, Style.Button.Control
 local TABS_SEEN, PAGE_WIDTH = 10, ROW.Width + SPACE.Medium * 2
 local WIDTH = TAB.Width + SPACE.Small + PAGE_WIDTH
 local PAGE_HEIGHT = TAB.Height * TABS_SEEN
-local TITLE_HEIGHT, BAR_HEIGHT, INFO_HEIGHT = 64, SQUARE.Height + SPACE.Medium * 2, 64
+local BAR_HEIGHT, INFO_HEIGHT = SQUARE.Height + SPACE.Medium * 2, 64
 local INFO_TOP = PAGE_HEIGHT + SPACE.Small
 local HEIGHT = INFO_TOP + INFO_HEIGHT
 local UP = 24 -- above the middle of the screen, so it stays clear of the language bar
@@ -49,18 +49,6 @@ local function BlockClicks(screen, owner)
     slot:SetOffsets(Edges(0, 0, 0, 0))
 end
 
--- The tab's name, in its own strip above everything else on the right, so it's always in the same place.
-local function MakeTitle(screen, owner)
-    local panel, inside = Panel.Make(owner, true)
-    screen.Title = Pieces.Words(owner, "", Style.Text.Title, Style.Colour.Text)
-    local space = Pieces.Plain("Overlay", owner)
-    Pieces.Layer(space, screen.Title, Pieces.MIDDLE, Pieces.MIDDLE)
-    local slot = inside:AddChildToCanvas(space)
-    slot:SetAnchors(EVERYWHERE)
-    slot:SetOffsets(Edges(0, 0, 0, 0))
-    return Pieces.InBox(owner, panel, nil, TITLE_HEIGHT)
-end
-
 -- The top of a subtab's page, which doesn't scroll: its name, and a line. Beside the name is for its button, over the
 -- rows' right column.
 local function MakeTop(screen, owner)
@@ -79,14 +67,16 @@ local function MakeTop(screen, owner)
     return column
 end
 
--- The title, the bar of subtabs, and under them the page. Without the bar, the page takes its space.
+-- The title, the bar of subtabs, and under them the page. Without the bar, the page takes its space. The title is the
+-- tab's name, in its own strip, so it's always in the same place.
 local function MakePage(screen, owner)
     local both, column = Pieces.Plain("VerticalBox", owner), Pieces.Plain("VerticalBox", owner)
-    local bar, page, inside
+    local title, bar, page, inside
+    title, screen.Title = Panel.Title(owner, "")
     bar, screen.BarInside = Panel.Make(owner, false)
     screen.Bar = Pieces.InBox(owner, bar, nil, BAR_HEIGHT)
     page, inside = Panel.Make(owner, false)
-    both:AddChildToVerticalBox(MakeTitle(screen, owner)):SetPadding(Edges(0, 0, 0, SPACE.Small))
+    both:AddChildToVerticalBox(title):SetPadding(Edges(0, 0, 0, SPACE.Small))
     both:AddChildToVerticalBox(screen.Bar):SetPadding(Edges(0, 0, 0, SPACE.Small))
     both:AddChildToVerticalBox(page):SetSize(TAKE_THE_REST)
 
@@ -180,7 +170,7 @@ end
 -- How far down the middle of a row is. Worked out from what's above it, since the engine won't tell a script.
 local function MiddleOf(screen, row)
     local made = screen.Made[screen.Place]
-    local top = TITLE_HEIGHT + SPACE.Small + SPACE.Medium - screen.Scroll:GetScrollOffset()
+    local top = Panel.TITLE_HEIGHT + SPACE.Small + SPACE.Medium - screen.Scroll:GetScrollOffset()
     if made.Line then top = top + BAR_HEIGHT + SPACE.Small + screen.Top:GetDesiredSize().Y end
     for _, other in ipairs(made.All[made.Section]) do
         local height = other.Piece:GetDesiredSize().Y

@@ -13,9 +13,10 @@
 local DifficultyChange = require("Features.Difficulty.DifficultyChange")
 local DifficultyData = require("Features.Difficulty.DifficultyData")
 local EscapeGuard = require("Framework.EscapeGuard")
-local Icons = require("Framework.Icons")
 local RunInfo = require("Features.SaveCard.RunInfo")
 local SaveCard = require("Features.SaveCard.SaveCard")
+local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
+local SaveLook = require("Features.SaveCard.SaveLook")
 local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
 
@@ -23,7 +24,7 @@ local PauseCard = {}
 PauseCard.__index = PauseCard
 
 local FROM_MIDDLE = Style.Button.Pause.Width / 2 + Style.Space.Large
-local CHANGE_ICON, LOCK_ICON, DIFFICULTY_ICON = "JewelryDesign_Refresh", "PadLock", "JewelryDesign_BoneHandGem"
+local CHANGE_ICON, LOCK_ICON = "JewelryDesign_Refresh", "PadLock"
 
 function PauseCard.New(look, attempt, log)
     local self = setmetatable({ Find = look.Find, Log = log, Attempt = attempt }, PauseCard)
@@ -42,13 +43,23 @@ function PauseCard.New(look, attempt, log)
     return self
 end
 
+-- The day, then the same as on any card, then how long you've played.
+local function RowsFor(self, window)
+    local rows = RunInfo.Rows(window, self.Log)
+    self.Attempt("Reading the day", function()
+        local day = FindFirstOf("BP_TimeSubsystem_C"):GetCurrentTotalDays() + 1 -- the game counts from 0
+        table.insert(rows, 1, SaveLook.Day(window, math.floor(day)))
+    end)
+    local played = SaveKeeper.IsReady() and SaveKeeper.Playtime()
+    if played then rows[#rows + 1] = SaveLook.Playtime(played) end
+    return rows
+end
+
 local function Read(self, window)
     local game = DifficultyData.On(window)
     if not game then error("the game's difficulty wasn't found", 0) end
     local info = DifficultyData.InfoFor(game.SelectedDifficulty)
-    local difficulty, rows = DifficultyData.WordsOn(game[info.Button]), RunInfo.Rows(window, self.Log)
-    table.insert(rows, 1, { Label = Text("Settings.Difficulty"), Value = difficulty,
-        Icon = Icons.Path(DIFFICULTY_ICON) })
+    local difficulty, rows = DifficultyData.WordsOn(game[info.Button]), RowsFor(self, window)
     return { Name = RunInfo.Name(), Rows = rows, IsLocked = game.DifficultyLocked,
         Picture = DifficultyData.Picture(info),
         Does = { Name = difficulty, Rows = DifficultyData.Rows(game) },
@@ -63,7 +74,10 @@ end
 local function WordsOf(save)
     local words = { save.Name, tostring(save.IsLocked), save.Does.Name }
     for _, rows in ipairs({ save.Rows, save.Does.Rows }) do
-        for _, row in ipairs(rows) do words[#words + 1] = row.Label .. ": " .. row.Value end
+        for _, row in ipairs(rows) do
+            words[#words + 1] = row.Value
+            for _, one in ipairs(row.More or {}) do words[#words + 1] = one.Value end
+        end
     end
     for _, button in ipairs(save.Buttons) do words[#words + 1] = button.Words end
     return table.concat(words, "\n")

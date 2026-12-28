@@ -23,6 +23,7 @@ local MenuPieces = require("Features.MainMenu.MenuPieces")
 local OwnButton = require("Framework.OwnButton")
 local PauseCard = require("Features.PauseMenu.PauseCard")
 local Pieces = require("Framework.Pieces")
+local SaveMenu = require("Features.SaveSystem.SaveMenu")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
 local WhenGone = require("Framework.WhenGone")
@@ -204,11 +205,15 @@ end
 
 local function IsOurs(window) return shown ~= nil and shown.Path == PathOf(window) end
 
+local function SetSeen(isSeen)
+    if not shown then return end
+    shown.Menu:FadeButtons(isSeen, isSeen and Style.Fade.In or Style.Fade.Out)
+    if isSeen then RefreshSoon() end -- the language, how it's lined up or a name may have changed
+end
+
 -- For when something else is on the game's window, such as Settings.
 local function StepAside(window, isAside)
-    if not IsOurs(window) then return end
-    shown.Menu:FadeButtons(not isAside, isAside and Style.Fade.Out or Style.Fade.In)
-    if not isAside then RefreshSoon() end -- the language, how it's lined up or a name may have changed
+    if IsOurs(window) then SetSeen(not isAside) end
 end
 
 -- As soon as you're back in the game. The game's own window doesn't always say that it's closing.
@@ -269,6 +274,7 @@ local function OnButtonMade() RefreshSoon() end
 function PauseMenu.Start(context)
     attempt, log, isActive, reload = context.Attempt, context.Log, context.Active, context.Reload
     State.Follow(function() attempt("Closing the pause menu", OnStateChanged) end)
+    SaveMenu.AddBehind(SetSeen)
     ExecuteInGameThread(function()
         attempt("Following the pause menu", function()
             Pieces.Class(MENU_CLASS) -- so it's loaded, since it can't be followed until then

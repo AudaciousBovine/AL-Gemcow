@@ -2,19 +2,24 @@
     Save Card
     Shows one save: the tarot card of its difficulty at the left, and beside it the save's name and how it's going.
     While the mouse is on the tarot card, what that difficulty does shows there instead. It only draws. What's on it
-    comes from somewhere else, such as PauseCard.
+    comes from somewhere else, such as PauseCard or SaveLook.
 
     - SaveCard.New(owner) is an empty one. card.Piece is what goes on the screen.
     - card:Draw(save) fills it, again each time something changed. It has to be on the screen by then. Save has:
-      - Name, and Rows, which are for DifficultyPanels.Rows.
-      - Picture, the tarot card's, and Does, which has the Name and Rows for what the difficulty does.
+      - Name, and Rows, which are for IconRow.
+      - Picture, the tarot card's, and maybe Does, which has the Name and Rows for what the difficulty does.
+        Those rows are for DifficultyPanels.Rows, since they need their words.
       - IsLocked puts a small lock on the tarot card.
       - Buttons along the bottom, if any. Each has its Words, Icon and OnClick.
     - It goes in the list for OwnButton.Watch, like a button.
+    - SaveCard.Tarot(owner, save) is only the tarot card with its lock, for another kind of card. Gives back the part
+      that notices the mouse too.
 ]]
 
 local DifficultyPanels = require("Features.Difficulty.DifficultyPanels")
+local IconRow = require("Features.SaveCard.IconRow")
 local Icons = require("Framework.Icons")
+local OneLine = require("Framework.OneLine")
 local OwnButton = require("Framework.OwnButton")
 local Panel = require("Framework.Panel")
 local Pieces = require("Framework.Pieces")
@@ -30,6 +35,7 @@ local TOP = SPACE.Large
 local SIDE_LEFT = SIZE.Edge + TAROT.Width + SPACE.Large
 local SIDE_WIDTH = SIZE.Width - SIDE_LEFT - SIZE.Edge
 local HEIGHT = TAROT.Height + TOP * 2 -- without buttons
+local VALUE = { Text = TEXT.Large, Icon = Style.Icon.Medium }
 local LOCK, LOCK_ICON = Style.Icon.Medium, "PadLock"
 local LOCK_EDGES = { Top = SPACE.Small, Right = SPACE.Small }
 
@@ -39,8 +45,7 @@ local function Put(inside, piece, x, y, width, height)
     if width then slot:SetSize({ X = width, Y = height }) else slot:SetAutoSize(true) end
 end
 
--- Gives back the whole thing, and the part that notices the mouse.
-local function MakeTarot(owner, save)
+function SaveCard.Tarot(owner, save)
     local layers, picture = Pieces.Plain("Overlay", owner), Pieces.Picture(owner, save.Picture, COLOURS.White)
     picture:SetVisibility(Pieces.VISIBLE)
     Pieces.Layer(layers, picture, Pieces.FILL, Pieces.FILL)
@@ -55,16 +60,23 @@ local function MakeTarot(owner, save)
     return layers, picture
 end
 
+local function MakeValues(owner, rows)
+    local list = Pieces.Plain("VerticalBox", owner)
+    for i, row in ipairs(rows) do
+        list:AddChildToVerticalBox(IconRow(owner, row, VALUE)):SetPadding({ Left = 0,
+            Top = i > 1 and SPACE.Medium or 0, Right = 0, Bottom = 0 })
+    end
+    return list
+end
+
 local function MakeSide(owner, name, rows)
     local list = Pieces.Plain("VerticalBox", owner)
     local function Add(piece, top)
         list:AddChildToVerticalBox(piece):SetPadding({ Left = 0, Top = top, Right = 0, Bottom = 0 })
     end
-    local title = Pieces.Words(owner, name, TEXT.Title, COLOURS.Icon)
-    title.WrapTextAt = SIDE_WIDTH
-    Add(title, 0)
+    Add(OneLine(owner, name, TEXT.Title, COLOURS.Icon, SIDE_WIDTH), 0)
     Add(Panel.Line(owner), SPACE.Medium)
-    Add(DifficultyPanels.Rows(owner, rows, SIDE_WIDTH, TEXT.Medium), SPACE.Large)
+    Add(rows, SPACE.Large)
     list:SetVisibility(Pieces.CLICK_THROUGH)
     return Pieces.InBox(owner, list, SIDE_WIDTH)
 end
@@ -87,7 +99,7 @@ function SaveCard.New(owner)
     self.Piece:SetWidthOverride(SIZE.Width)
     self.Piece:SetVisibility(Pieces.ONLY_INSIDE)
     self.Swap = Slide.New(function(now)
-        if not self.About then return end
+        if not self.Does then return end
         self.About:SetRenderOpacity(1 - now.Does)
         self.Does:SetRenderOpacity(now.Does)
     end, { Does = 0 })
@@ -97,11 +109,15 @@ end
 function SaveCard:Draw(save)
     local owner, hasButtons = self.Owner, save.Buttons and #save.Buttons > 0
     local panel, inside = Panel.Make(owner)
-    local tarot, picture = MakeTarot(owner, save)
-    local about, does = MakeSide(owner, save.Name, save.Rows), MakeSide(owner, save.Does.Name, save.Does.Rows)
+    local tarot, picture = SaveCard.Tarot(owner, save)
+    local about, does = MakeSide(owner, save.Name, MakeValues(owner, save.Rows)), nil
     Put(inside, tarot, SIZE.Edge, TOP, TAROT.Width, TAROT.Height)
     Put(inside, about, SIDE_LEFT, TOP)
-    Put(inside, does, SIDE_LEFT, TOP)
+    if save.Does then
+        local rows = DifficultyPanels.Rows(owner, save.Does.Rows, SIDE_WIDTH, TEXT.Medium)
+        does = MakeSide(owner, save.Does.Name, rows)
+        Put(inside, does, SIDE_LEFT, TOP)
+    end
     local line, buttons = nil, {}
     if hasButtons then
         line, buttons = MakeButtons(owner, save.Buttons)
@@ -116,7 +132,7 @@ end
 -- The same as a button's (see OwnButton).
 function SaveCard:Look(seconds)
     if not self.Picture then return false end
-    local isOver = self.Picture:IsHovered()
+    local isOver = self.Does ~= nil and self.Picture:IsHovered()
     if isOver ~= self.IsOver then
         self.IsOver = isOver
         self.Swap:To({ Does = isOver and 1 or 0 }, isOver and Style.Fade.In or Style.Fade.Out)

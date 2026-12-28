@@ -1,28 +1,33 @@
 --[[
     Run Info
-    How the save you're playing is going, read from the game. Only works while a save is loaded.
+    How the save you're playing is going, read from the game. That only works while a save is loaded, but the rows can
+    also be for one that we wrote down (see SaveNotes).
 
     - RunInfo.Name() is what the save is called, without what the game adds to an automatic one.
-    - RunInfo.Rows(owner, log) is your funds, license and codex, as rows for DifficultyPanels.Rows. One that can't be
-      read is left out, and the log says why. Owner is any window, to load our own icon for.
-    - RunInfo.Funds(from) and RunInfo.Codex(from) are only the numbers, from whatever part of the game has them. The
-      game's save object has both.
+    - RunInfo.Rows(owner, log, note) is your funds, license and codex, as rows for IconRow. One that can't be read is
+      left out, and the log says why. Owner is any window, to load our own icon for. Note is for a save that isn't the
+      one you're playing.
+    - RunInfo.Funds(from) is how much you have of each kind of money, by its Key in RunInfo.MONEY. RunInfo.Codex(from)
+      is how many you've found. From is whatever part of the game has them. The game's save object has both.
 ]]
 
 local Icons = require("Framework.Icons")
+local LicenseLook = require("Features.SaveCard.LicenseLook")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
 local SaveNames = require("Features.SaveSystem.SaveNames")
-local Text = require("Framework.Localization").Text
 
 local RunInfo = {}
 
+-- Every kind of money on the cards, in order. Key is what it's called in a note, and Game is the game's name for it.
+RunInfo.MONEY = {
+    { Key = "Funds", Game = "Currency_MillennialNote", Icon = "Coin1" },
+}
+
 local TEXTS = "/Script/Engine.Default__KismetTextLibrary"
-local FUNDS = "Currency_MillennialNote"
 local MOST_DIGITS = 324 -- the engine's own number for no limit
--- What the game calls each license in its list of words, from the lowest level.
-local LICENSE_WORDS = "/Game/AGCMC/UIMisc/StringTable_ReputationLicense.StringTable_ReputationLicense"
-local LICENSES = { "Copper", "Silver", "Gold", "Crystal", "Emerald", "Sapphire", "Ruby", "Diamond", "Master" }
+local FUNDS_ICON, LICENSE_ICON, CODEX_ICON = "Cash_BagMoney", "License", "IllustrationHandbook"
+local OUR_CODEX_ICON = "Icons/UI_Icon_BookGem3" -- instead of that one, if it can be loaded
 local LOCKED = "Locked_3_87CE7C1C4A1957ABBB9790810513A485"
 local NOT_FOUND = "^Tutorial_" -- on the codex too, but not something you find
 
@@ -38,11 +43,10 @@ local function Number(number)
 end
 
 function RunInfo.Funds(from)
-    local amount = 0
-    from.Currencys:ForEach(function(currency, value)
-        if currency:get():GetFName():ToString() == FUNDS then amount = value:get() end
-    end)
-    return amount
+    local has, amounts = {}, {}
+    from.Currencys:ForEach(function(currency, value) has[currency:get():GetFName():ToString()] = value:get() end)
+    for _, money in ipairs(RunInfo.MONEY) do amounts[money.Key] = has[money.Game] or 0 end
+    return amounts
 end
 
 function RunInfo.Codex(from)
@@ -53,42 +57,32 @@ function RunInfo.Codex(from)
     return count
 end
 
-local function Funds() return Number(RunInfo.Funds(Get("BP_CharacterSubsystem_C"))) end
-
-local function License()
-    local level = Get("BP_CharacterSubsystem_C").SumReputationLevel
-    local key = LICENSES[level]
-    if not key then error("there's no license for level " .. tostring(level), 0) end
-    return StaticFindObject(TEXTS):TextFromStringTable(FName(LICENSE_WORDS), key):ToString()
-end
-
-local function Codex()
-    return Text("SaveCard.Found", { count = Number(RunInfo.Codex(Get("BP_CodexSubsystem_C"))) })
-end
-
--- Ours is one of our own icons, and Icon is instead of it if it can't be loaded. ValueIcon goes beside the value.
-local ROWS = {
-    { Tag = "SaveCard.Funds", Icon = "Cash_BagMoney", ValueIcon = "Coin1", Read = Funds },
-    { Tag = "SaveCard.License", Icon = "License", Read = License },
-    { Tag = "SaveCard.Codex", Ours = "Icons/UI_Icon_BookGem3", Icon = "IllustrationHandbook", Read = Codex },
-}
-
 function RunInfo.Name()
     return SaveNames.ToShown((SaveNames.Split(Get("EMSObject").CurrentSaveGameName:ToString())))
 end
 
-function RunInfo.Rows(owner, log)
+function RunInfo.Rows(owner, log, note)
     local rows = {}
-    for _, row in ipairs(ROWS) do
-        local worked, value = pcall(row.Read)
-        if worked then
-            rows[#rows + 1] = { Label = Text(row.Tag), Value = value,
-                Icon = row.Ours and Picture.Load(owner, row.Ours) or Icons.Path(row.Icon),
-                ValueIcon = row.ValueIcon and Icons.Path(row.ValueIcon) }
-        else
-            log(Text(row.Tag) .. " couldn't be read: " .. tostring(value))
-        end
+    local function Add(what, make)
+        local worked, row = pcall(make)
+        if worked then rows[#rows + 1] = row else log(what .. " couldn't be read: " .. tostring(row)) end
     end
+    Add("The funds", function()
+        local amounts, values = note or RunInfo.Funds(Get("BP_CharacterSubsystem_C")), {}
+        for i, money in ipairs(RunInfo.MONEY) do
+            values[i] = { Icon = Icons.Path(money.Icon), Value = Number(amounts[money.Key] or 0) }
+        end
+        return { Icon = Icons.Path(FUNDS_ICON), More = values }
+    end)
+    Add("The license", function()
+        local level = note and note.License or Get("BP_CharacterSubsystem_C").SumReputationLevel
+        return { Icon = Icons.Path(LICENSE_ICON), Value = LicenseLook.Name(level),
+            Colour = LicenseLook.Colour(level, log) }
+    end)
+    Add("The codex", function()
+        local count = note and note.Codex or RunInfo.Codex(Get("BP_CodexSubsystem_C"))
+        return { Icon = Picture.Load(owner, OUR_CODEX_ICON) or Icons.Path(CODEX_ICON), Value = Number(count) }
+    end)
     return rows
 end
 

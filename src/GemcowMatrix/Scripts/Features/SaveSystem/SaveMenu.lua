@@ -1,0 +1,284 @@
+--[[
+    Save Menu
+    Our own Load Game screen, from the main menu and the pause menu. First there's a card for each playthrough, and
+    clicking one opens its page with all of its saves (see PlaythroughPage). SaveLoader does the loading.
+
+    The game's Load Game window stays open behind it, where it can't be seen, since that's what Escape closes. If ours
+    ever fails, the game's shows again. It also does while the save system or Gemcow Menus is off.
+
+    SaveMenu.AddBehind(fade) is for a menu that this can open over. Fade(isSeen) fades it out and back in, and does
+    nothing if it isn't on the screen.
+]]
+
+local EscapeGuard = require("Framework.EscapeGuard")
+local Follow = require("Framework.Follow")
+local Icons = require("Framework.Icons")
+local LastSaved = require("Features.PauseMenu.LastSaved")
+local OwnButton = require("Framework.OwnButton")
+local OwnQuestion = require("Framework.OwnQuestion")
+local OwnScreen = require("Framework.OwnScreen")
+local OwnScroll = require("Framework.OwnScroll")
+local Panel = require("Framework.Panel")
+local Pieces = require("Framework.Pieces")
+local PlaythroughCard = require("Features.SaveCard.PlaythroughCard")
+local PlaythroughPage = require("Features.SaveSystem.PlaythroughPage")
+local SaveFiles = require("Features.SaveSystem.SaveFiles")
+local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
+local SaveLoader = require("Features.SaveSystem.SaveLoader")
+local SaveLook = require("Features.SaveCard.SaveLook")
+local SaveNotes = require("Features.SaveSystem.SaveNotes")
+local State = require("Framework.State.State")
+local Style = require("Framework.Style")
+local Text = require("Framework.Localization").Text
+local WhenGone = require("Framework.WhenGone")
+
+local SaveMenu = {}
+
+local STARTER = "/Game/AGCMC/MenuAndSetting/BP_MenuSubsystem.BP_MenuSubsystem_C"
+local OPENS = "ButtonClicked_LoadSave" -- what both menus run
+local LAYER = 12 -- the same as the game's window
+local SHADE = { R = 0.0, G = 0.0, B = 0.0, A = 0.5 } -- the same as behind a question
+local RETURN_ICON, LOAD_ICON, OK_ICON = "T_ReturnIcon", "BookCover", "Talent_灵巧手腕_OK"
+
+-- Everything goes on one piece in the middle of the screen, which shrinks to fit on a narrow one.
+local SPACE, CARD = Style.Space, Style.PlaythroughCard
+local WIDTH, PAGE_HEIGHT, RETURN_WIDTH = PlaythroughPage.WIDTH, 760, 240
+local PAGE_TOP = Panel.TITLE_HEIGHT + SPACE.Medium
+local HEIGHT = PAGE_TOP + PAGE_HEIGHT + SPACE.Large + Style.Button.Window.Height
+local MIDDLE = { X = 0.5, Y = 0.5 }
+local ACROSS, GAP = 2, SPACE.Large -- how many cards are beside each other
+local LIST_WIDTH = CARD.Width * ACROSS + GAP * (ACROSS - 1)
+local LIST_LEFT = (WIDTH - LIST_WIDTH) / 2
+
+local attempt, log, isActive
+local behind = {} -- the menus' fades
+local open -- our screen and what's on it, and the game's window by name
+local notice -- a window that says it didn't work
+
+local function Find(path)
+    local object = path and StaticFindObject(path)
+    return object and Pieces.IsReal(object) and object or nil
+end
+
+local function FadeBehind(isSeen)
+    for _, fade in ipairs(behind) do attempt("Fading the menu behind", function() fade(isSeen) end) end
+end
+
+-- Only ours. The menu behind stays hidden if a save is loading, since that goes away too.
+local function TakeDown(isLoading)
+    local mine = open
+    open = nil
+    if not mine then return end
+    if mine.Question then mine.Question:Close() end
+    mine.Screen:Close()
+    if not isLoading then FadeBehind(true) end
+end
+
+local function Close()
+    local window = open and Find(open.Game)
+    TakeDown()
+    if window and window:IsInViewport() then window:Esc_Handle() end
+end
+
+local function GiveBack()
+    local window = open and Find(open.Game)
+    TakeDown()
+    if not window then return end
+    window:SetVisibility(Pieces.VISIBLE)
+    window:SetRenderOpacity(1.0)
+    log("The game's own Load Game window is back.")
+end
+
+local function Run(what, fn)
+    if not attempt(what, fn) then attempt("Going back to the game's Load Game", GiveBack) end
+end
+
+-- Escape only closes the whole screen from the list of playthroughs.
+local function HoldEscape() open.Guard:Block(open.Page ~= nil or open.Question ~= nil) end
+
+local function SetButtons(...)
+    local all = { open, ... }
+    for _, button in ipairs(open.Page and open.Page.Buttons or open.Cards) do all[#all + 1] = button end
+    for i = 1, math.max(#all, #open.Buttons) do open.Buttons[i] = all[i] end
+end
+
+local function Say(player, words)
+    if notice then notice:Close() end
+    notice = OwnQuestion.Ask(player, { Layer = LAYER + 1, Words = words, NoWords = Text("Backup.OK"),
+        NoIcon = OK_ICON, OnNo = function() notice = nil end }, attempt)
+end
+
+local function Load(playthrough, note)
+    local player = open.Player
+    if attempt("Loading " .. note.Folder, function() SaveLoader.Load(playthrough.Name, note) end) then
+        return TakeDown(true)
+    end
+    Close()
+    Say(player, Text("Saves.CantLoad"))
+end
+
+local function StopAsking()
+    if open.Question then open.Question:Close() end
+    open.Question = nil
+    HoldEscape()
+end
+
+local function AskToLoad(playthrough, note)
+    if State.Place() == "Main Menu" then return Load(playthrough, note) end
+    open.Question = OwnQuestion.Ask(open.Player, { Layer = LAYER + 1,
+        Words = Text("Saves.Ask") .. "\n\n" .. LastSaved.Words(), YesWords = Text("Saves.Load"), YesIcon = LOAD_ICON,
+        NoWords = Text("NewGame.Cancel"), OnNo = StopAsking, OnYes = function()
+            StopAsking()
+            Load(playthrough, note)
+        end }, attempt)
+    HoldEscape()
+end
+
+local function ShowList(isShown)
+    open.List:SetVisibility(isShown and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
+end
+
+local function BackToList()
+    open.Page = nil
+    open.PageSpace:ClearChildren()
+    ShowList(true)
+    SetButtons(open.Return)
+    HoldEscape()
+end
+
+-- X and Y are where its card is on the list.
+local function OpenPage(playthrough, x, y)
+    ShowList(false)
+    open.Page = PlaythroughPage.New(open.Screen:Holder(), open.PageSpace, playthrough, { Height = PAGE_HEIGHT,
+        From = { X = x, Y = y - open.List:GetScrollOffset() }, Log = log,
+        OnLoad = function(note) Run("Asking to load a save", function() AskToLoad(playthrough, note) end) end })
+    SetButtons(open.Return, open.Page)
+    HoldEscape()
+end
+
+local function Return()
+    if open.Page then return BackToList() end
+    Close()
+end
+
+-- What moves it along each frame, and notices Escape. It's on the list for OwnButton.Watch, but is never clicked.
+local function Look()
+    if not (open and open.Guard.IsBlocked and open.Guard:WasPressed()) then return false end
+    if open.Question then StopAsking() else BackToList() end
+    return false
+end
+
+local function Put(canvas, piece, x, y, width, height)
+    local slot = canvas:AddChildToCanvas(piece)
+    slot:SetPosition({ X = x, Y = y })
+    slot:SetSize({ X = width, Y = height })
+end
+
+-- How much of its real size fits.
+local function ScaleFor(owner)
+    local library = Pieces.LayoutLibrary()
+    local size, scale = library:GetViewportSize(owner), library:GetViewportScale(owner)
+    return math.min(1, size.X / scale / (WIDTH + SPACE.Large * 2), size.Y / scale / (HEIGHT + SPACE.Large * 2))
+end
+
+local function MakeStage(owner)
+    local stage = Pieces.Plain("CanvasPanel", owner)
+    stage:SetVisibility(Pieces.ONLY_INSIDE)
+    local slot = open.Screen.Canvas:AddChildToCanvas(stage)
+    slot:SetAnchors({ Minimum = MIDDLE, Maximum = MIDDLE })
+    slot:SetAlignment(MIDDLE)
+    slot:SetSize({ X = WIDTH, Y = HEIGHT })
+    local scale = ScaleFor(owner)
+    stage:SetRenderScale({ X = scale, Y = scale })
+    return stage
+end
+
+-- In the middle from top to bottom, if there are too few to fill it.
+local function FillList(owner, playthroughs)
+    local rows = math.ceil(#playthroughs / ACROSS)
+    local tall = rows * CARD.Height + (rows - 1) * GAP
+    local above = math.max(0, (PAGE_HEIGHT - tall) // 2)
+    local space = Pieces.Plain("CanvasPanel", owner)
+    space:SetVisibility(Pieces.ONLY_INSIDE)
+    open.List:AddChild(Pieces.InBox(owner, space, LIST_WIDTH, above + tall))
+    for i, playthrough in ipairs(playthroughs) do
+        local isAlone = i == #playthroughs and i % ACROSS == 1 -- the last one, with none beside it
+        local x = isAlone and (LIST_WIDTH - CARD.Width) / 2 or (i - 1) % ACROSS * (CARD.Width + GAP)
+        local y = above + (i - 1) // ACROSS * (CARD.Height + GAP)
+        local save = SaveLook.Of(owner, playthrough.Name, playthrough.Main, log)
+        local piece, button = PlaythroughCard.New(owner, save, function()
+            Run("Opening a playthrough", function() OpenPage(playthrough, LIST_LEFT + x, y) end)
+        end)
+        Put(space, piece, x, y, CARD.Width, CARD.Height)
+        open.Cards[i] = button
+    end
+end
+
+local function Draw(playthroughs)
+    local owner = open.Screen:Holder()
+    open.Screen:Cover(SHADE)
+    local stage = MakeStage(owner)
+    local title = Panel.Title(owner, Text("MainMenu.LoadGame"))
+    Put(stage, title, LIST_LEFT, 0, LIST_WIDTH, Panel.TITLE_HEIGHT)
+    open.List, open.PageSpace = OwnScroll.Make(owner), Pieces.Plain("CanvasPanel", owner)
+    open.PageSpace:SetVisibility(Pieces.ONLY_INSIDE)
+    Put(stage, open.List, LIST_LEFT, PAGE_TOP, LIST_WIDTH + OwnScroll.WIDTH, PAGE_HEIGHT)
+    Put(stage, open.PageSpace, 0, PAGE_TOP, WIDTH, PAGE_HEIGHT)
+    FillList(owner, playthroughs)
+    open.Return = OwnButton.Make(owner, { Words = Text("Saves.Return"), Icon = Icons.Path(RETURN_ICON),
+        Kind = "Window", Width = RETURN_WIDTH, OnClick = function() Run("Going back", Return) end })
+    Put(stage, open.Return.Piece, (WIDTH - RETURN_WIDTH) / 2, HEIGHT - Style.Button.Window.Height, RETURN_WIDTH,
+        Style.Button.Window.Height)
+end
+
+local function Show(window)
+    local started = os.clock()
+    local playthroughs = SaveFiles.Safely(function()
+        SaveKeeper.CatchUp()
+        return SaveNotes.Playthroughs()
+    end)
+    if #playthroughs == 0 then return end
+    local player, path = window:GetOwningPlayer(), window:GetFullName():match("^%S+%s+(.+)$")
+    TakeDown()
+    open = { Game = path, Player = player, Screen = OwnScreen.New(player, LAYER), Buttons = {}, Cards = {},
+        Look = Look }
+    Run("Showing Load Game", function()
+        open.Guard = EscapeGuard.New(open.Screen:Holder(), open.Screen.Canvas, path)
+        Draw(playthroughs)
+        SetButtons(open.Return)
+        window:SetVisibility(Pieces.CLICK_THROUGH)
+        window:SetRenderOpacity(0.0)
+        FadeBehind(false)
+        OwnButton.Watch(open.Screen:Holder(), open.Buttons, player, attempt, GiveBack)
+        WhenGone(window, function() -- Escape closes it
+            if open and open.Game == path then TakeDown() end
+        end)
+        log(("Showing Load Game took %.0f ms."):format((os.clock() - started) * 1000))
+    end)
+end
+
+local function OnOpens(starter)
+    if SaveLoader.IsLoading() or not isActive() or not SaveKeeper.IsReady() then return end
+    local window = starter.WBP_SaveWindow
+    if Pieces.IsReal(window) and window:IsInViewport() then Show(window) end -- the button also closes it
+end
+
+function SaveMenu.AddBehind(fade) behind[#behind + 1] = fade end
+
+function SaveMenu.Start(context)
+    attempt, log, isActive = context.Attempt, context.Log, context.Active
+    State.Follow(function()
+        if State.Place() == "Main Menu" or State.IsIn("Pause Menu") then return end
+        TakeDown(true)
+        if notice then notice:Close() end
+        notice = nil
+    end)
+    ExecuteInGameThread(function()
+        attempt("Following Load Game", function()
+            Pieces.Class(STARTER) -- so it's loaded, since it can't be followed until then
+            Follow(STARTER, OPENS, OnOpens, attempt)
+        end)
+    end)
+end
+
+return SaveMenu

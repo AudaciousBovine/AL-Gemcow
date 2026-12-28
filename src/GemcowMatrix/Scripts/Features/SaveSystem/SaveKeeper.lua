@@ -8,7 +8,16 @@
     - "Name - [Daily] Day 72" is from sleeping. Playing the same day again replaces it.
     - "Name - [Auto] Day 72 2027-12-27 1" is an automatic one. Only the newest few are kept, and the number climbs.
 
-    Saves from before this was turned on are copied in too, the first time.
+    Saves from while this was off are copied in too.
+
+    - SaveKeeper.IsReady() is whether it's on, and has backed everything up first.
+    - SaveKeeper.CatchUp() copies in any of the game's saves that we don't have yet.
+    - SaveKeeper.KeepBeforeLoading(playthrough) is for right before something else gets copied over the game's own save.
+      It keeps a copy of that one, unless we have it already.
+    - SaveKeeper.Resume(playthrough, playtime) is for when an older save is about to be loaded, so your playtime goes on
+      from what it was then.
+    - SaveKeeper.Playtime() is how long you've played this playthrough, in seconds, or nothing if it isn't counting.
+    CatchUp and KeepBeforeLoading go inside SaveFiles.Safely.
 ]]
 
 local Follow = require("Framework.Follow")
@@ -31,9 +40,11 @@ local MOST = { Auto = 3 } -- how many to keep of a kind. The rest have no limit
 -- By the game's numbers for them. Its own name for the first is only "Day", so ours is split at noon.
 local PERIODS, NOON = { [0] = "Morning", "Evening", "Night", "EarlyMorning" }, 720
 local MOST_FRAMES = 300 -- to wait for the game to finish
+local MAIN = " - [Main]"
 
 local attempt, log, isActive
-local session -- the playthrough you're in, when you started, and how long you'd played it before that
+local session -- when you started playing, and how long you'd played this playthrough before that
+local resumed -- the playthrough of an older save that was loaded, and its playtime then, until you save
 
 local function World() return FindFirstOf("PlayerController") end
 
@@ -126,20 +137,33 @@ local function Keep(playthrough, slot, notes, note, isNewest)
     SaveFiles.Copy(slot, root .. note.Folder)
     Put(notes, note)
     if not isNewest then return end
-    local main = { Kind = "Main", Folder = playthrough .. " - [Main]" }
+    local main = { Kind = "Main", Folder = playthrough .. MAIN }
     for key, value in pairs(note) do main[key] = main[key] or value end
     SaveFiles.Copy(slot, root .. main.Folder)
     Put(notes, main)
 end
 
--- The saves of a playthrough we don't have any of yet.
+-- Whether we have a copy of one of the game's saves.
+local function HasCopy(playthrough, notes, slot)
+    local root = SaveNotes.FolderOf(playthrough)
+    for i = #notes, 1, -1 do -- the newest is the most likely
+        if SaveFiles.IsSame(slot, root .. notes[i].Folder) then return true end
+    end
+    return false
+end
+
+-- The saves of a playthrough that we don't have yet: all of them the first time, and after that any that are newer than
+-- our newest, such as from playing without this for a while.
 local function BringIn(playthrough, slots)
-    local notes, count = {}, 0
+    local notes, count = SaveNotes.Read(playthrough) or {}, 0
+    local main = notes[FindNote(notes, playthrough .. MAIN)] or { Date = -1, Playtime = 0 }
     for i = #slots, 1, -1 do -- from the oldest
         local worked, problem = pcall(function()
+            local date = DateOf(slots[i])
+            if date <= main.Date or HasCopy(playthrough, notes, slots[i]) then return end
             local _, kind = SaveNames.Split(slots[i])
             local note = SaveNotes.From(Open(slots[i]))
-            note.Kind, note.Date, note.Playtime = kind, DateOf(slots[i]), 0
+            note.Kind, note.Date, note.Playtime = kind, date, main.Playtime
             Keep(playthrough, slots[i], notes, note, i == 1)
             count = count + 1
         end)
@@ -157,26 +181,39 @@ local function BringInAll()
         if not slots[playthrough] then order[#order + 1], slots[playthrough] = playthrough, {} end
         table.insert(slots[playthrough], slot)
     end
-    for _, playthrough in ipairs(order) do
-        if not SaveNotes.Read(playthrough) then BringIn(playthrough, slots[playthrough]) end
-    end
+    for _, playthrough in ipairs(order) do BringIn(playthrough, slots[playthrough]) end
 end
+
+-- The rest of a playthrough's saves, newest first.
+local function OthersOf(playthrough, slot)
+    local others = {}
+    for _, other in ipairs(SaveFiles.List()) do
+        if other ~= slot and SaveNames.Split(other) == playthrough then others[#others + 1] = other end
+    end
+    return others
+end
+
+function SaveKeeper.Playtime() return session and session.Before + os.time() - session.At end
 
 local function KeepNewest()
     local started, slot = os.clock(), SaveFiles.List()[1] -- the one it just made
     local playthrough, kind = SaveNames.Split(slot)
     if playthrough ~= Loaded() then error("the newest save is " .. slot .. ", from another playthrough", 0) end
     local notes = SaveNotes.Read(playthrough)
-    if not notes then return BringInAll() end
+    if not notes then -- the first one we keep, so any it already had come before it
+        BringIn(playthrough, OthersOf(playthrough, slot))
+        notes = SaveNotes.Read(playthrough) or {}
+    end
     local note = SaveNotes.From(Open())
     note.Kind, note.Date = kind, os.time()
-    note.Playtime = session and session.Before + os.time() - session.At or 0
+    note.Playtime = SaveKeeper.Playtime() or 0
+    resumed = nil
     Keep(playthrough, slot, notes, note, true)
     SaveNotes.Write(playthrough, notes)
     log(("Kept %s in %.0f ms."):format(note.Folder, (os.clock() - started) * 1000))
 end
 
-local function CanRun() return isActive() and SaveBackup.IsDone() end
+local function CanRun() return isActive ~= nil and isActive() ~= nil and SaveBackup.IsDone() end
 
 -- The game says a save worked a moment before it's all done.
 local function WhenDone(frames)
@@ -200,9 +237,24 @@ local function StartSession()
         for _, note in ipairs(SaveNotes.Read(playthrough) or {}) do
             if note.Kind == "Main" then before = note.Playtime end
         end
+        if resumed and resumed.Playthrough == playthrough then before = resumed.Playtime end
         session = { At = os.time(), Before = before }
     end) end)
 end
+
+SaveKeeper.IsReady, SaveKeeper.CatchUp = CanRun, BringInAll
+
+function SaveKeeper.KeepBeforeLoading(playthrough)
+    local notes = SaveNotes.Read(playthrough) or {}
+    if not SaveFiles.Exists(playthrough) or HasCopy(playthrough, notes, playthrough) then return end
+    local note = SaveNotes.From(Open(playthrough))
+    note.Kind, note.Date, note.Playtime = "Manual", DateOf(playthrough), 0
+    Keep(playthrough, playthrough, notes, note, false)
+    SaveNotes.Write(playthrough, notes)
+    log(("Kept %s before loading another save."):format(note.Folder))
+end
+
+function SaveKeeper.Resume(playthrough, playtime) resumed = { Playthrough = playthrough, Playtime = playtime } end
 
 function SaveKeeper.Start(context)
     attempt, log, isActive = context.Attempt, context.Log, context.Active
@@ -210,8 +262,9 @@ function SaveKeeper.Start(context)
     State.Follow(function()
         local isInMenu = State.Place() == "Main Menu"
         if isInMenu then session = nil end
+        if not isInMenu and not session then StartSession() end -- a new game doesn't always load anything
         if isInMenu and not wasInMenu and CanRun() then
-            attempt("Copying the saves you already have", function() SaveFiles.Safely(BringInAll) end)
+            attempt("Copying the saves we don't have yet", function() SaveFiles.Safely(BringInAll) end)
         end
         wasInMenu = isInMenu
     end)

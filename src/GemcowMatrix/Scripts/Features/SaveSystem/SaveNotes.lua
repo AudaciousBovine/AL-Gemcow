@@ -4,14 +4,15 @@
     Each playthrough's folder has one file with all of its notes, saves.lua.
 
     A note has the save's Kind (Main, Manual, Daily, Auto or Quick), its Folder, the Day and the Time of it in minutes,
-    Funds, License (its level), Codex (how many you've found), Difficulty, IsLocked, Date (when it was saved, or 0) and
-    Playtime in seconds.
+    Funds and any other money (see RunInfo.MONEY), License (its level), Codex (how many you've found), Difficulty,
+    IsLocked, Date (when it was saved, or 0) and Playtime in seconds.
 
     - SaveNotes.From(save) is one with what the game's own save object says. The rest is up to whoever asks.
     - SaveNotes.Read(playthrough) is its notes from oldest to newest, or nothing if it doesn't have any yet.
     - SaveNotes.Write(playthrough, notes) writes them all again. The ones before are kept in saves_before.lua, in case
       the game stops halfway.
-    - SaveNotes.Playthroughs() is the names of all that have some.
+    - SaveNotes.Playthroughs() is every playthrough that has some, last played first. Each has its Name, its Notes, and
+      Main, which is the note of its newest save.
     - SaveNotes.FolderOf(playthrough) is where its saves are.
     Like SaveFiles, all but the first go inside SaveFiles.Safely.
 ]]
@@ -30,9 +31,10 @@ function SaveNotes.FolderOf(playthrough) return ROOT .. playthrough .. " - Playt
 
 function SaveNotes.From(save)
     local time = math.floor(save.CurrentTime)
-    return { Day = time // MINUTES + 1, Time = time % MINUTES, Funds = RunInfo.Funds(save),
-        License = save.SumReputationLevel, Codex = RunInfo.Codex(save), Difficulty = save.Difficulty,
-        IsLocked = save.bDifficultyLocked }
+    local note = { Day = time // MINUTES + 1, Time = time % MINUTES, License = save.SumReputationLevel,
+        Codex = RunInfo.Codex(save), Difficulty = save.Difficulty, IsLocked = save.bDifficultyLocked }
+    for key, amount in pairs(RunInfo.Funds(save)) do note[key] = amount end
+    return note
 end
 
 local function Load(path)
@@ -48,7 +50,22 @@ function SaveNotes.Read(playthrough)
     return Load(folder .. NOTES) or Load(folder .. BEFORE)
 end
 
-function SaveNotes.Playthroughs() return Load(ALL) or {} end
+local function Names() return Load(ALL) or {} end
+
+function SaveNotes.Playthroughs()
+    local all = {}
+    for _, name in ipairs(Names()) do
+        local notes = SaveNotes.Read(name) or {}
+        for _, note in ipairs(notes) do
+            if note.Kind == "Main" then all[#all + 1] = { Name = name, Notes = notes, Main = note } end
+        end
+    end
+    table.sort(all, function(a, b)
+        if a.Main.Date ~= b.Main.Date then return a.Main.Date > b.Main.Date end
+        return a.Name < b.Name
+    end)
+    return all
+end
 
 -- One note on a line, always in the same order.
 local function AsLine(note)
@@ -63,7 +80,7 @@ local function AsLine(note)
 end
 
 local function AddPlaythrough(playthrough)
-    local names, lines = SaveNotes.Playthroughs(), {}
+    local names, lines = Names(), {}
     for i, name in ipairs(names) do
         if name == playthrough then return end
         lines[i] = ("    %q,\n"):format(name)
