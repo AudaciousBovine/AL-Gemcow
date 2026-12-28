@@ -2,7 +2,8 @@
     New Game Window
     Where you name a new save, in place of the game's window. The game's is still there but can't be seen, right behind
     ours, because it checks the name, opens the difficulty cards and starts the save. NewGameCards has our own version
-    of those. If ours ever fails, the game's shows again.
+    of those. If ours ever fails, the game's shows again. Going back from the cards, or having the name refused, brings
+    this one back with the name you typed.
 
     - NewGameWindow.Show(player, starter, menu) puts ours over the game's, if that one just opened. Starter is the part
       of the game that opens it. Menu has FadeOut for the main menu's buttons, FadeOutAll for its title too, and FadeIn.
@@ -78,7 +79,8 @@ local function Run(what, fn)
     log("The game's own New Game window is back.")
 end
 
--- The game hides its window and shows the difficulty cards. Going back from those goes to the main menu.
+-- The game checks the name, then hides its window and shows the difficulty cards. If it refuses the name, there are no
+-- cards, only its question about why. This window comes back after either one (see ShowAgain).
 local function Inherit()
     local window = GameWindow()
     if not window then return Leave() end
@@ -133,13 +135,23 @@ local function Draw()
     end)
 end
 
--- Escape here, or back from the difficulty cards.
-local function OnBack(window)
-    if open and window:GetFullName():match("^%S+%s+(.+)$") == open.Game then Leave() end
+local function IsOurs(window) return open and window:GetFullName():match("^%S+%s+(.+)$") == open.Game end
+
+local function OnEscape(window) if IsOurs(window) then Leave() end end
+
+-- The cards hide the title too, so that fades back in, but the main menu's buttons stay hidden.
+local function ShowAgain()
+    Run("Showing the New Game window again", function()
+        open.Menu.FadeIn()
+        open.Menu.FadeOut()
+        Draw()
+    end)
 end
 
+local function OnBack(window) if IsOurs(window) then ShowAgain() end end
+
 -- The game didn't like the name, and has just finished saying why.
-local function OnRefused() if open then Run("Showing the New Game window again", Draw) end end
+local function OnRefused() if open then ShowAgain() end end
 
 function NewGameWindow.Show(player, starter, menu)
     Leave()
@@ -147,9 +159,10 @@ function NewGameWindow.Show(player, starter, menu)
     if not (Pieces.IsReal(game) and game:IsInViewport()) then return end -- the button also closes it
     open = { Player = player, Menu = menu, Game = game:GetFullName():match("^%S+%s+(.+)$") }
     Run("Showing the New Game window", function()
-        Follow(GAME_CLASS, "Esc_Handle", OnBack, attempt)
+        Follow(GAME_CLASS, "Esc_Handle", OnEscape, attempt)
         Follow(GAME_CLASS, BACK, OnBack, attempt)
-        Follow(STARTER_CLASS, "FocusNewSaveName", OnRefused, attempt)
+        Follow(GAME_CLASS, "RefocusInvalidSaveName", OnRefused, attempt) -- refused before the cards
+        Follow(STARTER_CLASS, "FocusNewSaveName", OnRefused, attempt) -- or after them
         Draw()
         menu.FadeOut()
         log("Showing our New Game window.")

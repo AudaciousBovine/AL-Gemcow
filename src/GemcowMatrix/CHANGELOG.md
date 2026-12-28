@@ -64,7 +64,7 @@
 #### Gemcow Menus
 - The main menu is our own version now, made to work like the game's. The buttons are a little narrower, the icons are bigger, every button has one, and they're in a new order.
 - New Game opens our own window to name your save, with **Inherit Vermilion House** in place of Create Save.
-- Picking a difficulty for a new save is a tarot reading now. The cards are dealt in a row, lift up under the mouse to show what they do, and picking one shows more about it before you Accept Fortune. Tight has the copper card.
+- Picking a difficulty for a new save is a tarot reading now. The cards are dealt in a row, lift up under the mouse to show what they do, and picking one shows more about it before you Accept Fortune. Tight has the copper card. Going back from the cards returns to the name you typed.
 - The main menu and New Game fade in and out instead of popping.
 - You can use spaces in a new save's name. The game keeps them as underscores, and our menus show them as spaces.
 - The main menu fades away behind Settings and Mod Configuration, so it doesn't show through.
