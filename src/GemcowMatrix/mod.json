@@ -262,6 +262,13 @@
         },
         {
             "type": "toggle",
+            "name": "Mod.SaveSystem",
+            "setting": "Features.SaveSystem.Enabled",
+            "default": true,
+            "description": "Mod.SaveSystem.Info"
+        },
+        {
+            "type": "toggle",
             "name": "Mod.KeyHints",
             "setting": "Features.KeyHints.Enabled",
             "default": true,

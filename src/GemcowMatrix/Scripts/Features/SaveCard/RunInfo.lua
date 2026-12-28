@@ -10,6 +10,7 @@
 local Icons = require("Framework.Icons")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
+local SaveNames = require("Features.SaveSystem.SaveNames")
 local Text = require("Framework.Localization").Text
 
 local RunInfo = {}
@@ -69,9 +70,9 @@ function RunInfo.Name()
     local name = Get("EMSObject").CurrentSaveGameName:ToString()
     for _, ending in ipairs(ENDINGS) do
         local short = name:match("^(.-)[%s_%-]*" .. ending .. "[%s_%-]*%d*$")
-        if short and short ~= "" then return short end
+        if short and short ~= "" then return SaveNames.ToShown(short) end
     end
-    return name
+    return SaveNames.ToShown(name)
 end
 
 function RunInfo.Rows(owner, log)

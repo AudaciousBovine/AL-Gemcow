@@ -178,6 +178,8 @@
     "Settings.MotionDots": "Motion Dots",
     "Mod.MenuKeybinds": "Keybinds in Main Menu",
     "Mod.MenuKeybinds.Info": "Shows the Keybinds settings in the main menu too, so you don't have to load a save first.",
+    "Mod.SaveSystem": "Save System",
+    "Mod.SaveSystem.Info": "Copies all your saves to a GemcowBackups folder, beside the game's SaveGames folder. It makes a backup each time you turn this on, and when the game updates.",
     "Mod.KeyHints": "Key Hints",
     "Mod.KeyHints.Info": "The game's own key hints show keycaps, with the keys you've really set.",
     "Mod.AutoTrack": "Quest Auto-Tracking",

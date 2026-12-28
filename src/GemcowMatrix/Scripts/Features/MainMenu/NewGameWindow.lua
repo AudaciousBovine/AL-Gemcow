@@ -17,6 +17,7 @@ local OwnButton = require("Framework.OwnButton")
 local OwnTextBox = require("Framework.OwnTextBox")
 local OwnWindow = require("Framework.OwnWindow")
 local Pieces = require("Framework.Pieces")
+local SaveNames = require("Features.SaveSystem.SaveNames")
 local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
 
@@ -81,7 +82,7 @@ end
 local function Inherit()
     local window = GameWindow()
     if not window then return Leave() end
-    window.EditableText_SaveName:SetText(FText(open.Name:Words()))
+    window.EditableText_SaveName:SetText(FText(SaveNames.ToFolder(open.Name:Words())))
     if not GameClick(window, "WBP_Button_CreateSave") then error("the game's button has no click", 0) end
     -- The buttons come back once you're back from the cards. If that can't be noticed, they come back now instead.
     if not Pieces.IsReal(StaticFindObject(GAME_CLASS .. ":" .. BACK)) then return Leave() end
@@ -117,7 +118,7 @@ local function Draw()
         return button
     end
     open.Name = OwnTextBox.Make(holder, { Width = NAME_WIDTH,
-        Words = game.EditableText_SaveName:GetText():ToString() })
+        Words = SaveNames.ToShown(game.EditableText_SaveName:GetText():ToString()) })
     Put(Pieces.Picture(holder, ICONS .. "QuillAndInk", Style.Colour.Icon), QUILL)
     Put(open.Name.Piece, NAME)
     local cancel = Button(CancelWords(game), "CrossFinger_Skip", OwnWindow.LEFT, CANCEL_WIDTH, Cancel)

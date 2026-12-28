@@ -81,6 +81,13 @@ return {
             SystemAlign = "Centre",
         },
 
+        -- Our own save system. Before anything else, it copies all your saves to GemcowBackups, beside the game's
+        -- SaveGames folder. It does that each time you turn this on, and when the game updates. It keeps the very first
+        -- backup and the newest 5.
+        SaveSystem = {
+            Enabled = true,
+        },
+
         -- Shows the mod's keycaps and your real keys in the game's own hints, such as the list in the corner.
         KeyHints = {
             Enabled = true,

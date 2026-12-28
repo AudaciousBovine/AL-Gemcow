@@ -77,6 +77,7 @@
 - New Game opens our own window to name your save, with **Inherit Vermilion House** in place of Create Save.
 - Picking a difficulty for a new save is a tarot reading now. The cards are dealt in a row, lift up under the mouse to show what they do, and picking one shows more about it before you Accept Fortune. Tight has the copper card.
 - The main menu and New Game fade in and out instead of popping.
+- You can use spaces in a new save's name. The game keeps them as underscores, and our menus show them as spaces.
 - The main menu fades away behind Settings and Mod Configuration, so it doesn't show through.
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
 - Buttons from other mods show up on it too. Mod makers can list one in their `mod.json`, with a number for its place, and its own picture as the icon.
@@ -105,6 +106,10 @@
 
 #### Quests
 - Quest Auto-Tracking (off by default): getting a new quest doesn't change which one you're tracking. Turn it on to have the game pick for you again.
+
+#### Save System
+- Backs up all your saves in a `GemcowBackups` folder, beside the game's `SaveGames` folder, so you can always get them back. It makes one each time you turn the save system on, and when the game updates, and the folder says which.
+- It keeps the newest 5, and the very first one always stays.
 
 #### Tutorial Popups
 - Choose Enabled, New Only (just the ones you haven't seen on any save) or Disabled.
