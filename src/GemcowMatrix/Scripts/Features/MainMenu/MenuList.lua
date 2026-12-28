@@ -18,8 +18,9 @@
     Any other button that's been added to the game's menu shows up right below the one it's under there.
 
     - MenuList.Read(log) reads every mod's mod.json. Once is enough, since mods only load when the game starts.
-    - MenuList.Buttons(menu, numbers) is the list. Menu is the game's, and numbers are for its own buttons, by its
-      names. Each has a Number, Words, maybe an Icon, a Click, and OnGame if it's on the game's menu.
+    - MenuList.Buttons(menu, numbers, isPauseMenu) is the list. Menu is the game's, and numbers are for its own buttons,
+      by its names. Each has a Number, Words, maybe an Icon, a Click, and OnGame if it's on the game's menu. The pause
+      menu only gets those, since the ones with a script are for the main menu.
     - MenuList.OnGame(menu, name) is one of the game's own buttons, or nil if it isn't there anymore.
 ]]
 
@@ -153,9 +154,9 @@ local function AddListed(all, menu)
     end
 end
 
-function MenuList.Buttons(menu, numbers)
+function MenuList.Buttons(menu, numbers, isPauseMenu)
     local all, known, line = {}, {}, nil
-    AddListed(all, menu)
+    if not isPauseMenu then AddListed(all, menu) end
     for name, number in pairs(numbers) do
         local button = MenuList.OnGame(menu, name)
         if button then

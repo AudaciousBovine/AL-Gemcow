@@ -84,7 +84,8 @@
 - Settings has the same look as Mod Configuration, with more room than the game's, and it's sorted differently: Display, Audio, Interface, Gameplay, Key Bindings, Accessibility and Other, with smaller groups inside. Graphics and Screen have their Apply button at the top, where it's always in reach. On Key Bindings, every key can have a second one, the game's and our own, and our own have a Reset button now too.
 - Interface also has the mod's own settings for tutorials, quest tracking and how the menus line up. Changing them there needs Gemcow Setting.
 - A language bar in the bottom right corner changes the game's language from any of our menus. QQ and Discord are smaller, and in the bottom left corner now.
-- The icons and words can be in the middle of the buttons or at the left. The tabs in Mod Configuration have their own setting for it.
+- The pause menu matches the main menu now, with the same look and order, and slightly bigger buttons in the middle of the screen. Report a Problem and Save Folder aren't on it anymore.
+- The icons and words can be in the middle of the buttons or at the left. The pause menu and the tabs in Mod Configuration have their own settings for it.
 - With Gemcow Setting, the Mod Configuration menu has the same look.
 - Can be turned off in the mod's settings, which brings the game's back.
 

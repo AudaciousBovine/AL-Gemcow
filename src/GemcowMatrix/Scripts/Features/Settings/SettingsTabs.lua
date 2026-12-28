@@ -53,7 +53,7 @@ SettingsTabs.LIST = {
             "Features.DontAutoTrackQuests.AutoTrack",
         } },
         { Tag = "Settings.Menus", Icon = "GiftOfKnowledge", Rows = {
-            "Features.MainMenu.Align", "Features.MainMenu.SystemAlign",
+            "Features.MainMenu.Align", "Features.MainMenu.PauseAlign", "Features.MainMenu.SystemAlign",
         } },
     } },
     { Button = "GamePlay", Icon = "Click_Manual", Sections = {

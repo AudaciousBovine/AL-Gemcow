@@ -1,0 +1,227 @@
+--[[
+    Pause Menu
+    Our own pause menu, over the game's. The game's stays open behind it, since that's what stops time, blurs the shop
+    and hears Escape. Only its buttons are hidden, and they come back if ours ever fails or gets turned off.
+
+    Each of our buttons clicks the game's own one, so the game does the rest. It's also asked for their words, and
+    whether you can save right now. Ones that other mods add to the game's show up here too (see MenuList), such as
+    Gemcow Setting's. Settings and Mod Configuration are on the same window, so ours fades out while it shows those.
+
+    Shares the on/off switch of our main menu, Gemcow Menus.
+]]
+
+local Follow = require("Framework.Follow")
+local GameClick = require("Framework.GameClick")
+local Icons = require("Framework.Icons")
+local MenuList = require("Features.MainMenu.MenuList")
+local MenuPieces = require("Features.MainMenu.MenuPieces")
+local OwnButton = require("Framework.OwnButton")
+local Pieces = require("Framework.Pieces")
+local State = require("Framework.State.State")
+local Style = require("Framework.Style")
+local WhenGone = require("Framework.WhenGone")
+
+local PauseMenu = {}
+
+local MENU_FOLDER = "/Game/AGCMC/MenuAndSetting/"
+local MENU_CLASS = MENU_FOLDER .. "WBP_PauseMenu.WBP_PauseMenu_C"
+local BUTTON_CLASS = MENU_FOLDER .. "WBP_MenuButton.WBP_MenuButton_C"
+local ITS_CLICK = "WBP_GCMCButton_" -- in the name of what a game button runs when it's clicked
+local LAYER = 10 -- the same as the game's, so its other windows still go on top
+local CORNER = { X = 1.0, Y = 1.0 }
+local NOTE = { X = -104, Y = -56 } -- from the corner of the game's menu, so it's right above our language bar
+local FRAMES_TO_SETTLE = 2 -- so everything that changed together is only looked at once
+
+-- Number is the place, from the bottom up, with room for other mods between them. Game is what the game calls it.
+local BUTTONS = {
+    { Number = 70, Game = "Button_Continue", Icon = "IllustrationHandbook" },
+    { Number = 60, Game = "Button_SaveGame", Icon = "Save" },
+    { Number = 50, Game = "Button_LoadGame", Icon = "BookCover" },
+    { Number = 30, Game = "Button_Setting", Icon = "Cog" },
+    { Number = 20, Game = "Button_TutorialReview_0", Icon = "GraduateCap" },
+    { Number = 10, Game = "Button_ExitToMenu", Icon = "House" },
+    { Number = 0, Game = "Button_ExitToDesktop", Icon = "Exit" },
+}
+local NUMBERS = {} -- by the game's names
+for _, info in ipairs(BUTTONS) do NUMBERS[info.Game] = info.Number end
+
+local shown -- our menu, the game's one, what's hidden on it, the buttons being watched, and what they said
+local attempt, log, isActive
+
+local function PathOf(object) return object:GetFullName():match("^%S+%s+(.+)$") end
+
+-- Asked for by name each time, since a window that's gone can leave something else at its address.
+local function Find(path)
+    local object = StaticFindObject(path)
+    return Pieces.IsReal(object) and object or nil
+end
+
+-- The note that says the game was saved. It can stay there if the game's own buttons come back, since it's not on them.
+local function MoveNote(window)
+    local slot = window.Inform_GameSaved.Slot
+    slot:SetAnchors({ Minimum = CORNER, Maximum = CORNER })
+    slot:SetAlignment(CORNER)
+    slot:SetPosition(NOTE)
+end
+
+-- Everything on the game's menu, except that note.
+local function HideTheirs(window)
+    local canvas, note = window.CanvasPanel_Menu, window.Inform_GameSaved:GetAddress()
+    for i = 0, canvas:GetChildrenCount() - 1 do
+        local piece = canvas:GetChildAt(i)
+        if piece:GetAddress() ~= note then
+            shown.Hidden[#shown.Hidden + 1] = { Path = PathOf(piece), Was = piece:GetVisibility() }
+            piece:SetVisibility(Pieces.CLICK_THROUGH)
+            piece:SetRenderOpacity(0.0)
+        end
+    end
+end
+
+local function GiveBack()
+    if not shown then return end
+    local mine = shown
+    shown = nil
+    mine.Menu:Close(0)
+    for _, hidden in ipairs(mine.Hidden) do
+        local piece = Find(hidden.Path)
+        if piece then
+            piece:SetVisibility(hidden.Was)
+            piece:SetRenderOpacity(1.0)
+        end
+    end
+end
+
+-- If something doesn't work, the game's own menu comes back, so there's always one you can use.
+local function Run(what, fn)
+    if not attempt(what, fn) then
+        attempt("Going back to the game's pause menu", GiveBack)
+        log("The game's own pause menu is back.")
+    end
+end
+
+local function LookFor(info, window)
+    local button = MenuList.OnGame(window, info.Game)
+    if not button or button:GetVisibility() == Pieces.HIDDEN then return nil end
+    local words, path = button.ButtonText:ToString(), PathOf(button)
+    return { Number = info.Number, Words = words, Icon = Icons.Path(info.Icon),
+        IsOff = not button.WBP_GCMCButton:GetIsEnabled(), OnClick = function()
+            Run(words, function()
+                local now = Find(path)
+                if not (now and GameClick(now, ITS_CLICK)) then error("the game's button is gone", 0) end
+            end)
+        end }
+end
+
+-- What should be on it now, and all of it as words, to tell if any of it changed.
+local function WhatToShow(window)
+    local align, looks = isActive().PauseAlign, {}
+    for _, info in ipairs(BUTTONS) do looks[#looks + 1] = LookFor(info, window) end
+    local worked, theirs = pcall(MenuList.Buttons, window, NUMBERS, true)
+    if not worked then log("Other mods' buttons couldn't be read: " .. tostring(theirs)) end
+    for _, info in ipairs(worked and theirs or {}) do
+        looks[#looks + 1] = { Number = info.Number, Words = info.Words, Icon = info.Icon,
+            OnClick = function() Run(info.Words, info.Click) end }
+    end
+    table.sort(looks, function(a, b) return a.Number > b.Number end)
+    local words = { align }
+    for _, look in ipairs(looks) do
+        look.Kind, look.Left = "Pause", align == "Left"
+        words[#words + 1] = look.Words .. (look.IsOff and " (off)" or "")
+    end
+    return looks, table.concat(words, "\n")
+end
+
+-- Makes the buttons again if any of them changed.
+local function Refresh()
+    local window = shown and Find(shown.Path)
+    if not (window and shown.Menu:Holder()) then return end
+    if not isActive() then return GiveBack() end
+    local looks, words = WhatToShow(window)
+    if words == shown.Words then return end
+    shown.Words = words
+    local clickable = shown.Menu:Fill(looks, {})
+    for i = 1, math.max(#clickable, #shown.Buttons) do shown.Buttons[i] = clickable[i] end
+end
+
+local isWaiting = false
+local function RefreshSoon()
+    if isWaiting or not shown then return end
+    isWaiting = true
+    ExecuteInGameThreadAfterFrames(FRAMES_TO_SETTLE, function()
+        isWaiting = false
+        Run("Refreshing the pause menu", Refresh)
+    end)
+end
+
+local function IsOurs(window) return shown ~= nil and shown.Path == PathOf(window) end
+
+-- For when something else is on the game's window, such as Settings.
+local function StepAside(window, isAside)
+    if not IsOurs(window) then return end
+    shown.Menu:FadeButtons(not isAside, isAside and Style.Fade.Out or Style.Fade.In)
+    if not isAside then RefreshSoon() end -- the language, how it's lined up or a name may have changed
+end
+
+-- As soon as you're back in the game. The game's own window doesn't always say that it's closing.
+local function OnStateChanged()
+    if not shown or State.IsIn("Pause Menu") then return end
+    shown.Menu:Close(Style.Fade.Out)
+    shown = nil
+end
+
+local function Show(window)
+    if not isActive() or IsOurs(window) then return end
+    if shown then GiveBack() end
+    Run("Showing the pause menu", function()
+        local player, path = window:GetOwningPlayer(), PathOf(window)
+        shown = { Path = path, Hidden = {}, Buttons = {},
+            Menu = MenuPieces.New(player, RefreshSoon, { Layer = LAYER, Window = path, IsCentred = true }) }
+        Refresh()
+        HideTheirs(window)
+        attempt("Moving the saved note", function() MoveNote(window) end)
+        OwnButton.Watch(shown.Menu:Holder(), shown.Buttons, player, attempt, GiveBack)
+        shown.Menu:FadeButtons(true, Style.Fade.In)
+        WhenGone(window, function() -- in case it goes without closing first
+            if shown and shown.Path == path then
+                shown.Menu:Close(0)
+                shown = nil
+            end
+        end)
+    end)
+end
+
+-- The game's window says it's opening right before it goes up, and whatever goes up last is on top. So ours waits.
+local function OnOpens(window)
+    if window.FromMainMenu then return end -- the main menu uses it for Settings
+    local path = PathOf(window)
+    ExecuteInGameThreadAfterFrames(1, function()
+        attempt("Opening the pause menu", function()
+            local now = Find(path)
+            if now and now:IsInViewport() then Show(now) end
+        end)
+    end)
+end
+
+local function OnPage(window, isOpen) StepAside(window, isOpen:get()) end
+local function OnTutorials(window) StepAside(window, true) end
+local function OnTutorialsClosed(window) StepAside(window, false) end
+
+-- Another mod adds its button to the game's menu a moment after it opens.
+local function OnButtonMade() RefreshSoon() end
+
+function PauseMenu.Start(context)
+    attempt, log, isActive = context.Attempt, context.Log, context.Active
+    State.Follow(function() attempt("Closing the pause menu", OnStateChanged) end)
+    ExecuteInGameThread(function()
+        attempt("Following the pause menu", function()
+            Pieces.Class(MENU_CLASS) -- so it's loaded, since it can't be followed until then
+            Follow(MENU_CLASS, "Construct", OnOpens, attempt)
+            Follow(MENU_CLASS, "SetChildSwitchState", OnPage, attempt)
+            Follow(MENU_CLASS, "OpenTutorialReview", OnTutorials, attempt)
+            Follow(MENU_CLASS, "OnTutorialReviewClosed", OnTutorialsClosed, attempt)
+            Follow(BUTTON_CLASS, "Construct", OnButtonMade, attempt)
+        end)
+    end)
+end
+
+return PauseMenu

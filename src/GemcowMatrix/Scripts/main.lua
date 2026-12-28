@@ -35,11 +35,12 @@ local FEATURES = {
     "Features.CommissionsBar.CommissionsBar",
     "Features.MainMenu.MainMenu",
     "Features.Settings.GameSettingsPage",
+    "Features.PauseMenu.PauseMenu",
 }
 
 -- Features that share one group of settings in config.lua. The rest have their own, with the same name.
 local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys",
-    GameSettingsPage = "MainMenu" }
+    GameSettingsPage = "MainMenu", PauseMenu = "MainMenu" }
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"

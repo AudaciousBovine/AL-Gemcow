@@ -58,7 +58,11 @@ end
 function EscapeGuard:Block(isBlocked)
     if isBlocked == self.IsBlocked then return end
     self.IsBlocked, self.Seen = isBlocked, presses
-    if isBlocked then return Allow(self, false) end
+    if isBlocked then
+        local piece = Find(self.Piece)
+        if piece then self:TieTo(piece) end -- another screen over the same window may have taken it
+        return Allow(self, false)
+    end
     ExecuteInGameThreadAfterFrames(WAIT, function()
         if not self.IsBlocked then Allow(self, true) end
     end)

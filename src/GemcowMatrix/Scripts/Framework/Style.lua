@@ -36,6 +36,8 @@ local RESET = { Width = 40, Height = 40, Icon = Icon.Small, Back = "Frame", Rais
 Style.Button = {
     Menu = { Width = 360, Height = 60, Icon = Icon.Large, Text = Text.Medium, Left = 20, Grow = 4,
         HasLine = true },
+    Pause = { Width = 400, Height = 64, Icon = Icon.Large, Text = Text.Large, Left = 20, Grow = 4,
+        HasLine = true },
     Corner = { Width = 240, Height = 40, Icon = Icon.Small, Text = Text.Medium, Left = 20, Grow = 4 },
     Window = { Height = 48, Icon = Icon.Small, Text = Text.Medium, Left = Space.Medium, Edge = Space.Medium,
         Back = "Frame", Raised = 4 },

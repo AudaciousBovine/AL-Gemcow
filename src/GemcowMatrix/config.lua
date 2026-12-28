@@ -66,13 +66,16 @@ return {
             Enabled = true,
         },
 
-        -- Gemcow Menus: our own main menu, New Game window, Settings and Mod Configuration screens. Turn this off
-        -- to get the game's back.
+        -- Gemcow Menus: our own main menu, New Game window, pause menu, Settings and Mod Configuration screens.
+        -- Turn this off to get the game's back.
         MainMenu = {
             Enabled = true,
 
             -- Where the icon and words are in the main menu's big buttons: "Centre" or "Left".
             Align = "Centre",
+
+            -- The same, for the pause menu.
+            PauseAlign = "Centre",
 
             -- The same, for the tabs in Mod Configuration.
             SystemAlign = "Centre",

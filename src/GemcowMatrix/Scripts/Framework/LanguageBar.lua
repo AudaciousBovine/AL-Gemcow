@@ -5,9 +5,10 @@
 
     - LanguageBar.New(owner, canvas, look) puts one on a "CanvasPanel" that fills the screen. Look can have OnPicked,
       for once the language has changed, and Hold(cancel), which gives Escape to the list while it's open (see
-      SettingsScreen). Without that, it listens for Escape by itself.
+      SettingsScreen). Without that, it listens for Escape by itself, and Window is the one it closes (see EscapeGuard).
     - It goes in the list for OwnButton.Watch, like a button. bar.Piece is what to hide or fade.
     - LanguageBar.MIDDLE is how far its middle is from the bottom of the screen, to line things up with it.
+    - bar:Release() gives Escape back to that window, for when the menu closes.
     - bar:Refresh() is for when the language may have changed somewhere else.
 ]]
 
@@ -62,11 +63,15 @@ function LanguageBar.New(owner, canvas, look)
     self.Piece = self.Button.Piece
     PutInCorner(canvas, self.Piece, 0):SetAutoSize(true)
     if not self.Hold then
-        local guard = EscapeGuard.New(owner, canvas)
+        local guard = EscapeGuard.New(owner, canvas, look.Window)
         self.Guard = guard
         self.Hold = function(cancel) guard:Block(cancel ~= nil) end
     end
     return self
+end
+
+function LanguageBar:Release()
+    if self.Guard then self.Guard:Release() end
 end
 
 function LanguageBar:Refresh() self.Button:SetWords(NameOf(GameSettings.Read(SETTING))) end

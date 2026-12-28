@@ -1,15 +1,17 @@
 --[[
     Menu Pieces
-    Draws our main menu: the logo, the column of big buttons, the small ones in the bottom left corner, and the
-    language bar. It only draws. What's on it and what the buttons do comes from MainMenu.
+    Draws our main menu and pause menu: the logo, the column of big buttons, the small ones in the bottom left corner,
+    and the language bar. It only draws. What's on it and what the buttons do comes from MainMenu or PauseMenu.
 
-    MenuPieces.New(player, onLanguage) puts an empty one on the screen. onLanguage runs when the language is
-    changed. Then:
+    MenuPieces.New(player, onLanguage, look) puts an empty one on the screen. onLanguage runs when the language is
+    changed. Look can have a Layer, and the Window it's over, by its full name, if Escape closes that. With IsCentred,
+    the big buttons are in the middle of the screen, without a logo. Then:
     - menu:Fill(big, small) makes the buttons again. Each is a look for OwnButton, and one without an OnClick is
-      only something to read. Gives back the ones that can be clicked.
+      only something to read. One with IsOff is greyed out. Gives back the ones that can be clicked.
     - menu:SetLogo(picture) changes the logo.
     - menu:FadeLogo(isSeen, seconds) and menu:FadeButtons(isSeen, seconds) fade each part in or out. Both start hidden,
       and can't be clicked.
+    - menu:Close(seconds) fades it all out and takes it down.
     - menu:Holder() is the window, or nil once it's gone.
 ]]
 
@@ -27,21 +29,24 @@ local LAYER = 2
 local LEFT = 272
 local LOGO_WIDTH, LOGO_HEIGHT, LOGO_INDENT, LOGO_GAP = 656, 220, 20, 28
 local SMALL_GAP, FROM_BOTTOM = 8, 44 -- right above the game's version number, and lined up with it
+local MIDDLE_LEFT, MIDDLE = { X = 0.0, Y = 0.5 }, { X = 0.5, Y = 0.5 }
 local BOTTOM_LEFT = { X = 0.0, Y = 1.0 }
 
 local function Edges(left, top, right) return { Left = left or 0, Top = top or 0, Right = right or 0, Bottom = 0 } end
 
-local function AddColumn(menu, canvas, holder)
+local function AddColumn(menu, canvas, holder, isCentred)
     local column = Pieces.Plain("VerticalBox", holder)
     menu.Logo = Pieces.Block(holder, Style.Colour.White)
     menu.Big = Pieces.Plain("VerticalBox", holder)
     local logoBox = Pieces.InBox(holder, menu.Logo, LOGO_WIDTH, LOGO_HEIGHT)
     column:AddChildToVerticalBox(logoBox):SetPadding(Edges(LOGO_INDENT))
-    column:AddChildToVerticalBox(menu.Big):SetPadding(Edges(0, LOGO_GAP))
+    column:AddChildToVerticalBox(menu.Big):SetPadding(Edges(0, isCentred and 0 or LOGO_GAP))
+    if isCentred then logoBox:SetVisibility(Pieces.HIDDEN) end
     local slot = canvas:AddChildToCanvas(column)
-    slot:SetAnchors({ Minimum = { X = 0.0, Y = 0.5 }, Maximum = { X = 0.0, Y = 0.5 } })
-    slot:SetAlignment({ X = 0.0, Y = 0.5 })
-    slot:SetPosition({ X = LEFT, Y = 0.0 })
+    local spot = isCentred and MIDDLE or MIDDLE_LEFT
+    slot:SetAnchors({ Minimum = spot, Maximum = spot })
+    slot:SetAlignment(spot)
+    slot:SetPosition({ X = isCentred and 0.0 or LEFT, Y = 0.0 })
     slot:SetAutoSize(true)
     column:SetVisibility(Pieces.ONLY_INSIDE)
     menu.Big:SetVisibility(Pieces.CLICK_THROUGH) -- until it fades in
@@ -65,18 +70,19 @@ local function MakeFade(menu, pieces)
     end, 0)
 end
 
-function MenuPieces.New(player, onLanguage)
+function MenuPieces.New(player, onLanguage, look)
+    look = look or {}
     local menu = setmetatable({}, MenuPieces)
     local holder = Pieces.Make(Pieces.TEXT_CLASS, player) -- only used as something to hold the rest
     local canvas = Pieces.Plain("CanvasPanel", holder)
-    AddColumn(menu, canvas, holder)
+    AddColumn(menu, canvas, holder, look.IsCentred)
     AddCorner(menu, canvas, holder)
-    menu.Language = LanguageBar.New(holder, canvas, { OnPicked = onLanguage })
+    menu.Language = LanguageBar.New(holder, canvas, { OnPicked = onLanguage, Window = look.Window })
     menu.Language.Piece:SetVisibility(Pieces.CLICK_THROUGH)
     canvas:SetVisibility(Pieces.ONLY_INSIDE)
     holder.WidgetTree.RootWidget = canvas
     holder:SetVisibility(Pieces.ONLY_INSIDE)
-    holder:AddToViewport(LAYER)
+    holder:AddToViewport(look.Layer or LAYER)
     menu.Path = holder:GetFullName():match("^%S+%s+(.+)$")
     menu.LogoFade = MakeFade(menu, { menu.Logo })
     menu.ButtonFade = MakeFade(menu, { menu.Big, menu.Small, menu.Language.Piece })
@@ -96,6 +102,7 @@ function MenuPieces:Fill(big, small)
     self.Small:ClearChildren()
     local function Make(look)
         local button = OwnButton.Make(holder, look)
+        if look.IsOff then button:Enable(false) end
         if look.OnClick then clickable[#clickable + 1] = button end
         return button.Piece
     end
@@ -115,12 +122,22 @@ function MenuPieces:SetLogo(picture) self.Logo:SetBrushFromTexture(picture, fals
 function MenuPieces:FadeLogo(isSeen, seconds) self.LogoFade:To(isSeen and 1 or 0, seconds) end
 
 -- They can't be clicked from the moment they start fading out.
-function MenuPieces:FadeButtons(isSeen, seconds)
+function MenuPieces:FadeButtons(isSeen, seconds, done)
     if not self:Holder() then return end
     for _, list in ipairs({ self.Big, self.Small, self.Language.Piece }) do
         list:SetVisibility(isSeen and Pieces.ONLY_INSIDE or Pieces.CLICK_THROUGH)
     end
-    self.ButtonFade:To(isSeen and 1 or 0, seconds)
+    self.ButtonFade:To(isSeen and 1 or 0, seconds, done)
+end
+
+function MenuPieces:Close(seconds)
+    if not self:Holder() then return end
+    self.Language:Release()
+    self:FadeLogo(false, seconds)
+    self:FadeButtons(false, seconds, function()
+        local holder = self:Holder()
+        if holder then holder:RemoveFromParent() end
+    end)
 end
 
 return MenuPieces

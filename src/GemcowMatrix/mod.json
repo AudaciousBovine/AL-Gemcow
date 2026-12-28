@@ -240,6 +240,17 @@
         },
         {
             "type": "choice",
+            "name": "Mod.PauseAlign",
+            "setting": "Features.MainMenu.PauseAlign",
+            "default": "Centre",
+            "description": "Mod.PauseAlign.Info",
+            "choices": [
+                { "value": "Centre", "name": "Mod.MenuAlign.Centre" },
+                { "value": "Left", "name": "Mod.MenuAlign.Left" }
+            ]
+        },
+        {
+            "type": "choice",
             "name": "Mod.SystemAlign",
             "setting": "Features.MainMenu.SystemAlign",
             "default": "Centre",
