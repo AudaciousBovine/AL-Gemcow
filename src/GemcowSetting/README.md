@@ -1,19 +1,19 @@
-# GEMCOW SETTING - MOD CONFIGURATION MENU
+![Alt text](https://raw.githubusercontent.com/AudaciousBovine/AL-Gemcow/refs/heads/main/src/Media/Headers/Gemcow-ModHeader-Setting.png "Gemcow Setting")
 
 An In-Game Mod Settings Menu
 
-## UPDATES
+![Alt text](https://raw.githubusercontent.com/AudaciousBovine/AL-Gemcow/refs/heads/main/src/Media/Headers/Gemcow-Header-Updates.png)
 
 ### GEMCOW SETTING - 1.0.0
 
 - Made and tested with game version 1.0.7 and UE4SS 4.0.0 Experimental
 - First Release
 
-## DESCRIPTION
+![Alt text](https://raw.githubusercontent.com/AudaciousBovine/AL-Gemcow/refs/heads/main/src/Media/Headers/Gemcow-Header-Description.png)
 
 Every game needs a Mod Configuration Menu (MCM) so I decided to build one integrating it as seamlessly as I could into the Main Menu and Pause Menu so its super easy to use!
 
-## FEATURES
+![Alt text](https://raw.githubusercontent.com/AudaciousBovine/AL-Gemcow/refs/heads/main/src/Media/Headers/Gemcow-Header-Features.png)
 
 ### STANDALONE
 
@@ -55,7 +55,7 @@ People from all over the place play games, I may not be able to make translation
 - Copy the `en.json` file and rename it with the language code vanilla uses and translate away!
 - language codes are en, zh, zh-Hant, es, de, fr, ja, ko, ru, pt-BR
 
-## FOR MODDERS
+![Alt text](https://raw.githubusercontent.com/AudaciousBovine/AL-Gemcow/refs/heads/main/src/Media/Headers/Gemcow-Header-ForModders.png)
 
 Modders can make their mod extra compatible with Gemcow Setting by adding a `mod.json` file that fills out information and organizes your Mod Settings Tab
 
@@ -98,7 +98,7 @@ Modders can make their mod extra compatible with Gemcow Setting by adding a `mod
 - `"key"` changeable keybind, add `"modifiers":true` to allow Shift, Ctrl, and Alt
 - `"button"` runs a mod's script file, add `"script"` with its path
 
-## INSTALLATION
+![Alt text](https://raw.githubusercontent.com/AudaciousBovine/AL-Gemcow/refs/heads/main/src/Media/Headers/Gemcow-Header-Installation.png)
 
 ### MANUAL INSTALL
 
@@ -115,7 +115,8 @@ Modders can make their mod extra compatible with Gemcow Setting by adding a `mod
 1. Turn all your mods back on (Otherwise you'll have to manually change `disabled.txt` to `enabled.txt` in each)
 2. Delete the `"GemcowSetting"` folder. It doesn't change any game files
 
-## THE GEMCOW SUITE
+
+![Alt text](https://raw.githubusercontent.com/AudaciousBovine/AL-Gemcow/refs/heads/main/src/Media/Headers/Gemcow-Header-Suite.png)
 
 ### GEMCOW SETTING - MOD CONFIGURATION MENU
 
