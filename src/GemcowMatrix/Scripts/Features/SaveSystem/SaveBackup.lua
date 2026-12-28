@@ -10,6 +10,7 @@
     - SaveBackup.IsDone() is whether the saves are backed up. The rest of the save system waits for that.
 ]]
 
+local BackupNotice = require("Features.SaveSystem.BackupNotice")
 local Pieces = require("Framework.Pieces")
 local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local State = require("Framework.State.State")
@@ -84,6 +85,7 @@ local function MakeBackup(record, why)
     SaveFiles.Write(FOLDER .. name .. "/done.txt", "Every save in here was copied and checked.\n")
     record.Backups[#record.Backups + 1] = { Name = name, Saves = saves }
     log(("Backed up %d saves to %s in %.0f ms."):format(#saves, name, (os.clock() - started) * 1000))
+    BackupNotice.Made(#saves, name, SaveFiles.Where(FOLDER .. name))
 end
 
 local function Check()
@@ -127,6 +129,7 @@ local function Update()
     end
     if not attempt("Backing up your saves", function() SaveFiles.Safely(Check) end) then
         log("The save system stays off, so nothing touches your saves.")
+        BackupNotice.Failed()
     end
 end
 
@@ -134,6 +137,7 @@ function SaveBackup.OnSettingsChanged() ExecuteInGameThread(Update) end
 
 function SaveBackup.Start(context)
     attempt, log, isActive = context.Attempt, context.Log, context.Active
+    BackupNotice.Start(attempt)
     local wasInMenu = false
     State.Follow(function()
         local isInMenu = State.Place() == "Main Menu"

@@ -55,7 +55,8 @@ for _, info in ipairs(BUTTONS) do NUMBERS[info.Game] = info.Number end
 -- Our menu, its save card, its question, the game's one, what's hidden on it, the buttons being watched, and what they
 -- said.
 local shown
-local attempt, log, isActive
+local pageOn -- the game's menu that has Settings or Mod Configuration open on it, by name
+local attempt, log, isActive, reload
 
 local function PathOf(object) return object:GetFullName():match("^%S+%s+(.+)$") end
 
@@ -248,7 +249,17 @@ local function OnOpens(window)
     end)
 end
 
-local function OnPage(window, isOpen) StepAside(window, isOpen:get()) end
+-- Settings and Mod Configuration. What was changed there counts as soon as it closes, also with our menus off. The game
+-- also says that none is open while its menu is still opening, so this only counts one that was.
+local function OnPage(window, isOpen)
+    local isAside, path = isOpen:get(), PathOf(window)
+    if not isAside and pageOn == path and not window.FromMainMenu then
+        attempt("Reading the settings again", reload)
+        if not shown then Show(window) end -- in case our menus were just turned on
+    end
+    pageOn = isAside and path or nil
+    StepAside(window, isAside)
+end
 local function OnTutorials(window) StepAside(window, true) end
 local function OnTutorialsClosed(window) StepAside(window, false) end
 
@@ -256,7 +267,7 @@ local function OnTutorialsClosed(window) StepAside(window, false) end
 local function OnButtonMade() RefreshSoon() end
 
 function PauseMenu.Start(context)
-    attempt, log, isActive = context.Attempt, context.Log, context.Active
+    attempt, log, isActive, reload = context.Attempt, context.Log, context.Active, context.Reload
     State.Follow(function() attempt("Closing the pause menu", OnStateChanged) end)
     ExecuteInGameThread(function()
         attempt("Following the pause menu", function()

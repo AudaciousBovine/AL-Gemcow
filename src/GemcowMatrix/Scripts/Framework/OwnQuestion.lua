@@ -4,7 +4,8 @@
     darkened, and can't be clicked.
 
     OwnQuestion.Ask(player, look, attempt) puts one up. Look has its Layer, its Words, OnYes and OnNo, and for its
-    buttons YesWords, YesIcon and NoWords. Either button closes it first, then runs its function.
+    buttons YesWords, YesIcon and NoWords. Either button closes it first, then runs its function. NoIcon is for a
+    different one than the arrow. Without YesWords there's only the one button, in the middle, for something to read.
     question:Close() closes it without running either.
 ]]
 
@@ -38,13 +39,17 @@ function OwnQuestion.Ask(player, look, attempt)
                     self:Close()
                     run()
                 end })
-            self.Window:Put(button.Piece, side, EDGE, top)
+            self.Window:Put(button.Piece, side, side == OwnWindow.MIDDLE and 0 or EDGE, top)
             return button, button:Fit()
         end
-        local no, noWidth = Button(look.NoWords, NO_ICON, OwnWindow.LEFT, look.OnNo)
-        local yes, yesWidth = Button(look.YesWords, look.YesIcon, OwnWindow.RIGHT, look.OnYes)
-        self.Window:Resize(math.max(WIDTH, noWidth + yesWidth + EDGE * 3), top + Style.Button.Window.Height + EDGE)
-        OwnButton.Watch(owner, { no, yes }, player, attempt, function() self:Close() end)
+        local side, buttons, widths = look.YesWords and OwnWindow.LEFT or OwnWindow.MIDDLE, {}, 0
+        buttons[1], widths = Button(look.NoWords, look.NoIcon or NO_ICON, side, look.OnNo)
+        if look.YesWords then
+            local yes, width = Button(look.YesWords, look.YesIcon, OwnWindow.RIGHT, look.OnYes)
+            buttons[2], widths = yes, widths + width
+        end
+        self.Window:Resize(math.max(WIDTH, widths + EDGE * 3), top + Style.Button.Window.Height + EDGE)
+        OwnButton.Watch(owner, buttons, player, attempt, function() self:Close() end)
     end)
     if not worked then -- half of one would only be in the way
         self:Close()

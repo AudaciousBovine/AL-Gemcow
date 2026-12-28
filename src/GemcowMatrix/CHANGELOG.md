@@ -8,7 +8,7 @@
 - In dialogue, "Get Up" leaves the conversation if you're allowed to.
 - While Faceting, "Get Up", Escape and the Leave button now go back one step at a time (Faceting Options, Ore Box, Table) instead of standing you up.
 - Follows whatever key "Get Up" is set to in the game's settings.
-- On/off settings for the whole mod, and for each feature. Changes take effect when you close the pause menu.
+- On/off settings for the whole mod, and for each feature. Changes take effect when you close Mod Configuration, or the pause menu if you changed the file yourself.
 
 #### Switch Stations
 - While sitting at a station, "A" and "D" move you to the one on the left or right without standing up: Jewelry Station, Faceting Table, Workbench, Toolbench, Ore Crusher and Reception.
@@ -108,8 +108,9 @@
 - Quest Auto-Tracking (off by default): getting a new quest doesn't change which one you're tracking. Turn it on to have the game pick for you again.
 
 #### Save System
-- Backs up all your saves in a `GemcowBackups` folder, beside the game's `SaveGames` folder, so you can always get them back. It makes one each time you turn the save system on, and when the game updates, and the folder says which.
+- Backs up all your saves in a `GemcowBackups` folder, beside the game's `SaveGames` folder, so you can always get them back. It makes one each time you turn the save system on, and when the game updates, and the folder says which. A window tells you when it's done, with a button to open the folder.
 - It keeps the newest 5, and the very first one always stays.
+- Keeps its own copy of every save, in a `GemcowSaves` folder with one folder for each playthrough. Pressing Save Game makes a new save instead of replacing the last one, there's a daily save for every day, and it keeps the newest 3 automatic ones. Menus for them are coming.
 
 #### Tutorial Popups
 - Choose Enabled, New Only (just the ones you haven't seen on any save) or Disabled.

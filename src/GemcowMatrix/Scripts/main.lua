@@ -36,12 +36,14 @@ local FEATURES = {
     "Features.MainMenu.MainMenu",
     "Features.Settings.GameSettingsPage",
     "Features.PauseMenu.PauseMenu",
-    "Features.SaveSystem.SaveBackup",
+    "Features.SaveSystem.SaveBackup", -- before SaveKeeper, which waits for it
+    "Features.SaveSystem.SaveKeeper",
 }
 
 -- Features that share one group of settings in config.lua. The rest have their own, with the same name.
 local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys",
-    GameSettingsPage = "MainMenu", PauseMenu = "MainMenu", SaveBackup = "SaveSystem" }
+    GameSettingsPage = "MainMenu", PauseMenu = "MainMenu", SaveBackup = "SaveSystem",
+    SaveKeeper = "SaveSystem" }
 
 local source = debug.getinfo(1, "S").source:gsub("^@", "")
 local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
@@ -123,6 +125,7 @@ for _, path in ipairs(FEATURES) do
             Log = Log,
             Attempt = Attempt,
             Active = function() return ActiveSettings(name) end,
+            Reload = LoadConfig,
         })
         running[#running + 1] = feature
     end)
@@ -134,8 +137,8 @@ Attempt("Starting the keys", function()
     require("Framework.OurSettings").OnSaved = LoadKeys
 end)
 
--- Read the config again when a save loads and when the pause menu closes. The game is paused while
--- settings are being changed, so they're in place by the time the player is back.
+-- Read the config again when a save loads and when the pause menu closes. PauseMenu also does it as soon as Settings or
+-- Mod Configuration closes on it.
 -- State counts both menus as System. The pause menu doesn't always run its own function for closing. The settings can
 -- also be opened from the main menu, so closing them there counts too.
 local State = require("Framework.State.State")

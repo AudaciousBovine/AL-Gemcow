@@ -5,6 +5,8 @@
     - RunInfo.Name() is what the save is called, without what the game adds to an automatic one.
     - RunInfo.Rows(owner, log) is your funds, license and codex, as rows for DifficultyPanels.Rows. One that can't be
       read is left out, and the log says why. Owner is any window, to load our own icon for.
+    - RunInfo.Funds(from) and RunInfo.Codex(from) are only the numbers, from whatever part of the game has them. The
+      game's save object has both.
 ]]
 
 local Icons = require("Framework.Icons")
@@ -23,7 +25,6 @@ local LICENSE_WORDS = "/Game/AGCMC/UIMisc/StringTable_ReputationLicense.StringTa
 local LICENSES = { "Copper", "Silver", "Gold", "Crystal", "Emerald", "Sapphire", "Ruby", "Diamond", "Master" }
 local LOCKED = "Locked_3_87CE7C1C4A1957ABBB9790810513A485"
 local NOT_FOUND = "^Tutorial_" -- on the codex too, but not something you find
-local ENDINGS = { "DAILYSAVE", "AUTOSAVE", "CHECKPOINT" }
 
 local function Get(class)
     local object = FindFirstOf(class)
@@ -36,13 +37,23 @@ local function Number(number)
     return StaticFindObject(TEXTS):Conv_IntToText(number, false, true, 1, MOST_DIGITS):ToString()
 end
 
-local function Funds()
+function RunInfo.Funds(from)
     local amount = 0
-    Get("BP_CharacterSubsystem_C").Currencys:ForEach(function(currency, value)
+    from.Currencys:ForEach(function(currency, value)
         if currency:get():GetFName():ToString() == FUNDS then amount = value:get() end
     end)
-    return Number(amount)
+    return amount
 end
+
+function RunInfo.Codex(from)
+    local count = 0
+    from.CodexItemStates:ForEach(function(name, state)
+        if not state:get()[LOCKED] and not name:get():ToString():find(NOT_FOUND) then count = count + 1 end
+    end)
+    return count
+end
+
+local function Funds() return Number(RunInfo.Funds(Get("BP_CharacterSubsystem_C"))) end
 
 local function License()
     local level = Get("BP_CharacterSubsystem_C").SumReputationLevel
@@ -52,11 +63,7 @@ local function License()
 end
 
 local function Codex()
-    local count = 0
-    Get("BP_CodexSubsystem_C").CodexItemStates:ForEach(function(name, state)
-        if not state:get()[LOCKED] and not name:get():ToString():find(NOT_FOUND) then count = count + 1 end
-    end)
-    return Text("SaveCard.Found", { count = Number(count) })
+    return Text("SaveCard.Found", { count = Number(RunInfo.Codex(Get("BP_CodexSubsystem_C"))) })
 end
 
 -- Ours is one of our own icons, and Icon is instead of it if it can't be loaded. ValueIcon goes beside the value.
@@ -67,12 +74,7 @@ local ROWS = {
 }
 
 function RunInfo.Name()
-    local name = Get("EMSObject").CurrentSaveGameName:ToString()
-    for _, ending in ipairs(ENDINGS) do
-        local short = name:match("^(.-)[%s_%-]*" .. ending .. "[%s_%-]*%d*$")
-        if short and short ~= "" then return SaveNames.ToShown(short) end
-    end
-    return SaveNames.ToShown(name)
+    return SaveNames.ToShown((SaveNames.Split(Get("EMSObject").CurrentSaveGameName:ToString())))
 end
 
 function RunInfo.Rows(owner, log)

@@ -10,6 +10,7 @@
     - SaveFiles.Empty(path) deletes one save's files. A script can't delete the folder, so that stays.
     - SaveFiles.Read(path) is what's in a file, or nothing if it isn't there. SaveFiles.Write(path, text) needs its
       folder to be there already.
+    - SaveFiles.Where(path) is the whole path to it on your computer.
     - SaveFiles.Rename(from, to) is for a folder. Gives back whether it worked.
     - SaveFiles.Safely(fn) runs fn so that folders can have letters from any language. Use it around all of the above
       but List. Errors come through.
@@ -85,7 +86,7 @@ function SaveFiles.Copy(from, to)
         files[i] = SaveFiles.Read(from .. "/" .. name)
         if not files[i] then error(from .. " has no " .. name, 0) end
     end
-    MakeFolder(to)
+    if not SaveFiles.Read(to .. "/" .. FILES[#FILES]) then MakeFolder(to) end
     for i, name in ipairs(FILES) do
         local path = to .. "/" .. name
         SaveFiles.Write(path, files[i])
@@ -96,6 +97,8 @@ end
 function SaveFiles.Empty(path)
     for _, name in ipairs(FILES) do os.remove(Full(path .. "/" .. name)) end
 end
+
+function SaveFiles.Where(path) return (Full(path):gsub("[^/]+/%.%./", "")) end
 
 function SaveFiles.Rename(from, to) return os.rename(Full(from), Full(to)) == true end
 
