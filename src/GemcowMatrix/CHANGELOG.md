@@ -85,6 +85,7 @@
 - Interface also has the mod's own settings for tutorials, quest tracking and how the menus line up. Changing them there needs Gemcow Setting.
 - A language bar in the bottom right corner changes the game's language from any of our menus. QQ and Discord are smaller, and in the bottom left corner now.
 - The pause menu matches the main menu now, with the same look and order, and slightly bigger buttons in the middle of the screen. Report a Problem and Save Folder aren't on it anymore.
+- The pause menu shows the save you're playing, with its name, difficulty, funds, licence and how much you've found in the Codex. Point at the tarot card to see what the difficulty does. You can change or lock the difficulty from there.
 - The icons and words can be in the middle of the buttons or at the left. The pause menu and the tabs in Mod Configuration have their own settings for it.
 - With Gemcow Setting, the Mod Configuration menu has the same look.
 - Can be turned off in the mod's settings, which brings the game's back.

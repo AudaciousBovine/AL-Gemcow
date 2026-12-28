@@ -8,6 +8,8 @@
       Info is its entry. HasFunds is for a new save, since the money you start with doesn't matter later.
     - DifficultyData.Rows(piece) is only the entries, from a card or from the difficulty on the game's Settings page.
     - DifficultyData.Picture(info, fallback) is its tarot card. Fallback is for if ours can't be loaded.
+    - DifficultyData.InfoFor(value) is the entry with that number.
+    - DifficultyData.On(window) is the difficulty on the game's pause window, which has its Settings page, or nothing.
     - DifficultyData.WordsOn(text) is what one of the game's pieces says.
 ]]
 
@@ -24,6 +26,7 @@ DifficultyData.CARDS = {
     { Value = 2, Card = "Card_Tight_0", Button = "Button_Tight_0", Picture = TAROTS .. "Copper" },
 }
 
+local ON_PAGE = "WBP_DifficultySelector_C"
 local FUNDS_ICON = Icons.Path("Coin1")
 -- The game's names for the rest of what's on a card, and our icons for them.
 local ROWS = {
@@ -34,6 +37,23 @@ local ROWS = {
 
 function DifficultyData.WordsOn(text) return text.Text:ToString() end
 local WordsOn = DifficultyData.WordsOn
+
+function DifficultyData.InfoFor(value)
+    for _, info in ipairs(DifficultyData.CARDS) do
+        if info.Value == value then return info end
+    end
+    error("there's no card for difficulty " .. tostring(value), 0)
+end
+
+-- It's on the page's first tab.
+function DifficultyData.On(window)
+    local list = window and window.VerticalBox_Gameplay
+    for i = 0, list and list:GetChildrenCount() - 1 or -1 do
+        local piece = list:GetChildAt(i)
+        if piece:GetClass():GetFName():ToString() == ON_PAGE then return piece end
+    end
+    return nil
+end
 
 function DifficultyData.Rows(piece)
     local rows = {}

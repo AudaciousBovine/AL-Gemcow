@@ -1,0 +1,92 @@
+--[[
+    Pause Card
+    The save card on our pause menu, for the save you're playing, at the left of the buttons. Its own buttons change and
+    lock the difficulty, until it's locked.
+
+    - PauseCard.New(look, attempt, log) puts one on. Look has the Menu (see MenuPieces), the Player, the Layer, and
+      Find(), which gives back the game's pause menu, or nothing once it's gone.
+    - card:Refresh() reads everything again, and only draws it if something changed.
+    - card:Close() is for when the menu closes.
+    - It goes in the list for OwnButton.Watch, like a button.
+]]
+
+local DifficultyChange = require("Features.Difficulty.DifficultyChange")
+local DifficultyData = require("Features.Difficulty.DifficultyData")
+local EscapeGuard = require("Framework.EscapeGuard")
+local Icons = require("Framework.Icons")
+local RunInfo = require("Features.SaveCard.RunInfo")
+local SaveCard = require("Features.SaveCard.SaveCard")
+local Style = require("Framework.Style")
+local Text = require("Framework.Localization").Text
+
+local PauseCard = {}
+PauseCard.__index = PauseCard
+
+local FROM_MIDDLE = Style.Button.Pause.Width / 2 + Style.Space.Large
+local CHANGE_ICON, LOCK_ICON, DIFFICULTY_ICON = "JewelryDesign_Refresh", "PadLock", "JewelryDesign_BoneHandGem"
+
+function PauseCard.New(look, attempt, log)
+    local self = setmetatable({ Find = look.Find, Log = log, Attempt = attempt }, PauseCard)
+    local menu, owner = look.Menu, look.Menu:Holder()
+    local function Canvas() return menu:Holder() and menu.Canvas end
+    self.Card = SaveCard.New(owner)
+    menu:AddBeside(self.Card.Piece, FROM_MIDDLE)
+    self.Guard = EscapeGuard.New(owner, menu.Canvas, menu.Window)
+    self.Change = DifficultyChange.New({ Player = look.Player, Layer = look.Layer, Canvas = Canvas,
+        Find = function() return DifficultyData.On(self.Find()) end,
+        Hold = function(cancel)
+            self.Cancel = cancel
+            self.Guard:Block(cancel ~= nil)
+        end,
+        OnChanged = function() self:Refresh() end }, attempt)
+    return self
+end
+
+local function Read(self, window)
+    local game = DifficultyData.On(window)
+    if not game then error("the game's difficulty wasn't found", 0) end
+    local info = DifficultyData.InfoFor(game.SelectedDifficulty)
+    local difficulty, rows = DifficultyData.WordsOn(game[info.Button]), RunInfo.Rows(window, self.Log)
+    table.insert(rows, 1, { Label = Text("Settings.Difficulty"), Value = difficulty,
+        Icon = Icons.Path(DIFFICULTY_ICON) })
+    return { Name = RunInfo.Name(), Rows = rows, IsLocked = game.DifficultyLocked,
+        Picture = DifficultyData.Picture(info),
+        Does = { Name = difficulty, Rows = DifficultyData.Rows(game) },
+        Buttons = not game.DifficultyLocked and {
+            { Words = Text("Difficulty.Change"), Icon = CHANGE_ICON, OnClick = function() self.Change:Change() end },
+            { Words = DifficultyData.WordsOn(game.Button_Lock_0), Icon = LOCK_ICON,
+                OnClick = function() self.Change:Lock() end },
+        } or {} }
+end
+
+-- All of it as words, to tell if any of it changed.
+local function WordsOf(save)
+    local words = { save.Name, tostring(save.IsLocked), save.Does.Name }
+    for _, rows in ipairs({ save.Rows, save.Does.Rows }) do
+        for _, row in ipairs(rows) do words[#words + 1] = row.Label .. ": " .. row.Value end
+    end
+    for _, button in ipairs(save.Buttons) do words[#words + 1] = button.Words end
+    return table.concat(words, "\n")
+end
+
+function PauseCard:Refresh()
+    local window = self.Find()
+    if not window then return end
+    local save = Read(self, window)
+    self.Change.BackWords = window.Button_Return.Text:ToString()
+    local words = WordsOf(save)
+    if words == self.Words then return end
+    self.Card:Draw(save)
+    self.Words = words
+end
+
+function PauseCard:Look(seconds)
+    if self.Cancel and self.Guard:WasPressed() then self.Cancel() end
+    local isClicked = self.Card:Look(seconds)
+    self.OnClick = self.Card.OnClick
+    return isClicked
+end
+
+function PauseCard:Close() self.Change:Close() end
+
+return PauseCard

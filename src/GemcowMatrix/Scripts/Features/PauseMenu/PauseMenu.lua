@@ -7,6 +7,8 @@
     whether you can save right now. Ones that other mods add to the game's show up here too (see MenuList), such as
     Gemcow Setting's. Settings and Mod Configuration are on the same window, so ours fades out while it shows those.
 
+    The save you're playing is beside them (see PauseCard). The rest works without it.
+
     Shares the on/off switch of our main menu, Gemcow Menus.
 ]]
 
@@ -16,6 +18,7 @@ local Icons = require("Framework.Icons")
 local MenuList = require("Features.MainMenu.MenuList")
 local MenuPieces = require("Features.MainMenu.MenuPieces")
 local OwnButton = require("Framework.OwnButton")
+local PauseCard = require("Features.PauseMenu.PauseCard")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
@@ -45,7 +48,8 @@ local BUTTONS = {
 local NUMBERS = {} -- by the game's names
 for _, info in ipairs(BUTTONS) do NUMBERS[info.Game] = info.Number end
 
-local shown -- our menu, the game's one, what's hidden on it, the buttons being watched, and what they said
+-- Our menu, its save card, the game's one, what's hidden on it, the buttons being watched, and what they said.
+local shown
 local attempt, log, isActive
 
 local function PathOf(object) return object:GetFullName():match("^%S+%s+(.+)$") end
@@ -77,11 +81,18 @@ local function HideTheirs(window)
     end
 end
 
-local function GiveBack()
-    if not shown then return end
+-- Takes ours down, and gives back what it was.
+local function TakeDown(seconds)
     local mine = shown
     shown = nil
-    mine.Menu:Close(0)
+    if mine and mine.Card then mine.Card:Close() end
+    if mine then mine.Menu:Close(seconds) end
+    return mine
+end
+
+local function GiveBack()
+    local mine = TakeDown(0)
+    if not mine then return end
     for _, hidden in ipairs(mine.Hidden) do
         local piece = Find(hidden.Path)
         if piece then
@@ -131,15 +142,26 @@ local function WhatToShow(window)
     return looks, table.concat(words, "\n")
 end
 
+local function AddCard(player, path)
+    attempt("Adding the save card", function()
+        local card = PauseCard.New({ Menu = shown.Menu, Player = player, Layer = LAYER,
+            Find = function() return Find(path) end }, attempt, log)
+        card:Refresh()
+        shown.Card = card
+    end)
+end
+
 -- Makes the buttons again if any of them changed.
 local function Refresh()
     local window = shown and Find(shown.Path)
     if not (window and shown.Menu:Holder()) then return end
     if not isActive() then return GiveBack() end
+    if shown.Card then attempt("Refreshing the save card", function() shown.Card:Refresh() end) end
     local looks, words = WhatToShow(window)
     if words == shown.Words then return end
     shown.Words = words
     local clickable = shown.Menu:Fill(looks, {})
+    clickable[#clickable + 1] = shown.Card
     for i = 1, math.max(#clickable, #shown.Buttons) do shown.Buttons[i] = clickable[i] end
 end
 
@@ -165,8 +187,7 @@ end
 -- As soon as you're back in the game. The game's own window doesn't always say that it's closing.
 local function OnStateChanged()
     if not shown or State.IsIn("Pause Menu") then return end
-    shown.Menu:Close(Style.Fade.Out)
-    shown = nil
+    TakeDown(Style.Fade.Out)
 end
 
 local function Show(window)
@@ -176,16 +197,14 @@ local function Show(window)
         local player, path = window:GetOwningPlayer(), PathOf(window)
         shown = { Path = path, Hidden = {}, Buttons = {},
             Menu = MenuPieces.New(player, RefreshSoon, { Layer = LAYER, Window = path, IsCentred = true }) }
+        AddCard(player, path)
         Refresh()
         HideTheirs(window)
         attempt("Moving the saved note", function() MoveNote(window) end)
         OwnButton.Watch(shown.Menu:Holder(), shown.Buttons, player, attempt, GiveBack)
         shown.Menu:FadeButtons(true, Style.Fade.In)
         WhenGone(window, function() -- in case it goes without closing first
-            if shown and shown.Path == path then
-                shown.Menu:Close(0)
-                shown = nil
-            end
+            if shown and shown.Path == path then TakeDown(0) end
         end)
     end)
 end

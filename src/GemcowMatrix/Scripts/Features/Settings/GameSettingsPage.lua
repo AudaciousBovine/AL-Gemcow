@@ -10,6 +10,7 @@
     - Shares the on/off switch of our main menu, Gemcow Menus.
 ]]
 
+local DifficultyData = require("Features.Difficulty.DifficultyData")
 local DifficultyPage = require("Features.Difficulty.DifficultyPage")
 local Follow = require("Framework.Follow")
 local GameRows = require("Features.Settings.GameRows")
@@ -33,7 +34,6 @@ local PAGE_CLASS = FOLDER .. "WBP_PauseMenu.WBP_PauseMenu_C"
 local BUTTON_CLASS = FOLDER .. "WBP_MenuButton.WBP_MenuButton_C"
 local CLICK = "BndEvt__WBP_MenuButton_WBP_GCMCButton_" -- part of the name of what a click on one of those runs
 local LAYER = 2000 -- above everything else, the same as Mod Configuration
-local DIFFICULTY_CLASS = "WBP_DifficultySelector_C"
 local FRAMES_TO_CHANGE = 2 -- for the game to change its own words to another language
 
 local PREVIEW, PREVIEW_HEIGHT = "/Script/GCMC.ComfortVisualPreview", 240
@@ -101,20 +101,10 @@ local function Reopen()
     end)
 end
 
--- The game's version of the Difficulty page, which is on its first tab.
-local function FindDifficulty()
-    local window = Window()
-    local list = window and window.VerticalBox_Gameplay
-    for i = 0, list and list:GetChildrenCount() - 1 or -1 do
-        local piece = list:GetChildAt(i)
-        if piece:GetClass():GetFName():ToString() == DIFFICULTY_CLASS then return piece end
-    end
-    return nil
-end
-
 local function AddDifficulty(add, owner)
     local window = Window()
-    add(DifficultyPage.Make(owner, { Player = window:GetOwningPlayer(), Layer = LAYER, Find = FindDifficulty,
+    add(DifficultyPage.Make(owner, { Player = window:GetOwningPlayer(), Layer = LAYER,
+        Find = function() return DifficultyData.On(Window()) end,
         BackWords = window.Button_Return.Text:ToString() }, attempt))
 end
 

@@ -27,6 +27,10 @@
 
     "NewGame.Inherit": "Inherit Vermilion House",
     "NewGame.Cancel": "Cancel",
+    "SaveCard.Funds": "Funds",
+    "SaveCard.License": "Licence",
+    "SaveCard.Codex": "Codex",
+    "SaveCard.Found": "{count} found",
     "Difficulty.Accept": "Accept Fortune",
     "Difficulty.Change": "Change Difficulty",
     "Difficulty.Change.Info": "Opens the cards, so you can pick another one for this save.",

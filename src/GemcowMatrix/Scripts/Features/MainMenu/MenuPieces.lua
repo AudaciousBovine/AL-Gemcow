@@ -8,11 +8,14 @@
     the big buttons are in the middle of the screen, without a logo. Then:
     - menu:Fill(big, small) makes the buttons again. Each is a look for OwnButton, and one without an OnClick is
       only something to read. One with IsOff is greyed out. Gives back the ones that can be clicked.
+    - menu:AddBeside(piece, across) puts something else at the left of centred buttons. Across is how far its right side
+      is from the middle of the screen. It fades along with the buttons.
     - menu:SetLogo(picture) changes the logo.
     - menu:FadeLogo(isSeen, seconds) and menu:FadeButtons(isSeen, seconds) fade each part in or out. Both start hidden,
       and can't be clicked.
     - menu:Close(seconds) fades it all out and takes it down.
-    - menu:Holder() is the window, or nil once it's gone.
+    - menu:Holder() is the window, or nil once it's gone. menu.Canvas is what everything is on, and menu.Window is the
+      same as in look.
 ]]
 
 local Fade = require("Framework.Fade")
@@ -30,6 +33,7 @@ local LEFT = 272
 local LOGO_WIDTH, LOGO_HEIGHT, LOGO_INDENT, LOGO_GAP = 656, 220, 20, 28
 local SMALL_GAP, FROM_BOTTOM = 8, 44 -- right above the game's version number, and lined up with it
 local MIDDLE_LEFT, MIDDLE = { X = 0.0, Y = 0.5 }, { X = 0.5, Y = 0.5 }
+local MIDDLE_RIGHT = { X = 1.0, Y = 0.5 } -- the part of a piece beside the buttons that's lined up
 local BOTTOM_LEFT = { X = 0.0, Y = 1.0 }
 
 local function Edges(left, top, right) return { Left = left or 0, Top = top or 0, Right = right or 0, Bottom = 0 } end
@@ -72,9 +76,10 @@ end
 
 function MenuPieces.New(player, onLanguage, look)
     look = look or {}
-    local menu = setmetatable({}, MenuPieces)
+    local menu = setmetatable({ Window = look.Window }, MenuPieces)
     local holder = Pieces.Make(Pieces.TEXT_CLASS, player) -- only used as something to hold the rest
     local canvas = Pieces.Plain("CanvasPanel", holder)
+    menu.Canvas = canvas
     AddColumn(menu, canvas, holder, look.IsCentred)
     AddCorner(menu, canvas, holder)
     menu.Language = LanguageBar.New(holder, canvas, { OnPicked = onLanguage, Window = look.Window })
@@ -85,7 +90,8 @@ function MenuPieces.New(player, onLanguage, look)
     holder:AddToViewport(look.Layer or LAYER)
     menu.Path = holder:GetFullName():match("^%S+%s+(.+)$")
     menu.LogoFade = MakeFade(menu, { menu.Logo })
-    menu.ButtonFade = MakeFade(menu, { menu.Big, menu.Small, menu.Language.Piece })
+    menu.Parts = { menu.Big, menu.Small, menu.Language.Piece }
+    menu.ButtonFade = MakeFade(menu, menu.Parts)
     return menu
 end
 
@@ -117,6 +123,17 @@ function MenuPieces:Fill(big, small)
     return clickable
 end
 
+function MenuPieces:AddBeside(piece, across)
+    local slot = self.Canvas:AddChildToCanvas(piece)
+    slot:SetAnchors({ Minimum = MIDDLE, Maximum = MIDDLE })
+    slot:SetAlignment(MIDDLE_RIGHT)
+    slot:SetPosition({ X = -across, Y = 0.0 })
+    slot:SetAutoSize(true)
+    piece:SetVisibility(Pieces.CLICK_THROUGH) -- until it fades in
+    piece:SetRenderOpacity(0.0)
+    self.Parts[#self.Parts + 1] = piece
+end
+
 function MenuPieces:SetLogo(picture) self.Logo:SetBrushFromTexture(picture, false) end
 
 function MenuPieces:FadeLogo(isSeen, seconds) self.LogoFade:To(isSeen and 1 or 0, seconds) end
@@ -124,8 +141,8 @@ function MenuPieces:FadeLogo(isSeen, seconds) self.LogoFade:To(isSeen and 1 or 0
 -- They can't be clicked from the moment they start fading out.
 function MenuPieces:FadeButtons(isSeen, seconds, done)
     if not self:Holder() then return end
-    for _, list in ipairs({ self.Big, self.Small, self.Language.Piece }) do
-        list:SetVisibility(isSeen and Pieces.ONLY_INSIDE or Pieces.CLICK_THROUGH)
+    for _, part in ipairs(self.Parts) do
+        part:SetVisibility(isSeen and Pieces.ONLY_INSIDE or Pieces.CLICK_THROUGH)
     end
     self.ButtonFade:To(isSeen and 1 or 0, seconds, done)
 end

@@ -8,7 +8,7 @@
       and its Details. Those are rows too, as many as you like, since the list scrolls. Without any it shows the Rows
       again. The other words are what's on its button.
 
-    A row has a Label and a Value, and maybe an Icon before the label.
+    A row has a Label and a Value, and maybe an Icon before the label and a ValueIcon before the value.
     Place(piece, width, height) puts the panel on the screen and gives back its slot. That's first, since words can only
     be measured once they're on the screen.
     DifficultyPanels.Rows(owner, rows, width, preset) is only the list, for somewhere else. Preset is from Style.Text.
@@ -67,16 +67,21 @@ end
 
 function DifficultyPanels.Rows(owner, rows, width, preset)
     local list = Pieces.Plain("VerticalBox", owner)
+    local function AddIcon(side, icon)
+        Pieces.NextInLine(side, Pieces.InBox(owner, Pieces.Picture(owner, icon, COLOURS.Icon), ICON, ICON), 0)
+    end
     for i, row in ipairs(rows) do
-        local line, left = Pieces.Plain("Overlay", owner), Pieces.Plain("HorizontalBox", owner)
+        local line = Pieces.Plain("Overlay", owner)
+        local left, right = Pieces.Plain("HorizontalBox", owner), Pieces.Plain("HorizontalBox", owner)
         local label = Pieces.Words(owner, row.Label, preset, COLOURS.Text)
         label.WrapTextAt = width - VALUE_ROOM - (row.Icon and ICON + SPACE.Medium or 0)
-        if row.Icon then
-            Pieces.NextInLine(left, Pieces.InBox(owner, Pieces.Picture(owner, row.Icon, COLOURS.Icon), ICON, ICON), 0)
-        end
+        if row.Icon then AddIcon(left, row.Icon) end
         Pieces.NextInLine(left, label, row.Icon and SPACE.Medium or 0)
         Pieces.Layer(line, left, Pieces.LEFT, Pieces.MIDDLE)
-        Pieces.Layer(line, Pieces.Words(owner, row.Value, preset, COLOURS.Icon), Pieces.RIGHT, Pieces.MIDDLE)
+        if row.ValueIcon then AddIcon(right, row.ValueIcon) end
+        local value = Pieces.Words(owner, row.Value, preset, COLOURS.Icon)
+        Pieces.NextInLine(right, value, row.ValueIcon and SPACE.Small or 0)
+        Pieces.Layer(line, right, Pieces.RIGHT, Pieces.MIDDLE)
         list:AddChildToVerticalBox(Pieces.InBox(owner, line, width)):SetPadding({ Left = 0,
             Top = i > 1 and SPACE.Medium or 0, Right = 0, Bottom = 0 })
     end

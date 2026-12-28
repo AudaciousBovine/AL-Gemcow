@@ -59,6 +59,10 @@ Style.Button = {
 -- is how much bigger one gets under the mouse, and Dim is for the others then.
 Style.Card = { Width = 224, Height = 448, Gap = 32, Lift = 1.25, Dim = 0.6, Back = "None" }
 
+-- What shows a save, such as on the pause menu. It's as tall as eight of that menu's buttons. Edge is the space at the
+-- sides, where its panel fades out, and Tarot is a smaller tarot card.
+Style.SaveCard = { Width = 680, Height = 512, Edge = 48, Tarot = { Width = 200, Height = 400 } }
+
 -- In seconds, for cards that move. Beat is how long after the one before it each one is dealt.
 Style.Slide = { Deal = 0.9, Beat = 0.2, Lift = 0.2, Away = 0.6 }
 
