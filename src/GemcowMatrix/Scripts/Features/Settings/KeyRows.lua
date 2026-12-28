@@ -2,7 +2,7 @@
     Key Rows
     The Key Bindings tab: the game's keys and ours together, in the order from KeyGroups, with a subtab for each of its
     headings. The game's names come from the rows on its own page, which stays open behind ours, and their keys from
-    KeySlots, two for each. ExtraKeyRows has ours.
+    KeySlots. ExtraKeyRows has ours. Each can have two.
 
     KeyRows.Sections(list, helpers) is the subtabs, for SettingsScreen. List is the game's, and helpers has Attempt, and
     Tell(words) for the bar along the bottom.
@@ -10,6 +10,7 @@
     Picking a key of ours needs Gemcow Setting. Without that mod, those rows only show their keys.
 ]]
 
+local ActionKeys = require("Framework.ActionKeys")
 local Actions = require("Framework.Actions")
 local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local GameKeys = require("Framework.GameKeys")
@@ -57,6 +58,8 @@ local function SaveTheirs(box, name, key, picked, place)
     if key == GameKeys.UNBOUND then KeySlots.Clear(name) else KeySlots.Save(name, picked) end
 end
 
+local function TellSame(page, key) page.Tell(Text("Keybinds.SameKey", { key = Keycap.NameOf(key) })) end
+
 -- One of the game's. Bar is its row on the game's page, and box is what's in it.
 local function MakeTheirs(page, name, theirs, group)
     local box, change = theirs.Box, KeyGroups.Names[name] or {}
@@ -70,7 +73,7 @@ local function MakeTheirs(page, name, theirs, group)
         OnChange = function(keys, picked, place)
             local first, other = OwnKeyPair.Split(keys)
             if place and first == other and first ~= GameKeys.UNBOUND then
-                page.Tell(Text("Keybinds.SameKey", { key = Keycap.NameOf(first) }))
+                TellSame(page, first)
                 return false
             end
             local worked = page.Attempt("Changing a key", function()
@@ -87,7 +90,7 @@ local function MakeTheirs(page, name, theirs, group)
         end })
 end
 
--- One of ours. It's drawn with what else to hold, if it shares its key.
+-- One of ours. Each key is drawn with what else to hold, if it's shared.
 local function MakeOurs(page, info)
     local look = { Name = Text(info.Words), Explain = Text(info.Info), Value = ExtraKeyRows.KeyOf(info),
         Width = SettingRow.PAIR.Width, WrapAt = SettingRow.PAIR.WrapAt }
@@ -96,17 +99,24 @@ local function MakeOurs(page, info)
         look.Piece = Draw(look.Value)
         return SettingRow.Note(page.Owner, look)
     end
-    look.Explain, look.Default = ExtraKeyRows.WithHint(look.Explain), ExtraKeyRows.DefaultOf(info)
+    look.Value = OwnKeyPair.Both(look.Value, ExtraKeyRows.SecondOf(info))
+    look.Default = OwnKeyPair.Both(ExtraKeyRows.DefaultOf(info), GameKeys.UNBOUND)
+    look.Explain = ExtraKeyRows.WithHint(look.Explain)
     look.IsAny, look.Draw, look.OnCant = info.IsAny, Draw, CantUse(page)
-    function look.OnChange(key)
-        local isSaved, problem = ExtraKeyRows.Save(info, key)
+    function look.OnChange(keys, _, place)
+        local first, second = OwnKeyPair.Split(keys)
+        if place and ActionKeys.IsSame(first, second) then
+            TellSame(page, place == 1 and first or second)
+            return false
+        end
+        local isSaved, problem = ExtraKeyRows.Save(info, first, second)
         if not isSaved then
             page.Tell(problem)
             return false
         end
         page:Redraw()
     end
-    local row = SettingRow.Keybind(page.Owner, look)
+    local row = SettingRow.KeyPair(page.Owner, look)
     page.Ours[#page.Ours + 1] = row
     return row
 end

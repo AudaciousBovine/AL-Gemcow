@@ -3,6 +3,7 @@
 -- pause menu and the change is in. The main switches are also in Gemcow Setting.
 -- A key set to "NONE" is unbound. If one key does more than one thing in the same place, the one that's higher up on
 -- the Keybinds page only needs the key, the next one needs Quick Action held too, and a third one needs Ctrl.
+-- Each key can have a second one, right under it. Either of them works.
 
 return {
     -- Turns the whole mod on or off.
@@ -113,13 +114,16 @@ return {
         SwitchStations = {
             Enabled = true,
             LeftKey = "A",
+            SecondLeftKey = "NONE",
             RightKey = "D",
+            SecondRightKey = "NONE",
         },
 
         -- Puts the tool you're holding back, at the Workbench or Reception.
         PutToolDown = {
             Enabled = true,
             Key = "W",
+            SecondKey = "NONE",
         },
 
         -- Keys that move the sliders on the tool you're holding, such as hardness and toughness. 1 is the slider on the
@@ -127,9 +131,13 @@ return {
         ToolSliders = {
             Enabled = true,
             Back1Key = "Q",
+            SecondBack1Key = "NONE",
             Forward1Key = "E",
+            SecondForward1Key = "NONE",
             Back2Key = "Q",
+            SecondBack2Key = "NONE",
             Forward2Key = "E",
+            SecondForward2Key = "NONE",
         },
 
         -- Goes back to the kind of consumable before, in the tool you're holding. If it's the same as the game's key
@@ -137,6 +145,7 @@ return {
         CycleBack = {
             Enabled = true,
             Key = "G",
+            SecondKey = "NONE",
         },
 
         -- A key that opens your menu on the page you had open last, and closes it again. While this is on, Tab isn't a
@@ -144,12 +153,14 @@ return {
         CharacterMenu = {
             Enabled = true,
             Key = "TAB",
+            SecondKey = "NONE",
         },
 
         -- A key to crouch, and to stand up again. It works while you're walking around.
         Crouch = {
             Enabled = true,
             Key = "LEFT_CONTROL",
+            SecondKey = "NONE",
         },
 
         -- Keys that press the main button for you, for what you're pointing at or have selected. The buttons show which
@@ -159,17 +170,20 @@ return {
 
             -- Continues a conversation.
             ContinueKey = "SPACE",
+            SecondContinueKey = "NONE",
 
             -- Presses the main button for ores, tools and menus: it works on and stores ores, and takes out, repairs
             -- and crafts tools. Hold it to unlock things. With Quick Action held too, it stores small ores, delivers,
             -- sells, buys and enjoys. Quick Action is Left Shift, unless you change it in the game's settings.
             ActionKey = "SPACE",
+            SecondActionKey = "NONE",
         },
 
         -- With Quick Action held, discards an ore in the ore box or on the Workbench. The game still asks first.
         DiscardOre = {
             Enabled = true,
             Key = "X",
+            SecondKey = "NONE",
         },
 
         -- Our own version of the bar at the top of the ore box. Turn this off to get the game's back.
@@ -188,6 +202,7 @@ return {
 
             -- Shrinks the bar to a small button, and brings it back.
             ToggleKey = "J",
+            SecondToggleKey = "NONE",
 
             -- How big the button is when the bar is minimized.
             -- "Small" matches the trash can at the ore box, "Medium" matches the X that closes menus,

@@ -12,6 +12,8 @@
 
 require("KeyRow") -- adds Matrix's folder
 
+local ActionKeys = require("Framework.ActionKeys")
+local Cap = require("Framework.Cap")
 local Changing = require("Changing")
 local Config = require("Config")
 local Icons = require("Framework.Icons")
@@ -21,6 +23,7 @@ local Loading = require("Loading")
 local Localization = require("Localization")
 local ModList = require("ModList")
 local Picture = require("Framework.Picture")
+local OwnKeyPair = require("Framework.OwnKeyPair")
 local Pieces = require("Framework.Pieces")
 local SettingRow = require("Framework.SettingRow")
 local SettingsScreen = require("Framework.SettingsScreen")
@@ -36,6 +39,7 @@ local MODS_FOLDER = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\
 local LAYER = 2000 -- above everything else
 local INFO_ICON, SETTINGS_ICON = "JewelryDesign_GearGem", "Cog" -- for a mod that doesn't have its own
 local KEYS_ICON = "Key"
+local UNBOUND = "NONE"
 local FRAMES_TO_CHANGE = 2
 local MATRIX = "GemcowMatrix"
 local IS_MATRIX_ON = Loading.IsOn(MODS_FOLDER, MATRIX) -- once, since turning it off needs a restart
@@ -121,6 +125,35 @@ local function Reopen()
     end)
 end
 
+-- A key, with a box for its second one if it can have that. Look is what MakeRow has so far.
+local function MakeKeyRow(page, mod, setting, look, owner)
+    look.Value, look.IsAny = setting.Value:upper(), setting.IsAnyKey
+    look.Explain = ((setting.Description or "") .. " " .. Say("Key.Unbind")):gsub("^ ", "")
+    look.OnCant = function(key) page.Screen:Explain(Say("Problem.CantUseKey", { key = key })) end
+    local second = setting.Second
+    if not second then return SettingRow.Keybind(owner, look) end
+    look.Value = OwnKeyPair.Both(look.Value, second.Value:upper())
+    look.Default = look.Default and OwnKeyPair.Both(look.Default, UNBOUND)
+    function look.OnChange(keys, _, place)
+        local first, other = OwnKeyPair.Split(keys)
+        if place and ActionKeys.IsSame(first, other) then
+            page.Screen:Explain(Say("Problem.SameKey", { key = Cap.NameOf(place == 1 and first or other) }))
+            return false
+        end
+        for _, change in ipairs({ { setting, first }, { second, other } }) do
+            local part, key = table.unpack(change)
+            local saved, problem = true, nil
+            if key ~= part.Value:upper() then saved, problem = Changing.Set(mod, part, key) end
+            if not saved then
+                page.Screen:Explain(problem)
+                return false
+            end
+        end
+        return true
+    end
+    return SettingRow.KeyPair(owner, look)
+end
+
 -- The row for one setting. Page has the Mods, their Keys, and the Screen once it's up.
 local function MakeRow(page, place, setting, owner)
     local mod = page.Mods[place]
@@ -145,12 +178,7 @@ local function MakeRow(page, place, setting, owner)
         if mod.Folder == MATRIX and open and IsLeft() ~= open.IsLeft then Reopen() end
         return saved
     end
-    if setting.IsKey then
-        look.Value, look.IsAny = setting.Value:upper(), setting.IsAnyKey
-        look.Explain = ((setting.Description or "") .. " " .. Say("Key.Unbind")):gsub("^ ", "")
-        look.OnCant = function(key) page.Screen:Explain(Say("Problem.CantUseKey", { key = key })) end
-        return SettingRow.Keybind(owner, look)
-    end
+    if setting.IsKey then return MakeKeyRow(page, mod, setting, look, owner) end
     if setting.IsNumber then
         look.Least, look.Most, look.Step, look.Unit = setting.Least, setting.Most, setting.Step, setting.Unit
         return SettingRow.Number(owner, look)

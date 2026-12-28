@@ -6,7 +6,8 @@
 
     Actions.Add({ What = "Storing the ore", Setting = "Key", Default = "SPACE", In = "Workbench", Context = context,
         Run = function })
-    - Setting is what the key is called in the feature's settings. Key is the key itself, if it's not from there.
+    - Setting is what the key is called in the feature's settings. It can have a second one (see ActionKeys). Key is
+      the key itself, if it's not from there.
     - GameKey is instead of those, for a key from the game's own settings. It's the path of the game's input action. If
       that has two keys, either works.
     - Default is the key to use if that one isn't a key.
@@ -30,7 +31,8 @@
     Actions.ReadGameKeys() does that for the game's keys too.
     Actions.KeysOf(action) is what to press for it, in order, with its first key that works. None if it's unbound or
     there's no room for it.
-    Actions.KeysOfRow(row) is the same for a row, or nil if nothing uses it, and whether there's no room for it.
+    Actions.KeysOfRow(row, key) is the same for a row, or nil if nothing uses it, and whether there's no room for it.
+    With a key, it's only for that one, if the row has two.
     Actions.LastKey() is the key that ran the last action, without Quick Action.
     Actions.IsGamePressing(button) is whether the game presses that button for the same key press by itself.
     Actions.Try(action) runs it for something other than its key, such as a button on the screen.
@@ -216,17 +218,18 @@ function Actions.KeysOf(action)
     return first and KeysFor(first.Level, first.Key) or {}
 end
 
--- The safe kind over the careful one, then a key that's set over one that isn't.
+-- The safe kind over the careful one, then a key that works over one that doesn't.
 local function IsBetter(use, mine)
     if not mine then return true end
     if (mine.IsCareful or false) ~= (use.IsCareful or false) then return mine.IsCareful end
-    return mine.Key == GameKeys.UNBOUND and use.Key ~= GameKeys.UNBOUND
+    return not mine.Level and use.Level ~= nil
 end
 
-function Actions.KeysOfRow(row)
+function Actions.KeysOfRow(row, key)
     local mine
     for _, use in ipairs(uses) do
-        if use.Row == row and #use.Actions > 0 and IsBetter(use, mine) then mine = use end
+        local isIt = use.Row == row and #use.Actions > 0 and (not key or use.Key == key)
+        if isIt and IsBetter(use, mine) then mine = use end
     end
     if not mine then return nil, false end
     if mine.Key == GameKeys.UNBOUND then return { mine.Key }, false end

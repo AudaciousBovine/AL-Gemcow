@@ -23,6 +23,7 @@
             "type": "key",
             "name": "Mod.ContinueKey",
             "setting": "Features.ActionHotkeys.ContinueKey",
+            "second": "Features.ActionHotkeys.SecondContinueKey",
             "default": "SPACE",
             "description": "Mod.ContinueKey.Info"
         },
@@ -30,6 +31,7 @@
             "type": "key",
             "name": "Mod.ActionKey",
             "setting": "Features.ActionHotkeys.ActionKey",
+            "second": "Features.ActionHotkeys.SecondActionKey",
             "default": "SPACE",
             "description": "Mod.ActionKey.Info"
         },
@@ -44,6 +46,7 @@
             "type": "key",
             "name": "Mod.LeftKey",
             "setting": "Features.SwitchStations.LeftKey",
+            "second": "Features.SwitchStations.SecondLeftKey",
             "default": "A",
             "description": "Mod.LeftKey.Info"
         },
@@ -51,6 +54,7 @@
             "type": "key",
             "name": "Mod.RightKey",
             "setting": "Features.SwitchStations.RightKey",
+            "second": "Features.SwitchStations.SecondRightKey",
             "default": "D",
             "description": "Mod.RightKey.Info"
         },
@@ -65,6 +69,7 @@
             "type": "key",
             "name": "Mod.PutDownKey",
             "setting": "Features.PutToolDown.Key",
+            "second": "Features.PutToolDown.SecondKey",
             "default": "W",
             "description": "Mod.PutDownKey.Info"
         },
@@ -79,6 +84,7 @@
             "type": "key",
             "name": "Mod.Back1Key",
             "setting": "Features.ToolSliders.Back1Key",
+            "second": "Features.ToolSliders.SecondBack1Key",
             "default": "Q",
             "description": "Mod.Back1Key.Info"
         },
@@ -86,6 +92,7 @@
             "type": "key",
             "name": "Mod.Forward1Key",
             "setting": "Features.ToolSliders.Forward1Key",
+            "second": "Features.ToolSliders.SecondForward1Key",
             "default": "E",
             "description": "Mod.Forward1Key.Info"
         },
@@ -93,6 +100,7 @@
             "type": "key",
             "name": "Mod.Back2Key",
             "setting": "Features.ToolSliders.Back2Key",
+            "second": "Features.ToolSliders.SecondBack2Key",
             "default": "Q",
             "description": "Mod.Back2Key.Info"
         },
@@ -100,6 +108,7 @@
             "type": "key",
             "name": "Mod.Forward2Key",
             "setting": "Features.ToolSliders.Forward2Key",
+            "second": "Features.ToolSliders.SecondForward2Key",
             "default": "E",
             "description": "Mod.Forward2Key.Info"
         },
@@ -114,6 +123,7 @@
             "type": "key",
             "name": "Mod.CycleBackKey",
             "setting": "Features.CycleBack.Key",
+            "second": "Features.CycleBack.SecondKey",
             "default": "G",
             "description": "Mod.CycleBackKey.Info"
         },
@@ -128,6 +138,7 @@
             "type": "key",
             "name": "Mod.DiscardKey",
             "setting": "Features.DiscardOre.Key",
+            "second": "Features.DiscardOre.SecondKey",
             "default": "X",
             "description": "Mod.DiscardKey.Info"
         },
@@ -156,6 +167,7 @@
             "type": "key",
             "name": "Mod.CharacterMenuKey",
             "setting": "Features.CharacterMenu.Key",
+            "second": "Features.CharacterMenu.SecondKey",
             "default": "TAB",
             "description": "Mod.CharacterMenuKey.Info"
         },
@@ -170,6 +182,7 @@
             "type": "key",
             "name": "Mod.CrouchKey",
             "setting": "Features.Crouch.Key",
+            "second": "Features.Crouch.SecondKey",
             "default": "LEFT_CONTROL",
             "modifiers": true,
             "description": "Mod.CrouchKey.Info"
@@ -297,6 +310,7 @@
             "type": "key",
             "name": "Mod.ToggleKey",
             "setting": "Features.CommissionsBar.ToggleKey",
+            "second": "Features.CommissionsBar.SecondToggleKey",
             "default": "J",
             "description": "Mod.ToggleKey.Info"
         },

@@ -16,14 +16,16 @@
     ExtraKeyRows.WithHint(words) is a key's description, with how to unbind it after.
 
     For our own settings screen: ExtraKeyRows.All() is the ones to show now, as they were given to Add. CanChange(info)
-    is whether its key can be, KeyOf(info) and DefaultOf(info) are its key now and at first, and Save(info, key)
-    saves one, and gives back whether it worked and what went wrong. Caps(owner, info, key) draws it.
+    is whether its key can be, KeyOf(info) and DefaultOf(info) are its key now and at first, and SecondOf(info) is its
+    second key, which starts out unbound. The game's page only shows the first. Save(info, key, second) saves them, or
+    only the first, and gives back whether it worked and what went wrong. Caps(owner, info, key) draws one.
 
     Picking a key and saving it are Gemcow Setting's own parts. Without that mod, the rows only show their keys.
 ]]
 
 local Actions = require("Framework.Actions")
 local Follow = require("Framework.Follow")
+local GameKeys = require("Framework.GameKeys")
 local Keycap = require("Framework.Keycap")
 local OurSettings = require("Framework.OurSettings")
 local Pieces = require("Framework.Pieces")
@@ -61,7 +63,7 @@ end
 
 -- The keycap, with one for what else to hold if it needs that. If too many things use the key, it says so instead.
 function ExtraKeyRows.Caps(owner, info, key)
-    local keys, isTaken = Actions.KeysOfRow(info.Name)
+    local keys, isTaken = Actions.KeysOfRow(info.Name, key)
     if isTaken then return Keycap.Words(owner, Text("Keybinds.Taken", { key = Keycap.NameOf(key) }), CAP_SCALE) end
     return (Keycap.Line(owner, keys or { key }, CAP_SCALE))
 end
@@ -76,7 +78,24 @@ end
 
 function ExtraKeyRows.DefaultOf(info) return OurSettings.About(info.Setting).default end
 
-function ExtraKeyRows.Save(info, key) return OurSettings.Save(info.Setting, key) end
+-- Where the second key is in config.lua, from mod.json.
+local function SecondSetting(info) return OurSettings.About(info.Setting).second end
+
+-- An older config.lua doesn't have any.
+function ExtraKeyRows.SecondOf(info)
+    local worked, key = pcall(OurSettings.Read, SecondSetting(info))
+    return worked and key or GameKeys.UNBOUND
+end
+
+-- Only what's different, since each one is saved by itself.
+function ExtraKeyRows.Save(info, key, second)
+    if second and second ~= ExtraKeyRows.SecondOf(info) then
+        local isSaved, problem = OurSettings.Save(SecondSetting(info), second)
+        if not isSaved then return false, problem end
+    end
+    if key == ExtraKeyRows.KeyOf(info) then return true end
+    return OurSettings.Save(info.Setting, key)
+end
 
 local function Redraw(except)
     for _, box in ipairs(boxes) do

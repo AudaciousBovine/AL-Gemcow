@@ -57,14 +57,18 @@ local function AddNumber(mod, name, description, path, range)
 end
 
 -- The same, but for a key. The config holds its name in UE4SS as text. isAny is for one that can be Shift, Ctrl or Alt.
-local function AddKey(mod, name, description, path, isAny)
+-- Second is where its second key is, if it can have one. That's only changed in Gemcow's look.
+local function AddKey(mod, name, description, path, isAny, second)
     local file = mod.Path .. "/config.lua"
-    local value, problem = Config.Read(file, path, "string")
-    table.insert(mod.Settings, {
-        Name = name, Description = description, Path = path, Value = value, IsKey = true, IsAnyKey = isAny,
-        Problem = problem,
-        Save = function(key) return Config.Write(file, path, key) end,
-    })
+    local function Read(from)
+        local value, problem = Config.Read(file, from, "string")
+        return { Name = name, Value = value, Problem = problem,
+            Save = function(key) return Config.Write(file, from, key) end }
+    end
+    local key, other = Read(path), second and Read(second)
+    key.Description, key.Path, key.IsKey, key.IsAnyKey = description, path, true, isAny
+    key.Second = other and not other.Problem and other or nil
+    table.insert(mod.Settings, key)
 end
 
 -- A button that runs one of the mod's own files. It runs inside this mod, and is read again for each press.
@@ -144,7 +148,8 @@ function ModInfo.Read(mod, text)
         elseif setting.type == "toggle" then
             ModInfo.AddToggle(mod, Words(setting.name) or path, Words(setting.description) or "", path)
         elseif setting.type == "key" then
-            AddKey(mod, Words(setting.name) or path, Words(setting.description) or "", path, setting.modifiers == true)
+            AddKey(mod, Words(setting.name) or path, Words(setting.description) or "", path, setting.modifiers == true,
+                Text(setting.second))
         elseif setting.type == "choice" then
             local choices = {}
             for _, choice in ipairs(type(setting.choices) == "table" and setting.choices or {}) do
