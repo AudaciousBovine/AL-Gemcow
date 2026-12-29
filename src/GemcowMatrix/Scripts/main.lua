@@ -2,7 +2,7 @@
     Gemcow Matrix
     Quality of life for Abyssal Lapidary. Settings are in config.lua, one folder up.
 
-    main.lua loads the settings and starts each feature.
+    main.lua loads the settings and starts each feature. It does that all on the game's thread (see the bottom).
     Each feature is its own file and is listed in FEATURES below, with a dot after each folder's name.
 
     Framework: shared code the features use.
@@ -60,6 +60,8 @@ local function Attempt(what, fn)
     return worked
 end
 
+local FRAMES_TO_WAIT = 2 -- so this file is done on UE4SS's own thread before anything runs on the game's
+
 local running = {}
 local config = { Enabled = false, Features = {} }
 
@@ -94,8 +96,6 @@ local function ActiveSettings(name)
     return nil
 end
 
-LoadConfig()
-
 -- For one of our settings that was just changed on the game's Settings, so the page can show it. LoadConfig still sees
 -- the change when the menu closes, and tells the features then.
 local function LoadKeys()
@@ -106,45 +106,54 @@ local function LoadKeys()
     require("Framework.Actions").ReadKeys()
 end
 
--- Keeps track of what's happening, for the features to ask. Each change is written to the log.
-local watching, problem = pcall(function()
-    local State = require("Framework.State.State")
-    State.Follow(function()
-        if config.Enabled then Log("STATE " .. State.Describe()) end
-    end)
-    require("Framework.State.Watch").Start(Log)
-end)
-if not watching then Log("State could not start: " .. tostring(problem)) end
+-- Everything starts in one go on the game's thread. UE4SS runs this file on its own thread, and doesn't stop the game's
+-- thread from running our code at the same time. If a feature drew something while others were still loading, both
+-- used the same memory and the game could crash.
+local function Start()
+    LoadConfig()
 
-for _, path in ipairs(FEATURES) do
-    local name = path:match("[^.]+$")
-    name = SETTINGS[name] or name
-    local ok, err = pcall(function()
-        local feature = require(path)
-        feature.Start({
-            Log = Log,
-            Attempt = Attempt,
-            Active = function() return ActiveSettings(name) end,
-            Reload = LoadConfig,
-        })
-        running[#running + 1] = feature
+    -- Keeps track of what's happening, for the features to ask. Each change is written to the log.
+    local watching, problem = pcall(function()
+        local State = require("Framework.State.State")
+        State.Follow(function()
+            if config.Enabled then Log("STATE " .. State.Describe()) end
+        end)
+        require("Framework.State.Watch").Start(Log)
     end)
-    Log(ok and (path .. " ready.") or (path .. " could not start: " .. tostring(err)))
+    if not watching then Log("State could not start: " .. tostring(problem)) end
+
+    for _, path in ipairs(FEATURES) do
+        local name = path:match("[^.]+$")
+        name = SETTINGS[name] or name
+        local ok, err = pcall(function()
+            local feature = require(path)
+            feature.Start({
+                Log = Log,
+                Attempt = Attempt,
+                Active = function() return ActiveSettings(name) end,
+                Reload = LoadConfig,
+            })
+            running[#running + 1] = feature
+        end)
+        Log(ok and (path .. " ready.") or (path .. " could not start: " .. tostring(err)))
+    end
+
+    Attempt("Starting the keys", function()
+        require("Framework.Actions").Start()
+        require("Framework.OurSettings").OnSaved = LoadKeys
+    end)
+
+    -- Read the config again when a save loads and when the pause menu closes. PauseMenu also does it as soon as
+    -- Settings or Mod Configuration closes on it.
+    -- State counts both menus as System. The pause menu doesn't always run its own function for closing. The settings
+    -- can also be opened from the main menu, so closing them there counts too.
+    local State = require("Framework.State.State")
+    local wasInMenu, wasInSettings = false, false
+    State.Follow(function()
+        local isInMenu, isInSettings = State.Is("System"), State.IsIn("Pause Menu")
+        if wasInMenu and not isInMenu or wasInSettings and not isInSettings then LoadConfig() end
+        wasInMenu, wasInSettings = isInMenu, isInSettings
+    end)
 end
 
-Attempt("Starting the keys", function()
-    require("Framework.Actions").Start()
-    require("Framework.OurSettings").OnSaved = LoadKeys
-end)
-
--- Read the config again when a save loads and when the pause menu closes. PauseMenu also does it as soon as Settings or
--- Mod Configuration closes on it.
--- State counts both menus as System. The pause menu doesn't always run its own function for closing. The settings can
--- also be opened from the main menu, so closing them there counts too.
-local State = require("Framework.State.State")
-local wasInMenu, wasInSettings = false, false
-State.Follow(function()
-    local isInMenu, isInSettings = State.Is("System"), State.IsIn("Pause Menu")
-    if wasInMenu and not isInMenu or wasInSettings and not isInSettings then LoadConfig() end
-    wasInMenu, wasInSettings = isInMenu, isInSettings
-end)
+ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function() Attempt("Starting Matrix", Start) end)
