@@ -6,7 +6,7 @@
     Look.lua remembers how the pieces look, Frames.lua has them on the screen, and SettingsWindow.lua changes
     them. IconPicker.lua is the grid of icons, and History.lua is for Undo.
     Presets.lua saves layers to use again, and PresetPicker.lua shows them.
-    HideUI.lua hides the game's own windows.
+    HideUI.lua hides the game's own windows, and ClickSheet.lua stops clicks from reaching them.
 
     Everything that draws, drags or pauses is in Gemcow Matrix, in its Framework folder, so Bezel needs that
     mod too.
@@ -32,6 +32,7 @@ end
 require("Framework.Localization").UseFolder(modFolder)
 Log("Using the pieces from Gemcow Matrix.")
 
+local ClickSheet = require("ClickSheet")
 local Frames = require("Frames")
 local Freeze = require("Framework.Freeze")
 local HideUI = require("HideUI")
@@ -64,6 +65,11 @@ end
 
 local function IsInUse() return Frames.AreShown() or HideUI.IsHidden() end
 
+local function UpdateSheet()
+    local isInUse = IsInUse()
+    ClickSheet.Set(isInUse, isInUse and Player() or nil)
+end
+
 -- Paused while anything of ours is up or the game's UI is hidden, if that's on in the config.
 local function UpdateFreeze()
     local settings = config.Features and config.Features.Freeze
@@ -72,6 +78,12 @@ local function UpdateFreeze()
     else
         Freeze.Off(Player())
     end
+end
+
+-- For whenever something of ours goes up or away.
+local function OnChange()
+    UpdateSheet()
+    UpdateFreeze()
 end
 
 -- The frames go first, so closing the settings doesn't pause the game for them again.
@@ -83,12 +95,12 @@ end
 local function OnShowFrames()
     if Frames.AreShown() then
         PutAway()
-        UpdateFreeze()
+        OnChange()
         return "Frames hidden."
     end
     if not ActiveSettings() then return "Frames are off in config.lua." end
     Frames.Show(Player())
-    UpdateFreeze()
+    OnChange()
     return "Frames shown."
 end
 
@@ -99,7 +111,7 @@ local function OnSettings()
     end
     if not ActiveSettings() then return "Frames are off in config.lua." end
     SettingsWindow.Open(Player(), ActiveSettings())
-    UpdateFreeze()
+    OnChange()
     return "Settings opened."
 end
 
@@ -119,6 +131,7 @@ local function OnEscape()
     if not IsInUse() then return end
     PutAway()
     HideUI.Show()
+    UpdateSheet()
     UnfreezeAfter("Escape", LONGEST_HOLD)
     Log("Put away with Escape.")
 end
@@ -126,14 +139,16 @@ end
 local function OnHideUI()
     if HideUI.IsHidden() then
         HideUI.Show()
-        UpdateFreeze()
+        OnChange()
         return "The game's UI is back."
     end
     local settings = config.Features and config.Features.HideUI
     if not (config.Enabled and settings and settings.Enabled) then return "Hiding the UI is off in config.lua." end
     Player() -- there's nothing to hide before a save is loaded
-    HideUI.Hide(function(address) return Frames.IsOurs(address) or SettingsWindow.IsOurs(address) end)
-    UpdateFreeze()
+    HideUI.Hide(function(address)
+        return Frames.IsOurs(address) or SettingsWindow.IsOurs(address) or ClickSheet.IsOurs(address)
+    end)
+    OnChange()
     return "The game's UI is hidden."
 end
 
