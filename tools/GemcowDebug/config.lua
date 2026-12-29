@@ -31,6 +31,9 @@ return {
         -- Writes each line you can pick in a conversation, and when they change. Lines start with TALK.
         TalkLogger = { Enabled = true },
 
+        -- Counts what's still blurry behind the main menu, for the first 20 seconds. Lines start with SCENE.
+        SceneLogger = { Enabled = true },
+
         -- These do nothing. They're for trying number settings in the Mod Configuration Menu.
         TestNumbers = { Whole = 50, Decimal = 0.5, Below = -3, Outside = 250 },
     },

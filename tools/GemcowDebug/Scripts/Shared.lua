@@ -20,7 +20,7 @@ function Shared.IsShowing(widget)
         and (widget:IsInViewport() or Shared.IsReal(widget:GetParent()))
 end
 
--- The player's controller, or nil. The main menu has one too, of another kind.
+-- The player's controller, or nil. The main menu's is the same kind, but its Pawn is BP_MenuPawn_C.
 function Shared.Controller()
     return Shared.IsReal(controller) and controller or nil
 end

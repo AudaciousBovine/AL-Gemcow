@@ -6,7 +6,8 @@
 
 local TAG = "[GemcowDebug] "
 local DEFAULT_KEY = "F9"
-local FEATURES = { "Mark", "HatchLogger", "KeyLogger", "StateLogger", "GameLogger", "MenuLogger", "TalkLogger" }
+local FEATURES = { "Mark", "HatchLogger", "KeyLogger", "StateLogger", "GameLogger", "MenuLogger", "TalkLogger",
+    "SceneLogger" }
 
 local Shared = require("Shared")
 
