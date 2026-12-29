@@ -50,6 +50,8 @@ local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", K
     MenuKeys = "MainMenu", GameSettingsPage = "MainMenu", PauseMenu = "MainMenu",
     SaveMenu = "MainMenu", SaveBackup = "SaveSystem", SaveKeeper = "SaveSystem" }
 
+local CONTROLLER = "BP_GCMCPlayerController_C"
+
 local configPath = ModsFolder.HOME .. "/config.lua"
 
 local function Log(text) print(TAG .. text .. "\n") end
@@ -153,4 +155,11 @@ local function Start()
     end)
 end
 
-Startup.Begin("GemcowMatrix", Log, Start, "GemcowSetting")
+-- The main menu can already be open, with its scene still blurry. So hide that before waiting for Gemcow Setting.
+local function HideScene()
+    LoadConfig()
+    local player = ActiveSettings("MainMenu") and FindFirstOf(CONTROLLER)
+    if player and player:IsValid() then require("Framework.Curtain").Down(player, Log) end
+end
+
+Startup.Begin("GemcowMatrix", Log, Start, "GemcowSetting", HideScene)

@@ -10,6 +10,7 @@
 
 local BehindSettings = require("Features.MainMenu.BehindSettings")
 local ContinueCard = require("Features.MainMenu.ContinueCard")
+local Curtain = require("Framework.Curtain")
 local Fade = require("Framework.Fade")
 local Follow = require("Framework.Follow")
 local MenuActions = require("Features.MainMenu.MenuActions")
@@ -25,6 +26,7 @@ local Soon = require("Framework.Soon")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
+local WhenSharp = require("Framework.WhenSharp")
 
 local MainMenu = {}
 
@@ -66,6 +68,12 @@ local function TakeDown()
     shown.Menu:Remove()
     shown.Over:Show()
     shown = nil
+end
+
+-- For when ours doesn't work.
+local function GiveBack()
+    TakeDown() -- first, so it doesn't fade in when the black screen lifts
+    Curtain.Lift(Style.Fade.In)
 end
 
 local Run -- everything goes through this, and if something doesn't work, the game's own menu comes back
@@ -162,16 +170,24 @@ end
 -- A moment later, so everything that changed together is only looked at once.
 local RefreshSoon = Soon(FRAMES_TO_SETTLE, function() Run("Refreshing the main menu", Refresh) end)
 
--- Hidden until the screen can be seen, or the fade would be over before the black is gone.
+-- The black screen stays up until the scene behind the menu is sharp. The menu fades in as soon as that lifts, whether
+-- it was sharp or it took too long.
 local function FadeInWhenReady()
     local mine = shown
-    Fade.WhenSmooth(Style.Fade.Beat, function(waited)
+    local function FadeIn()
         if shown ~= mine or mine.IsLeaving then return end
         Run("Fading in the main menu", function()
             mine.Menu:FadeLogo(true, Style.Fade.Slow)
             mine.Menu:FadeButtons(true, Style.Fade.Slow)
         end)
-        log(("Fading in the main menu, after waiting %.2f seconds for the screen."):format(waited))
+    end
+    -- Without one, wait until the screen can be seen, or the fade would be over before the game's own black is gone.
+    if not Curtain.WhenLifted(FadeIn) then return Fade.WhenSmooth(Style.Fade.Beat, FadeIn) end
+    attempt("Looking for when the scene is sharp", function()
+        WhenSharp(Curtain.IsDown, function(waited, most)
+            log(("The scene is sharp after %.2f seconds. At most %d were sharpening."):format(waited, most))
+            Curtain.Lift(Style.Fade.Slow)
+        end)
     end)
 end
 
@@ -181,12 +197,13 @@ local function Show(menu, isOpening)
     TakeDown()
     Run("Showing the main menu", function()
         local player = menu:GetOwningPlayer()
+        if isOpening then attempt("Putting up the black screen", function() Curtain.Down(player, log) end) end
         shown = { Over = OverGame.New(menu), Player = player, Buttons = {},
             Menu = MenuPieces.New(player, RefreshSoon) }
         attempt("Adding Continue's card", function() shown.Card = ContinueCard.New(shown.Menu, attempt, log) end)
         Refresh()
         shown.Over:Hide(menu)
-        OwnButton.Watch(shown.Menu:Holder(), shown.Buttons, player, attempt, TakeDown)
+        OwnButton.Watch(shown.Menu:Holder(), shown.Buttons, player, attempt, GiveBack)
         if isOpening then
             FadeInWhenReady()
         else
@@ -226,7 +243,7 @@ local function OnMenuOpens(menu) Show(menu, true) end
 
 function MainMenu.Start(context)
     attempt, log, isActive = context.Attempt, context.Log, context.Active
-    Run = OverGame.Runner("main menu", TakeDown, attempt, log)
+    Run = OverGame.Runner("main menu", GiveBack, attempt, log)
     NewGameWindow.Start(context)
     SaveMenu.AddBehind(FadeAll)
 

@@ -6,9 +6,10 @@
     same time. Both use the same memory, so that can crash the game. So while a mod loads, all it does is call this, as
     its last step.
 
-    - Startup.Begin(mod, log, start, needed) runs start on the game's thread once the mod is done loading. Then it posts
-      Ready, or Failed if there was an error. Mod is its folder's name. Needed is the folder of a mod to wait for first,
-      if there is one. It starts anyway if that one is missing, turned off or failed, or takes too long.
+    - Startup.Begin(mod, log, start, needed, first) runs start on the game's thread once the mod is done loading. Then
+      it posts Ready, or Failed if there was an error. Mod is its folder's name. Needed is the folder of a mod to wait
+      for first, if there is one. It starts anyway if that one is missing, turned off or failed, or takes too long.
+      First is for anything to do before the wait.
 
     Posts are UE4SS's shared variables. Nothing protects those from two threads either, so only use them on the game's.
     Gemcow Setting has a smaller one of its own, since it has to work without this mod. Both use the same POST.
@@ -40,10 +41,14 @@ local function MustWait(needed, waited, log)
     return true
 end
 
-function Startup.Begin(mod, log, start, needed)
+function Startup.Begin(mod, log, start, needed, first)
     local since
     local function Look()
-        since = since or os.clock()
+        if not since then
+            since = os.clock()
+            local worked, problem = pcall(first or function() end)
+            if not worked then log("Getting ready to start didn't work: " .. tostring(problem)) end
+        end
         if needed then
             local worked, answer = pcall(MustWait, needed, os.clock() - since, log)
             if not worked then log("Waiting for " .. needed .. " didn't work: " .. tostring(answer)) end
