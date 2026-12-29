@@ -13,6 +13,7 @@
 
 local MenuButton = require("MenuButton")
 local OldPage = require("OldPage")
+local Startup = require("Startup")
 local Tools = require("Tools")
 
 local hasNewPage, NewPage = pcall(require, "NewPage") -- it can't load without Gemcow Matrix
@@ -29,6 +30,7 @@ local MENUS = {
 local MENU_BUTTON_PATH = "/Game/AGCMC/MenuAndSetting/WBP_MenuButton.WBP_MenuButton_C"
 local CLICK_FUNCTION = "BndEvt__WBP_MenuButton_WBP_GCMCButton_" -- ends in a number that updates can change
 
+local ANY_CONTROLLER = "/Script/Engine.PlayerController"
 local PAGE_PATH = MENUS[1].Path -- the Settings page is part of the pause menu
 local OPEN_SETTINGS = "BndEvt__WBP_PauseMenu_Button_Setting_K2Node_" -- what pressing Settings runs
 
@@ -92,7 +94,13 @@ local function Connect()
     end
 end
 
--- The menus may not be loaded yet, so try again each time the player takes control.
-RegisterHook("/Script/Engine.PlayerController:ClientRestart", function() Attempt("Connecting", Connect) end)
-ExecuteInGameThread(function() Attempt("Connecting", Connect) end)
-Log("Ready.")
+-- The menus may not be loaded yet, so try again a frame after each new controller. There's one for each save, and one
+-- for the main menu. Don't hook the engine's functions for this, since that can crash a mod that listens for keys.
+local function Start()
+    NotifyOnNewObject(ANY_CONTROLLER, function()
+        ExecuteInGameThreadAfterFrames(1, function() Attempt("Connecting", Connect) end)
+    end)
+    Connect()
+end
+
+Startup.Begin("GemcowSetting", Log, Start)
