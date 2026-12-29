@@ -45,15 +45,6 @@ local listed = {} -- buttons with a script
 local log -- from the last Read
 local places = {} -- for ones that are on the game's menu: the mod's folder, their number and what they can say
 
--- UE4SS loads a mod if it has an enabled.txt, or if mods.txt lists it with a 1.
-local function IsOn(folder, list)
-    if Files.Read(ModsFolder.PATH .. "/" .. folder .. "/enabled.txt") then return true end
-    for line in list:gmatch("[^\r\n]+") do
-        if line:match("^%s*([^;:]-)%s*:%s*1%s*$") == folder then return true end
-    end
-    return false
-end
-
 local function Text(value) return type(value) == "string" and value ~= "" and value or nil end
 
 -- One of the mod's own is loaded once there's a menu to put it on. The game's is only a path.
@@ -80,11 +71,10 @@ end
 function MenuList.Read(toLog)
     log = toLog
     listed, places = {}, {}
-    local list = Files.Read(ModsFolder.PATH .. "/mods.txt") or ""
     for folder, inside in pairs(ModsFolder.All()) do
         local text = type(inside) == "table" and Files.Read(ModsFolder.PATH .. "/" .. folder .. "/mod.json")
         -- Most mods don't have any, so only look closer at the ones that do.
-        if text and text:find('"menuButtons"', 1, true) and IsOn(folder, list) then
+        if text and text:find('"menuButtons"', 1, true) and ModsFolder.IsOn(folder) then
             local info, problem = Json.Read(text)
             local buttons = type(info) == "table" and info.menuButtons
             if type(buttons) ~= "table" then

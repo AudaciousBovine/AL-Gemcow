@@ -2,7 +2,8 @@
     Gemcow Matrix
     Quality of life for Abyssal Lapidary. Settings are in config.lua, one folder up.
 
-    main.lua loads the settings and starts each feature. It does that all on the game's thread (see the bottom).
+    main.lua loads the settings and starts each feature. It does that all on the game's thread, once Gemcow Setting is
+    ready (see Startup).
     Each feature is its own file and is listed in FEATURES below, with a dot after each folder's name.
 
     Framework: shared code the features use.
@@ -12,6 +13,7 @@
 
 local Files = require("Framework.Files")
 local ModsFolder = require("Framework.ModsFolder")
+local Startup = require("Framework.Startup")
 
 local TAG = "[GemcowMatrix] "
 local FEATURES = {
@@ -59,8 +61,6 @@ local function Attempt(what, fn)
     return worked
 end
 
-local FRAMES_TO_WAIT = 2 -- so this file is done on UE4SS's own thread before anything runs on the game's
-
 local running = {}
 local config = { Enabled = false, Features = {} }
 
@@ -105,9 +105,7 @@ local function LoadKeys()
     require("Framework.Actions").ReadKeys()
 end
 
--- Everything starts in one go on the game's thread. UE4SS runs this file on its own thread, and doesn't stop the game's
--- thread from running our code at the same time. If a feature drew something while others were still loading, both
--- used the same memory and the game could crash.
+-- Everything starts in one go. If a feature drew something while others were still loading, the game could crash.
 local function Start()
     LoadConfig()
 
@@ -155,4 +153,4 @@ local function Start()
     end)
 end
 
-ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function() Attempt("Starting Matrix", Start) end)
+Startup.Begin("GemcowMatrix", Log, Start, "GemcowSetting")
