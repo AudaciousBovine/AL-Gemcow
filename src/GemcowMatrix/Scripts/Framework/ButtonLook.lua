@@ -8,6 +8,7 @@
     - ButtonLook.ShowSideLines(button, isShown) is for the thin lines beside a picked tab's words.
 ]]
 
+local OwnTooltip = require("Framework.OwnTooltip")
 local Panel = require("Framework.Panel")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
@@ -110,6 +111,7 @@ function ButtonLook.Draw(button, owner, look)
     button.Button = Pieces.Plain("Button", owner)
     button.Button.IsFocusable = false
     button.Button:SetBackgroundColor(COLOURS.Clear)
+    if look.Hover then OwnTooltip.Add(owner, button.Button, look.Hover) end
 
     local back = look.Back or size.Back
     local isRaised = size.Raised and back == "Frame"

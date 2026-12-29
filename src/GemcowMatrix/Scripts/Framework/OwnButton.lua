@@ -7,7 +7,8 @@
       path, or one that's already loaded), OnClick, its Kind from Style.Button (Menu if it's left out), and Left to put
       it all at the left side. Then the words line up with each other, with or without an icon. The Window kind also
       needs a Width, which is the smallest it can be. Back is for a different one than its kind has. Kind can also be
-      the sizes themselves. Angle turns the icon, and WrapAt is how wide a line of its words can be.
+      the sizes themselves. Angle turns the icon, and WrapAt is how wide a line of its words can be. Hover is what
+      pointing at it says.
     - button:Pick(isPicked) shows it as the picked one, for the kinds that can be, such as tabs.
     - button:Fit() makes one of the Window kind wider if its words need it, and gives back how wide it is. Only works
       once it's on the screen.

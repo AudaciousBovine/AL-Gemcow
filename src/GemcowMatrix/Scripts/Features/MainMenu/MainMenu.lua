@@ -23,6 +23,7 @@ local OwnButton = require("Framework.OwnButton")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
 local SaveMenu = require("Features.SaveSystem.SaveMenu")
+local SettingButton = require("Features.MainMenu.SettingButton")
 local Soon = require("Framework.Soon")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
@@ -134,7 +135,9 @@ local function WhatToShow(menu, player)
     local align = isActive().Align
     local big, small, words = {}, {}, { align }
     for _, info in ipairs(BIG) do big[#big + 1] = LookFor(info, menu, player) end
-    for _, info in ipairs(MenuList.Buttons(menu, NUMBERS)) do big[#big + 1] = LookForTheirs(info) end
+    local theirs = MenuList.Buttons(menu, NUMBERS)
+    for _, info in ipairs(theirs) do big[#big + 1] = LookForTheirs(info) end
+    big[#big + 1] = SettingButton.Look(theirs, menu)
     MenuList.Sort(big)
     for _, info in ipairs(SMALL) do
         local look = LookFor(info, menu, player)
@@ -143,7 +146,7 @@ local function WhatToShow(menu, player)
     end
     for _, look in ipairs(big) do
         look.Left = align == "Left"
-        words[#words + 1] = look.Words
+        words[#words + 1] = look.Words .. (look.IsOff and " (off)" or "")
     end
     for _, look in ipairs(small) do words[#words + 1] = look.Words end
     return big, small, table.concat(words, "\n")
