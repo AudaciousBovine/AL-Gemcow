@@ -4,8 +4,9 @@
     picked, with a button to load it.
 
     - PlaythroughPage.New(owner, canvas, playthrough, look) puts one on a "CanvasPanel". Playthrough is from SaveNotes.
-      Look has its Height, From, which is where the card slides in from (X and Y, from its own place), OnLoad(note), and
-      the Log.
+      Look has its Height, From, which is where the card slides in from (X and Y, from its own place), OnLoad(note),
+      OnRenamed(), Attempt, and the Log.
+    - page:Cancel() stops typing a new name. Gives back whether there was anything to stop.
     - PlaythroughPage.WIDTH is how wide it is.
     - page.Buttons are for OwnButton.Watch, along with the page itself, which moves the card.
 ]]
@@ -16,6 +17,7 @@ local OwnScroll = require("Framework.OwnScroll")
 local Panel = require("Framework.Panel")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
+local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
 local SaveCard = require("Features.SaveCard.SaveCard")
 local SaveLook = require("Features.SaveCard.SaveLook")
 local Slide = require("Framework.Slide")
@@ -69,13 +71,26 @@ local function OfKind(playthrough, kind)
     return found
 end
 
+local function DrawCard(self)
+    local note, playthrough = self.Picked, self.Playthrough.Name
+    local save = SaveLook.Of(self.Owner, playthrough, note, self.Log)
+    save.Buttons = { { Words = Text("Saves.Load"), Icon = LOAD_ICON, OnClick = function() self.OnLoad(note) end } }
+    save.Most = PlaythroughNames.MOST
+    save.OnRename = function(name)
+        if not self.Attempt("Renaming " .. playthrough, function() PlaythroughNames.Set(playthrough, name) end) then
+            return
+        end
+        self.OnRenamed()
+        DrawCard(self)
+    end
+    self.Card:Draw(save)
+end
+
 function PlaythroughPage:Pick(note)
     if self.Picked == note then return end
     self.Picked = note
     for button, its in pairs(self.Rows) do button:Pick(its == note) end
-    local save = SaveLook.Of(self.Owner, self.Playthrough.Name, note, self.Log)
-    save.Buttons = { { Words = Text("Saves.Load"), Icon = LOAD_ICON, OnClick = function() self.OnLoad(note) end } }
-    self.Card:Draw(save)
+    DrawCard(self)
 end
 
 local function MakeRow(self, note)
@@ -125,7 +140,8 @@ end
 
 function PlaythroughPage.New(owner, canvas, playthrough, look)
     local self = setmetatable({ Owner = owner, Canvas = canvas, Playthrough = playthrough, OnLoad = look.OnLoad,
-        Log = look.Log, Rows = {}, Buttons = {}, Fading = {} }, PlaythroughPage)
+        OnRenamed = look.OnRenamed, Attempt = look.Attempt, Log = look.Log, Rows = {}, Buttons = {},
+        Fading = {} }, PlaythroughPage)
     for i, info in ipairs(LISTS) do
         MakeList(self, info, Style.SaveCard.Width + LIST_GAP + (i - 1) * (LIST_WIDTH + LIST_GAP), look.Height)
     end
@@ -148,5 +164,7 @@ function PlaythroughPage:Look(seconds)
     self.ListFade:Look(seconds)
     return false
 end
+
+function PlaythroughPage:Cancel() return self.Card:Cancel() end
 
 return PlaythroughPage

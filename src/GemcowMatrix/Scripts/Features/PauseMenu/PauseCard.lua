@@ -13,6 +13,7 @@
 local DifficultyChange = require("Features.Difficulty.DifficultyChange")
 local DifficultyData = require("Features.Difficulty.DifficultyData")
 local EscapeGuard = require("Framework.EscapeGuard")
+local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
 local RunInfo = require("Features.SaveCard.RunInfo")
 local SaveCard = require("Features.SaveCard.SaveCard")
 local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
@@ -63,7 +64,7 @@ local function Read(self, window)
     if not game then error("the game's difficulty wasn't found", 0) end
     local info = DifficultyData.InfoFor(game.SelectedDifficulty)
     local difficulty, rows = DifficultyData.WordsOn(game[info.Button]), RowsFor(self, window)
-    return { Name = RunInfo.Name(), Rows = rows, IsLocked = game.DifficultyLocked,
+    return { Name = PlaythroughNames.Shown(RunInfo.Playthrough()), Rows = rows, IsLocked = game.DifficultyLocked,
         Picture = DifficultyData.Picture(info),
         Does = { Name = difficulty, Rows = DifficultyData.Rows(game) },
         Buttons = not game.DifficultyLocked and {

@@ -3,7 +3,7 @@
     How the save you're playing is going, read from the game. That only works while a save is loaded, but the rows can
     also be for one that we wrote down (see SaveNotes).
 
-    - RunInfo.Name() is what the save is called, without what the game adds to an automatic one.
+    - RunInfo.Playthrough() is which playthrough it is, by the name of its files (see PlaythroughNames).
     - RunInfo.Rows(owner, log, note) is your funds, license and codex, as rows for IconRow. One that can't be read is
       left out, and the log says why. Owner is any window, to load our own icon for. Note is for a save that isn't the
       one you're playing. RunInfo.Named(owner, log, note) is the same ones by name: Funds, License and Codex.
@@ -65,8 +65,8 @@ function RunInfo.IsTimeLost()
     return Pieces.IsReal(screen) and screen.HourbanePlayerIntensity > TIME_LOST
 end
 
-function RunInfo.Name()
-    return SaveNames.ToShown((SaveNames.Split(Get("EMSObject").CurrentSaveGameName:ToString())))
+function RunInfo.Playthrough()
+    return (SaveNames.Split(Get("EMSObject").CurrentSaveGameName:ToString()))
 end
 
 function RunInfo.Named(owner, log, note)

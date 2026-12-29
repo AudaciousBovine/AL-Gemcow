@@ -138,8 +138,17 @@ local function ShowList(isShown)
     open.List:SetVisibility(isShown and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
 end
 
+local function Put(canvas, piece, x, y, width, height)
+    local slot = canvas:AddChildToCanvas(piece)
+    slot:SetPosition({ X = x, Y = y })
+    slot:SetSize({ X = width, Y = height })
+end
+
+local FillList -- needs OpenPage, which is further down
+
 local function BackToList()
-    open.Page = nil
+    if open.IsRenamed then FillList(open.Screen:Holder()) end
+    open.Page, open.IsRenamed = nil, nil
     open.PageSpace:ClearChildren()
     ShowList(true)
     SetButtons(open.Return)
@@ -150,10 +159,39 @@ end
 local function OpenPage(playthrough, x, y)
     ShowList(false)
     open.Page = PlaythroughPage.New(open.Screen:Holder(), open.PageSpace, playthrough, { Height = PAGE_HEIGHT,
-        From = { X = x, Y = y - open.List:GetScrollOffset() }, Log = log,
+        From = { X = x, Y = y - open.List:GetScrollOffset() }, Attempt = attempt, Log = log,
+        OnRenamed = function() open.IsRenamed = true end,
         OnLoad = function(note) Run("Asking to load a save", function() AskToLoad(playthrough, note) end) end })
     SetButtons(open.Return, open.Page)
     HoldEscape()
+end
+
+-- In the middle from top to bottom, if there are too few to fill it.
+function FillList(owner)
+    local playthroughs = open.Playthroughs
+    local rows = math.ceil(#playthroughs / ACROSS)
+    local tall = rows * CARD.Height + (rows - 1) * GAP
+    local above = math.max(0, (PAGE_HEIGHT - tall) // 2)
+    local space = Pieces.Plain("CanvasPanel", owner)
+    open.List:ClearChildren()
+    open.Cards = {}
+    space:SetVisibility(Pieces.ONLY_INSIDE)
+    open.List:AddChild(Pieces.InBox(owner, space, LIST_WIDTH, above + tall))
+    for i, playthrough in ipairs(playthroughs) do
+        local isAlone = i == #playthroughs and i % ACROSS == 1 -- the last one, with none beside it
+        local x = isAlone and (LIST_WIDTH - CARD.Width) / 2 or (i - 1) % ACROSS * (CARD.Width + GAP)
+        local y = above + (i - 1) // ACROSS * (CARD.Height + GAP)
+        local save = SaveLook.Of(owner, playthrough.Name, playthrough.Main, log)
+        local piece, button, name = PlaythroughCard.New(owner, save, function()
+            Run("Opening a playthrough", function() OpenPage(playthrough, LIST_LEFT + x, y) end)
+        end)
+        Put(space, piece, x, y, CARD.Width, CARD.Height)
+        open.Cards[#open.Cards + 1] = button
+        open.Cards[#open.Cards + 1] = { Look = function(_, seconds) -- never clicked itself
+            name:Look(seconds, button.IsOver)
+            return false
+        end }
+    end
 end
 
 local function Return()
@@ -164,14 +202,8 @@ end
 -- What moves it along each frame, and notices Escape. It's on the list for OwnButton.Watch, but is never clicked.
 local function Look()
     if not (open and open.Guard.IsBlocked and open.Guard:WasPressed()) then return false end
-    if open.Question then StopAsking() else BackToList() end
+    if open.Question then StopAsking() elseif not open.Page:Cancel() then BackToList() end
     return false
-end
-
-local function Put(canvas, piece, x, y, width, height)
-    local slot = canvas:AddChildToCanvas(piece)
-    slot:SetPosition({ X = x, Y = y })
-    slot:SetSize({ X = width, Y = height })
 end
 
 -- How much of its real size fits.
@@ -193,27 +225,6 @@ local function MakeStage(owner)
     return stage
 end
 
--- In the middle from top to bottom, if there are too few to fill it.
-local function FillList(owner, playthroughs)
-    local rows = math.ceil(#playthroughs / ACROSS)
-    local tall = rows * CARD.Height + (rows - 1) * GAP
-    local above = math.max(0, (PAGE_HEIGHT - tall) // 2)
-    local space = Pieces.Plain("CanvasPanel", owner)
-    space:SetVisibility(Pieces.ONLY_INSIDE)
-    open.List:AddChild(Pieces.InBox(owner, space, LIST_WIDTH, above + tall))
-    for i, playthrough in ipairs(playthroughs) do
-        local isAlone = i == #playthroughs and i % ACROSS == 1 -- the last one, with none beside it
-        local x = isAlone and (LIST_WIDTH - CARD.Width) / 2 or (i - 1) % ACROSS * (CARD.Width + GAP)
-        local y = above + (i - 1) // ACROSS * (CARD.Height + GAP)
-        local save = SaveLook.Of(owner, playthrough.Name, playthrough.Main, log)
-        local piece, button = PlaythroughCard.New(owner, save, function()
-            Run("Opening a playthrough", function() OpenPage(playthrough, LIST_LEFT + x, y) end)
-        end)
-        Put(space, piece, x, y, CARD.Width, CARD.Height)
-        open.Cards[i] = button
-    end
-end
-
 local function Draw(playthroughs)
     local owner = open.Screen:Holder()
     open.Screen:Cover(SHADE)
@@ -224,7 +235,8 @@ local function Draw(playthroughs)
     open.PageSpace:SetVisibility(Pieces.ONLY_INSIDE)
     Put(stage, open.List, LIST_LEFT, PAGE_TOP, LIST_WIDTH + OwnScroll.WIDTH, PAGE_HEIGHT)
     Put(stage, open.PageSpace, 0, PAGE_TOP, WIDTH, PAGE_HEIGHT)
-    FillList(owner, playthroughs)
+    open.Playthroughs = playthroughs
+    FillList(owner)
     open.Return = ReturnButton(owner, Text("Saves.Return"), function() Run("Going back", Return) end)
     -- In line with the tarot cards, since the edge of what's behind them is faded.
     Put(stage, open.Return.Piece, LIST_LEFT + CARD.Edge, HEIGHT - SQUARE.Height, SQUARE.Width, SQUARE.Height)

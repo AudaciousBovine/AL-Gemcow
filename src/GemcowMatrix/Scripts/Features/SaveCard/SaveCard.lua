@@ -6,12 +6,14 @@
 
     - SaveCard.New(owner) is an empty one. card.Piece is what goes on the screen.
     - card:Draw(save) fills it, again each time something changed. It has to be on the screen by then. Save has:
-      - Name, and Rows, which are for IconRow.
+      - Name, and Rows, which are for IconRow. With OnRename(name) the name can be changed (see NameLine), and Most is
+        how many characters it can have.
       - Picture, the tarot card's, and maybe Does, which has the Name and Rows for what the difficulty does.
         Those rows are for DifficultyPanels.Rows, since they need their words.
       - IsLocked puts a small lock on the tarot card.
       - Buttons along the bottom, if any. Each has its Words, Icon and OnClick.
     - It goes in the list for OwnButton.Watch, like a button.
+    - card:Cancel() stops typing a new name. Gives back whether there was anything to stop.
     - SaveCard.Tarot(owner, save) is only the tarot card with its lock, for another kind of card. Gives back the part
       that notices the mouse too.
 ]]
@@ -19,6 +21,7 @@
 local DifficultyPanels = require("Features.Difficulty.DifficultyPanels")
 local IconRow = require("Features.SaveCard.IconRow")
 local Icons = require("Framework.Icons")
+local NameLine = require("Features.SaveCard.NameLine")
 local OneLine = require("Framework.OneLine")
 local OwnButton = require("Framework.OwnButton")
 local Panel = require("Framework.Panel")
@@ -71,15 +74,17 @@ local function MakeValues(owner, rows)
     return list
 end
 
+-- Name is a piece that's already made.
 local function MakeSide(owner, name, rows)
     local list = Pieces.Plain("VerticalBox", owner)
     local function Add(piece, top)
         list:AddChildToVerticalBox(piece):SetPadding({ Left = 0, Top = top, Right = 0, Bottom = 0 })
     end
-    Add(OneLine(owner, name, TEXT.Title, COLOURS.Icon, SIDE_WIDTH), 0)
+    Add(name, 0)
     Add(Panel.Line(owner), SPACE.Medium)
     Add(rows, SPACE.Large)
-    list:SetVisibility(Pieces.CLICK_THROUGH)
+    rows:SetVisibility(Pieces.CLICK_THROUGH)
+    list:SetVisibility(Pieces.ONLY_INSIDE)
     return Pieces.InBox(owner, list, SIDE_WIDTH)
 end
 
@@ -112,12 +117,15 @@ function SaveCard:Draw(save)
     local owner, hasButtons = self.Owner, save.Buttons and #save.Buttons > 0
     local panel, inside = Panel.Make(owner)
     local tarot, picture = SaveCard.Tarot(owner, save)
-    local about, does = MakeSide(owner, save.Name, MakeValues(owner, save.Rows)), nil
+    self.Name = NameLine.New(owner, { Name = save.Name, Width = SIDE_WIDTH, OnRename = save.OnRename,
+        Most = save.Most })
+    local about, does = MakeSide(owner, self.Name.Piece, MakeValues(owner, save.Rows)), nil
     Put(inside, tarot, SIZE.Edge, TOP, TAROT.Width, TAROT.Height)
     Put(inside, about, SIDE_LEFT, TOP)
     if save.Does then
         local rows = DifficultyPanels.Rows(owner, save.Does.Rows, SIDE_WIDTH, TEXT.Medium)
-        does = MakeSide(owner, save.Does.Name, rows)
+        does = MakeSide(owner, OneLine(owner, save.Does.Name, TEXT.Title, COLOURS.Icon, SIDE_WIDTH), rows)
+        does:SetVisibility(Pieces.CLICK_THROUGH) -- it's over the name, which needs the mouse
         Put(inside, does, SIDE_LEFT, TOP)
     end
     local line, buttons = nil, {}
@@ -140,12 +148,14 @@ function SaveCard:Look(seconds)
         self.Swap:To({ Does = isOver and 1 or 0 }, isOver and Style.Fade.In or Style.Fade.Out)
     end
     self.Swap:Look(seconds)
-    local clicked
+    local clicked = self.Name:Look(seconds) and self.Name or nil
     for _, button in ipairs(self.Buttons) do
         if button:Look(seconds) then clicked = button end
     end
     self.OnClick = clicked and clicked.OnClick
     return clicked ~= nil
 end
+
+function SaveCard:Cancel() return self.Name ~= nil and self.Name:Cancel() end
 
 return SaveCard

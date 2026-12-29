@@ -13,6 +13,8 @@
     - SaveFiles.Empty(path) deletes one save's files. A script can't delete the folder, so that stays.
     - SaveFiles.Read(path) is what's in a file, or nothing if it isn't there. SaveFiles.Write(path, text) needs its
       folder to be there already.
+    - SaveFiles.ReadTable(path) is the table in one of our own files, or nothing if it isn't there or has a mistake.
+    - SaveFiles.NeedFolder(path) makes a folder that isn't there yet.
     - SaveFiles.Where(path) is the whole path to it on your computer.
     - SaveFiles.Rename(from, to) is for a folder. Gives back whether it worked.
     - SaveFiles.Safely(fn) runs fn so that folders can have letters from any language. Use it around all of the above
@@ -77,6 +79,14 @@ function SaveFiles.Write(path, text)
     if not worked then error(trouble, 0) end
 end
 
+function SaveFiles.ReadTable(path)
+    local text = SaveFiles.Read(path)
+    local made = text and load(text, path, "t", {})
+    if not made then return nil end
+    local worked, result = pcall(made)
+    return worked and type(result) == "table" and result or nil
+end
+
 -- The smallest of the three files, which has the exact time it was saved.
 local function StampOf(path) return SaveFiles.Read(path .. "/" .. FILES[#FILES]) end
 
@@ -95,6 +105,11 @@ local function MakeFolder(path)
     if not statics:SaveGameToSlot(statics:CreateSaveGameObject(class), path .. "/Slot", 0) then
         error("couldn't make the folder " .. path, 0)
     end
+end
+
+function SaveFiles.NeedFolder(path)
+    MakeFolder(path)
+    os.remove(Full(path .. "/Slot.sav")) -- it was only for the folder
 end
 
 function SaveFiles.Copy(from, to)

@@ -66,7 +66,7 @@
 - New Game opens our own window to name your save, with **Inherit Vermilion House** in place of Create Save.
 - Picking a difficulty for a new save is a tarot reading now. The cards are dealt in a row, lift up under the mouse to show what they do, and picking one shows more about it before you Accept Fortune. Tight has the copper card. Going back from the cards returns to the name you typed.
 - The main menu and New Game fade in and out instead of popping.
-- You can use spaces in a new save's name. The game keeps them as underscores, and our menus show them as spaces.
+- You can call a new playthrough anything you like, up to 48 characters, even a name you've used before. Its files get a simple name of their own, with a number if that's taken, which you'll only see in the game's own Load Game.
 - The main menu fades away behind Settings and Mod Configuration, so it doesn't show through.
 - The icon and words on a main menu button grow a little under the mouse, and push back in when you click. The glow behind them is softer too.
 - Buttons from other mods show up on it too. Mod makers can list one in their `mod.json`, with a number for its place, and its own picture as the icon.
@@ -106,6 +106,7 @@
 - Keeps its own copy of every save, in a `GemcowSaves` folder with one folder for each playthrough. Pressing Save Game makes a new save instead of replacing the last one, there's a daily save for every day, and it keeps the newest 3 automatic ones.
 - Load Game is our own screen now, from the main menu and the pause menu. Each playthrough has a card, last played first, with its difficulty, day, funds, licence, Codex, when you last played it and for how long. Click one to see all of its saves: main, daily, and automatic ones.
 - Clicking a save shows it on the card first, and Load loads it. Playing on never replaces the save you loaded, and loading from the pause menu asks first. Continue loads your newest save. Point at it on the main menu to see which one that is.
+- Click the quill beside a playthrough's name, on its page, to rename it. Enter keeps the new name, and Escape or clicking somewhere else doesn't. Names over 24 characters slide along while you point at them.
 - New playthroughs show the date you started them, and older ones show a dash. If you save after losing track of time, that save doesn't know what time it was either.
 - Saves you made while the save system was off are copied in the next time it's on.
 

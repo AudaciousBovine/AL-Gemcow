@@ -13,8 +13,8 @@
 local DifficultyData = require("Features.Difficulty.DifficultyData")
 local Icons = require("Framework.Icons")
 local Picture = require("Framework.Picture")
+local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
 local RunInfo = require("Features.SaveCard.RunInfo")
-local SaveNames = require("Features.SaveSystem.SaveNames")
 local Text = require("Framework.Localization").Text
 
 local SaveLook = {}
@@ -67,7 +67,7 @@ function SaveLook.Of(owner, name, note, log)
     -- It's only counted since the save system was turned on.
     if note.Playtime >= MINUTE then Add(playtime) end
     if note.Started then Add(started) end
-    return { Name = SaveNames.ToShown(name), Rows = rows, Spots = Spots(day, run, playtime, last, started),
+    return { Name = PlaythroughNames.Shown(name), Rows = rows, Spots = Spots(day, run, playtime, last, started),
         IsLocked = note.IsLocked,
         Picture = DifficultyData.Picture(DifficultyData.InfoFor(note.Difficulty)) }
 end

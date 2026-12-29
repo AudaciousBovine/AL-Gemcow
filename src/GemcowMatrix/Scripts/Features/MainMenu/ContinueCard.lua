@@ -11,6 +11,7 @@
 
 local Pieces = require("Framework.Pieces")
 local PlaythroughCard = require("Features.SaveCard.PlaythroughCard")
+local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
 local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
 local SaveLook = require("Features.SaveCard.SaveLook")
@@ -42,12 +43,14 @@ local function Refresh(self)
     local owner = self.Menu:Holder()
     if not owner then return end
     local newest = SaveKeeper.IsReady() and SaveFiles.Safely(SaveNotes.Playthroughs)[1]
-    local key = newest and newest.Name .. "\n" .. newest.Main.Date
+    local key = newest and table.concat({ newest.Name, PlaythroughNames.Shown(newest.Name), newest.Main.Date }, "\n")
     if key == self.Key then return end
     self.Box:ClearChildren()
-    self.Key = key
+    self.Key, self.Name = key, nil
     if not newest then return end
-    self.Box:SetContent((PlaythroughCard.New(owner, SaveLook.Of(owner, newest.Name, newest.Main, self.Log))))
+    local piece, _, name = PlaythroughCard.New(owner, SaveLook.Of(owner, newest.Name, newest.Main, self.Log))
+    self.Box:SetContent(piece)
+    self.Name = name
 end
 
 local function TryRefresh(self) self.Attempt("Reading what Continue loads", function() Refresh(self) end) end
@@ -71,6 +74,7 @@ function ContinueCard:Look(seconds)
         self.Fade:To({ Opacity = isOver and 1 or 0 }, isOver and Style.Fade.In or Style.Fade.Out)
     end
     self.Fade:Look(seconds)
+    if self.Name then self.Name:Look(seconds, isOver) end
     return false
 end
 

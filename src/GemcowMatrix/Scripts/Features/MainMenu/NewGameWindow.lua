@@ -5,6 +5,9 @@
     of those. If ours ever fails, the game's shows again. Going back from the cards, or having the name refused, brings
     this one back with the name you typed.
 
+    You can type any name. What the game gets is the name for its files, from PlaythroughNames, which remembers what you
+    typed once the game starts. While the save system is off, the game gets what you typed, like it always did.
+
     - NewGameWindow.Show(player, starter, menu) puts ours over the game's, if that one just opened. Starter is the part
       of the game that opens it. Menu has FadeOut for the main menu's buttons, FadeOutAll for its title too, and FadeIn.
       They stay hidden until you're back from here.
@@ -18,6 +21,8 @@ local OwnButton = require("Framework.OwnButton")
 local OwnTextBox = require("Framework.OwnTextBox")
 local OwnWindow = require("Framework.OwnWindow")
 local Pieces = require("Framework.Pieces")
+local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
+local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
 local SaveNames = require("Features.SaveSystem.SaveNames")
 local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
@@ -26,7 +31,7 @@ local NewGameWindow = {}
 
 local MENU_FOLDER, ICONS = "/Game/AGCMC/MenuAndSetting/", "/Game/AGCMC/UIMisc/Texture/T_Icon_"
 local GAME_CLASS = MENU_FOLDER .. "WBP_NewSave.WBP_NewSave_C"
-local BACK = "OnDifficultyBack"
+local BACK, STARTS = "OnDifficultyBack", "OnDifficultyConfirmed"
 local STARTER_CLASS = MENU_FOLDER .. "BP_MenuSubsystem.BP_MenuSubsystem_C"
 
 local LAYER, WIDTH, EDGE = 2, 640, Style.Space.Medium
@@ -84,7 +89,10 @@ end
 local function Inherit()
     local window = GameWindow()
     if not window then return Leave() end
-    window.EditableText_SaveName:SetText(FText(SaveNames.ToFolder(open.Name:Words())))
+    open.Typed = open.Name:Words():gsub("%c", " "):match("^%s*(.-)%s*$")
+    -- The game says so itself if there's no name.
+    open.Folder = SaveKeeper.IsReady() and open.Typed ~= "" and PlaythroughNames.NewFolder(open.Typed) or nil
+    window.EditableText_SaveName:SetText(FText(open.Folder or SaveNames.ToFolder(open.Typed)))
     if not GameClick(window, "WBP_Button_CreateSave") then error("the game's button has no click", 0) end
     -- The buttons come back once you're back from the cards. If that can't be noticed, they come back now instead.
     if not Pieces.IsReal(StaticFindObject(GAME_CLASS .. ":" .. BACK)) then return Leave() end
@@ -119,15 +127,15 @@ local function Draw()
         Put(button.Piece, { side, EDGE, BUTTON_TOP })
         return button
     end
-    open.Name = OwnTextBox.Make(holder, { Width = NAME_WIDTH,
-        Words = SaveNames.ToShown(game.EditableText_SaveName:GetText():ToString()) })
+    open.Name = OwnTextBox.Make(holder, { Width = NAME_WIDTH, Most = PlaythroughNames.MOST,
+        Words = open.Typed or SaveNames.ToShown(game.EditableText_SaveName:GetText():ToString()) })
     Put(Pieces.Picture(holder, ICONS .. "QuillAndInk", Style.Colour.Icon), QUILL)
     Put(open.Name.Piece, NAME)
     local cancel = Button(CancelWords(game), "CrossFinger_Skip", OwnWindow.LEFT, CANCEL_WIDTH, Cancel)
     local inherit = Button(Text("NewGame.Inherit"), "License", OwnWindow.RIGHT, INHERIT_WIDTH, Inherit)
     open.Window:Widen(math.max(WIDTH, EDGE * 3 + cancel:Fit() + inherit:Fit()))
     game:SetRenderOpacity(0.0)
-    OwnButton.Watch(holder, { cancel, inherit }, open.Player, attempt, NewGameWindow.GiveBack)
+    OwnButton.Watch(holder, { cancel, inherit, open.Name }, open.Player, attempt, NewGameWindow.GiveBack)
     local mine = open.Window
     ExecuteInGameThreadAfterFrames(FRAMES_UNTIL_TYPING, function()
         if not (open and open.Window == mine and mine:Holder()) then return end
@@ -150,6 +158,11 @@ end
 
 local function OnBack(window) if IsOurs(window) then ShowAgain() end end
 
+-- The difficulty's picked, so the game starts now.
+local function OnStarts(window)
+    if IsOurs(window) and open.Folder then PlaythroughNames.Set(open.Folder, open.Typed) end
+end
+
 -- The game didn't like the name, and has just finished saying why.
 local function OnRefused() if open then ShowAgain() end end
 
@@ -161,6 +174,7 @@ function NewGameWindow.Show(player, starter, menu)
     Run("Showing the New Game window", function()
         Follow(GAME_CLASS, "Esc_Handle", OnEscape, attempt)
         Follow(GAME_CLASS, BACK, OnBack, attempt)
+        Follow(GAME_CLASS, STARTS, OnStarts, attempt)
         Follow(GAME_CLASS, "RefocusInvalidSaveName", OnRefused, attempt) -- refused before the cards
         Follow(STARTER_CLASS, "FocusNewSaveName", OnRefused, attempt) -- or after them
         Draw()

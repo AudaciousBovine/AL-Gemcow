@@ -38,20 +38,12 @@ function SaveNotes.From(save)
     return note
 end
 
-local function Load(path)
-    local text = SaveFiles.Read(path)
-    local made = text and load(text, path, "t", {})
-    if not made then return nil end
-    local worked, result = pcall(made)
-    return worked and type(result) == "table" and result or nil
-end
-
 function SaveNotes.Read(playthrough)
     local folder = SaveNotes.FolderOf(playthrough)
-    return Load(folder .. NOTES) or Load(folder .. BEFORE)
+    return SaveFiles.ReadTable(folder .. NOTES) or SaveFiles.ReadTable(folder .. BEFORE)
 end
 
-local function Names() return Load(ALL) or {} end
+local function Names() return SaveFiles.ReadTable(ALL) or {} end
 
 function SaveNotes.Playthroughs()
     local all = {}
