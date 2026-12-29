@@ -28,8 +28,8 @@ KeyGroups.Groups = {
     -- While walking around.
     { "Keybinds.Gameplay", "MoveForward", "MoveBackward", "MoveLeft", "MoveRight", "Sprint", "Crouch",
         "TryInteract", "QuickMove" },
-    { "Keybinds.Station", "LeaveWorkPawn", "LeftKey", "RightKey", "ActionKey", "CommissionsBar",
-        "ShiftQuick", "MonocleShow", "MonocleSwitch" },
+    { "Keybinds.Station", "LeaveWorkPawn", "LeftKey", "RightKey", "ActionKey", "ShiftQuick",
+        "MonocleShow", "MonocleSwitch" },
     { "Keybinds.Storage", "RotateOre", "DiscardOre", "InspectOre", "ShowMineralTypes" },
     -- With a tool in your hand.
     { "Keybinds.ToolMode", "PutToolDown", "ToolSlidersBack1Key", "ToolSlidersForward1Key", "ToolSlidersBack2Key",
@@ -65,7 +65,6 @@ KeyGroups.Game = {
 
 KeyGroups.Names = {
     QuickMove = { Tag = "Keybinds.QuickTravel" },
-    RotateOre = { Tag = "Keybinds.StorageAction", Info = "Keybinds.StorageAction.Info" },
     ToolFunction = { Tag = "Keybinds.ConsumableMenu" },
     CycleConsumable = { Tag = "Keybinds.CycleForward" },
 }

@@ -34,7 +34,6 @@ local FEATURES = {
     "QualityOfLife.SelectedOres",
     "QualityOfLife.Keycaps",
     "QualityOfLife.KeyHints",
-    "Features.CommissionsBar.CommissionsBar",
     "Features.MainMenu.MainMenu",
     "Features.MainMenu.MenuKeys",
     "Features.Settings.GameSettingsPage",

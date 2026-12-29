@@ -27,13 +27,6 @@
             "description": "Mod.SaveSystem.Info"
         },
         {
-            "type": "toggle",
-            "name": "Mod.Commissions",
-            "setting": "Features.CommissionsBar.Enabled",
-            "default": true,
-            "description": "Mod.Commissions.Info"
-        },
-        {
             "type": "header",
             "name": "Mod.Header.Gameplay",
             "icon": "Click_Manual"
@@ -207,30 +200,6 @@
         },
         {
             "type": "header",
-            "name": "Mod.Header.Commissions",
-            "icon": "Quest"
-        },
-        {
-            "type": "choice",
-            "name": "Mod.ToggleSize",
-            "setting": "Features.CommissionsBar.ToggleSize",
-            "default": "Large",
-            "description": "Mod.ToggleSize.Info",
-            "choices": [
-                { "value": "Small", "name": "Mod.ToggleSize.Small" },
-                { "value": "Medium", "name": "Mod.ToggleSize.Medium" },
-                { "value": "Large", "name": "Mod.ToggleSize.Large" }
-            ]
-        },
-        {
-            "type": "toggle",
-            "name": "Mod.SharedLocation",
-            "setting": "Features.CommissionsBar.SharedLocation",
-            "default": true,
-            "description": "Mod.SharedLocation.Info"
-        },
-        {
-            "type": "header",
             "name": "Mod.Header.GameplayKeys"
         },
         {
@@ -337,18 +306,6 @@
             "default": "LEFT_CONTROL",
             "modifiers": true,
             "description": "Mod.CrouchKey.Info"
-        },
-        {
-            "type": "header",
-            "name": "Mod.Header.CommissionsKeys"
-        },
-        {
-            "type": "key",
-            "name": "Mod.ToggleKey",
-            "setting": "Features.CommissionsBar.ToggleKey",
-            "second": "Features.CommissionsBar.SecondToggleKey",
-            "default": "J",
-            "description": "Mod.ToggleKey.Info"
         }
     ]
 }

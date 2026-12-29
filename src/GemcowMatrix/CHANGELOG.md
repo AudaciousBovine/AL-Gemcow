@@ -55,8 +55,8 @@
 
 #### Sell and Discard Selected
 - While Ores are selected in the Ore Box, the bar at the top says how many, with the keys to move them, add more, discard, sell or cancel. The game had a line for this that never showed.
-- "Shift + X" or the game's Delete key discards them all. It asks first, and tells you if any are reserved.
-- With a buyer, "Shift + Space" sells them all and shows the total first. Ores that are reserved, or that the buyer won't take, stay in the box.
+- "Shift + X" or the game's Delete key discards them all. It asks first.
+- With a buyer, "Shift + Space" sells them all and shows the total first. Ores the buyer won't take stay in the box.
 
 #### Vendors Show Owned
 - Vendors such as the Tea and Tool Sellers, as well as the Blueprint Crafting Menu, show how many of each item you already own in brackets, like 3 (1).
@@ -86,16 +86,6 @@
 
 #### Key Hints
 - The game's own hints, like the list in the corner, show keycaps with the keys you've really set, for the game's keys and the mod's. A hint for an unbound key is hidden.
-
-#### Commissions Bar
-- A bar that lists your Commissions at the Ore Box, Faceting Table, Workbench and Jewellery Bench, and in the Cutting Options, Choose Facet Cut and Gem Case.
-- Click a Commission to open it. Icons show its type and when it's due: yellow for tomorrow, red for today.
-- Ticks and crosses show how your ore, stone or gem does against each condition.
-- Reserve an Ore or Faceted Gem for a Commission. Reserved ones get a scroll icon, gold for the open Commission and silver for others, and also show when you deliver.
-- "Shift + R" reserves the Gem you've selected, or the Ore you've selected or are pointing at, for the open Commission. Press it again to take it off. "R" by itself still rotates an Ore. It uses the game's key for rotating an Ore, which is called Storage Action on the Keybinds page now.
-- Sort the list by time left, type or mineral, or keep the game's order. Right-click the sort button to flip it.
-- "J" shrinks it to a small button, and brings it back the way it was. The key can be changed in the mod's settings.
-- Drag it by its header, or minimize it to a small button that can be dragged too. Settings for the button's size, and for one shared location or a separate one for each station and menu.
 
 #### Quests
 - Quest Auto-Tracking (off by default): getting a new quest doesn't change which one you're tracking. Turn it on to have the game pick for you again.
