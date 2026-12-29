@@ -60,7 +60,7 @@ function ContinueCard:Follow(looks)
     for i, look in ipairs(looks) do
         if look.Name == CONTINUE then
             self.Button = look.Button
-            self.Menu:MoveRight(i, #looks)
+            self.Menu:MoveRight(i)
             TryRefresh(self) -- so it's there right away
         end
     end

@@ -11,8 +11,8 @@
     - menu:AddBeside(piece, across) puts something else at the left of centred buttons. Across is how far its right side
       is from the middle of the screen. It fades along with the buttons.
     - menu:AddRight(piece) puts something at the right of the buttons, for a menu with a logo. It fades along with them
-      too. menu:MoveRight(place, count) lines its top up with one of them, counted from the top, out of how many.
-    - menu:SetLogo(picture) changes the logo.
+      too. menu:MoveRight(place) lines its top up with one of them, counted from the top.
+    - menu:SetLogo(picture) changes the logo, and keeps the picture's own shape.
     - menu:FadeLogo(isSeen, seconds, done), menu:FadeBig(isSeen, seconds, done) and menu:FadeRest(isSeen, seconds, done)
       fade each part in or out, then run done if there is one. Big has whatever's beside the big buttons too. The rest
       is the small buttons and the language bar. They all start hidden, and can't be clicked.
@@ -36,10 +36,11 @@ local Style = require("Framework.Style")
 local MenuPieces = {}
 MenuPieces.__index = MenuPieces
 
--- About where things are on the game's own menu, in steps of 4. These are the real sizes on the screen.
+-- The real sizes on the screen, in steps of 4. Across is from the left. Up and down is from the middle, so what's above
+-- that is less than 0. The logo's spot is its own middle, since each language's is a different shape.
 local LAYER = 2
-local LEFT = 272
-local LOGO_WIDTH, LOGO_HEIGHT, LOGO_INDENT, LOGO_GAP = 656, 220, 20, 28
+local LOGO_X, LOGO_Y, LOGO_WIDTH, LOGO_HEIGHT = 560, -280, 1000, 392
+local LEFT, BUTTONS_TOP = 148, -104
 local SMALL_GAP, FROM_BOTTOM = 8, 44 -- right above the game's version number, and lined up with it
 local MIDDLE_LEFT, MIDDLE, TOP_LEFT = { X = 0.0, Y = 0.5 }, Place.CENTRE, { X = 0.0, Y = 0.0 }
 local MIDDLE_RIGHT = { X = 1.0, Y = 0.5 } -- the part of a piece beside the buttons that's lined up
@@ -47,17 +48,19 @@ local BOTTOM_LEFT = { X = 0.0, Y = 1.0 }
 
 local LONGEST_FRAME = 0.05 -- seconds, the same as in Fade
 
-local function AddColumn(menu, canvas, holder, isCentred)
-    local column = Pieces.Plain("VerticalBox", holder)
+-- The logo stays put when there are more or fewer buttons.
+local function AddLogo(menu, canvas, holder)
     menu.Logo = Pieces.Block(holder, Style.Colour.White)
+    menu.LogoSpot = Place.From(canvas, menu.Logo, MIDDLE_LEFT, MIDDLE, LOGO_X, LOGO_Y, LOGO_WIDTH, LOGO_HEIGHT)
+end
+
+local function AddButtons(menu, canvas, holder, isCentred)
     menu.Big = Pieces.Plain("VerticalBox", holder)
-    local logoBox = Pieces.InBox(holder, menu.Logo, LOGO_WIDTH, LOGO_HEIGHT)
-    column:AddChildToVerticalBox(logoBox):SetPadding(Place.Edges(LOGO_INDENT))
-    column:AddChildToVerticalBox(menu.Big):SetPadding(Place.Edges(0, isCentred and 0 or LOGO_GAP))
-    if isCentred then logoBox:SetVisibility(Pieces.HIDDEN) end
-    local spot = isCentred and MIDDLE or MIDDLE_LEFT
-    Place.From(canvas, column, spot, spot, isCentred and 0 or LEFT, 0)
-    column:SetVisibility(Pieces.ONLY_INSIDE)
+    if isCentred then
+        Place.From(canvas, menu.Big, MIDDLE, MIDDLE, 0, 0)
+    else
+        Place.From(canvas, menu.Big, MIDDLE_LEFT, TOP_LEFT, LEFT, BUTTONS_TOP)
+    end
     menu.Big:SetVisibility(Pieces.CLICK_THROUGH) -- until it fades in
 end
 
@@ -81,7 +84,8 @@ function MenuPieces.New(player, onLanguage, look)
     local screen, holder = OwnScreen.Make(player)
     local canvas = screen.Canvas
     menu.Screen, menu.Canvas = screen, canvas
-    AddColumn(menu, canvas, holder, look.IsCentred)
+    if not look.IsCentred then AddLogo(menu, canvas, holder) end
+    AddButtons(menu, canvas, holder, look.IsCentred)
     AddCorner(menu, canvas, holder)
     menu.Language = LanguageBar.New(holder, canvas, { OnPicked = onLanguage, Window = look.Window })
     menu.Language.Piece:SetVisibility(Pieces.CLICK_THROUGH)
@@ -137,14 +141,18 @@ function MenuPieces:AddRight(piece)
     AddPart(self, piece)
 end
 
--- The logo and the buttons are in the middle of the screen together, from top to bottom.
-function MenuPieces:MoveRight(place, count)
-    local top, each = LOGO_HEIGHT + LOGO_GAP, Style.Button.Menu.Height
-    self.Right:SetPosition({ X = LEFT + Style.Button.Menu.Width + Style.Space.Large,
-        Y = top + each * (place - 1) - (top + each * count) / 2 })
+function MenuPieces:MoveRight(place)
+    local size = Style.Button.Menu
+    self.Right:SetPosition({ X = LEFT + size.Width + Style.Space.Large, Y = BUTTONS_TOP + size.Height * (place - 1) })
 end
 
-function MenuPieces:SetLogo(picture) self.Logo:SetBrushFromTexture(picture, false) end
+function MenuPieces:SetLogo(picture)
+    self.Logo:SetBrushFromTexture(picture, false)
+    pcall(function() -- the English one's shape is fine if this doesn't work
+        local width, height = picture:Blueprint_GetSizeX(), picture:Blueprint_GetSizeY()
+        if width > 0 then self.LogoSpot:SetSize({ X = LOGO_WIDTH, Y = LOGO_WIDTH * height / width }) end
+    end)
+end
 
 function MenuPieces:FadeLogo(isSeen, seconds, done) self.LogoFade:To(isSeen and 1 or 0, seconds, done) end
 
