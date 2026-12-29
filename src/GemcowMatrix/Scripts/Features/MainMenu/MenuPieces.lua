@@ -13,8 +13,13 @@
     - menu:AddRight(piece) puts something at the right of the buttons, for a menu with a logo. It fades along with them
       too. menu:MoveRight(place, count) lines its top up with one of them, counted from the top, out of how many.
     - menu:SetLogo(picture) changes the logo.
-    - menu:FadeLogo(isSeen, seconds) and menu:FadeButtons(isSeen, seconds) fade each part in or out. Both start hidden,
-      and can't be clicked.
+    - menu:FadeLogo(isSeen, seconds, done), menu:FadeBig(isSeen, seconds, done) and menu:FadeRest(isSeen, seconds, done)
+      fade each part in or out, then run done if there is one. Big has whatever's beside the big buttons too. The rest
+      is the small buttons and the language bar. They all start hidden, and can't be clicked.
+    - menu:FadeButtons(isSeen, seconds, done) is for the big ones and the rest together.
+    - menu:CascadeBig(seconds, gap, done) fades the big buttons in one at a time, from the top. Gap is how long each
+      waits after the one above it. They can be clicked once they're all there. If something else fades them before
+      that, it takes over, and done never runs.
     - menu:Close(seconds) fades it all out and takes it down. menu:Remove() takes it down right away.
     - menu:Holder() is the window, or nil once it's gone. menu.Canvas is what everything is on, and menu.Window is the
       same as in look.
@@ -39,6 +44,8 @@ local SMALL_GAP, FROM_BOTTOM = 8, 44 -- right above the game's version number, a
 local MIDDLE_LEFT, MIDDLE, TOP_LEFT = { X = 0.0, Y = 0.5 }, Place.CENTRE, { X = 0.0, Y = 0.0 }
 local MIDDLE_RIGHT = { X = 1.0, Y = 0.5 } -- the part of a piece beside the buttons that's lined up
 local BOTTOM_LEFT = { X = 0.0, Y = 1.0 }
+
+local LONGEST_FRAME = 0.05 -- seconds, the same as in Fade
 
 local function AddColumn(menu, canvas, holder, isCentred)
     local column = Pieces.Plain("VerticalBox", holder)
@@ -70,7 +77,7 @@ end
 
 function MenuPieces.New(player, onLanguage, look)
     look = look or {}
-    local menu = setmetatable({ Window = look.Window }, MenuPieces)
+    local menu = setmetatable({ Window = look.Window, Column = {} }, MenuPieces)
     local screen, holder = OwnScreen.Make(player)
     local canvas = screen.Canvas
     menu.Screen, menu.Canvas = screen, canvas
@@ -80,8 +87,8 @@ function MenuPieces.New(player, onLanguage, look)
     menu.Language.Piece:SetVisibility(Pieces.CLICK_THROUGH)
     holder:AddToViewport(look.Layer or LAYER)
     menu.LogoFade = MakeFade(menu, { menu.Logo })
-    menu.Parts = { menu.Big, menu.Small, menu.Language.Piece }
-    menu.ButtonFade = MakeFade(menu, menu.Parts)
+    menu.Parts, menu.Rest = { menu.Big }, { menu.Small, menu.Language.Piece }
+    menu.BigFade, menu.RestFade = MakeFade(menu, menu.Parts), MakeFade(menu, menu.Rest)
     return menu
 end
 
@@ -92,6 +99,7 @@ function MenuPieces:Fill(big, small)
     if not holder then return clickable end
     self.Big:ClearChildren()
     self.Small:ClearChildren()
+    self.Column = {}
     local function Make(look)
         local button = OwnButton.Make(holder, look)
         if look.IsOff then button:Enable(false) end
@@ -99,9 +107,11 @@ function MenuPieces:Fill(big, small)
         look.Button = button
         return button.Piece
     end
-    for _, look in ipairs(big) do
-        self.Big:AddChildToVerticalBox(Make(look)):SetHorizontalAlignment(Pieces.LEFT)
+    for i, look in ipairs(big) do
+        self.Column[i] = Make(look)
+        self.Big:AddChildToVerticalBox(self.Column[i]):SetHorizontalAlignment(Pieces.LEFT)
     end
+    if self.DrawCascade then self.DrawCascade() end -- so new ones don't pop in halfway
     for i, look in ipairs(small) do
         Place.Under(self.Small, Make(look), i > 1 and SMALL_GAP or 0)
     end
@@ -110,7 +120,7 @@ function MenuPieces:Fill(big, small)
     return clickable
 end
 
--- Fades in along with the buttons.
+-- Fades in along with the big buttons.
 local function AddPart(menu, piece)
     piece:SetVisibility(Pieces.CLICK_THROUGH)
     piece:SetRenderOpacity(0.0)
@@ -136,15 +146,57 @@ end
 
 function MenuPieces:SetLogo(picture) self.Logo:SetBrushFromTexture(picture, false) end
 
-function MenuPieces:FadeLogo(isSeen, seconds) self.LogoFade:To(isSeen and 1 or 0, seconds) end
+function MenuPieces:FadeLogo(isSeen, seconds, done) self.LogoFade:To(isSeen and 1 or 0, seconds, done) end
 
 -- They can't be clicked from the moment they start fading out.
+local function FadeParts(menu, parts, fade, isSeen, seconds, done)
+    if not menu:Holder() then return end
+    for _, part in ipairs(parts) do part:SetVisibility(isSeen and Pieces.ONLY_INSIDE or Pieces.CLICK_THROUGH) end
+    fade:To(isSeen and 1 or 0, seconds, done)
+end
+
+function MenuPieces:FadeBig(...)
+    self.Cascading = nil
+    FadeParts(self, self.Parts, self.BigFade, ...)
+end
+
+function MenuPieces:FadeRest(...) FadeParts(self, self.Rest, self.RestFade, ...) end
+
 function MenuPieces:FadeButtons(isSeen, seconds, done)
+    self:FadeRest(isSeen, seconds)
+    self:FadeBig(isSeen, seconds, done)
+end
+
+-- Each button fades by itself here, with all of them together already showing. If something else takes over, this still
+-- finishes, so none are left see-through.
+function MenuPieces:CascadeBig(seconds, gap, done)
     if not self:Holder() then return end
-    for _, part in ipairs(self.Parts) do
-        part:SetVisibility(isSeen and Pieces.ONLY_INSIDE or Pieces.CLICK_THROUGH)
+    local passed, last, mine = 0, os.clock(), {}
+    local isAllThere
+    local function Draw()
+        isAllThere = true
+        for i, piece in ipairs(self.Column) do
+            local part = math.max(0, math.min(1, (passed - gap * (i - 1)) / seconds))
+            piece:SetRenderOpacity(part * part * (3 - 2 * part)) -- starts and stops gently, so they flow together
+            isAllThere = isAllThere and part == 1
+        end
     end
-    self.ButtonFade:To(isSeen and 1 or 0, seconds, done)
+    local function Next()
+        if not self:Holder() then return end
+        local now = os.clock()
+        passed, last = passed + math.min(now - last, LONGEST_FRAME), now
+        local worked, problem = pcall(Draw)
+        if worked and not isAllThere then return ExecuteInGameThreadAfterFrames(1, Next) end
+        if not worked then print("[GemcowMatrix] The cascade didn't work: " .. tostring(problem) .. "\n") end
+        self.DrawCascade = nil
+        if self.Cascading ~= mine then return end
+        self:FadeBig(true, 0) -- so they can be clicked
+        if done then done() end
+    end
+    Draw()
+    self.BigFade:To(1, 0)
+    self.Cascading, self.DrawCascade = mine, Draw
+    ExecuteInGameThreadAfterFrames(1, Next)
 end
 
 function MenuPieces:Close(seconds)

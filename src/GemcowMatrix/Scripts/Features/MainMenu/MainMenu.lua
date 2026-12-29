@@ -17,6 +17,7 @@ local MenuActions = require("Features.MainMenu.MenuActions")
 local MenuList = require("Features.MainMenu.MenuList")
 local MenuPieces = require("Features.MainMenu.MenuPieces")
 local NewGameWindow = require("Features.MainMenu.NewGameWindow")
+local Opening = require("Features.MainMenu.Opening")
 local OverGame = require("Framework.OverGame")
 local OwnButton = require("Framework.OwnButton")
 local Picture = require("Framework.Picture")
@@ -58,6 +59,7 @@ for _, info in ipairs(BIG) do NUMBERS[info.Game] = info.Number end
 
 local shown -- our menu, the game's one it's over, the buttons being watched, and what they said when they were made
 local attempt, log, isActive
+local isStarting = true -- until our menu has opened, or a save has loaded
 
 -- The game's menu, or nil once it's gone.
 local function GameMenu() return shown and shown.Over:Window() end
@@ -171,12 +173,14 @@ end
 local RefreshSoon = Soon(FRAMES_TO_SETTLE, function() Run("Refreshing the main menu", Refresh) end)
 
 -- The black screen stays up until the scene behind the menu is sharp. The menu fades in as soon as that lifts, whether
--- it was sharp or it took too long.
+-- it was sharp or it took too long. Only the first time gets the whole opening.
 local function FadeInWhenReady()
-    local mine = shown
+    local mine, isFirst = shown, isStarting
+    isStarting = false
     local function FadeIn()
         if shown ~= mine or mine.IsLeaving then return end
         Run("Fading in the main menu", function()
+            if isFirst then return Opening.Play(mine.Menu) end
             mine.Menu:FadeLogo(true, Style.Fade.Slow)
             mine.Menu:FadeButtons(true, Style.Fade.Slow)
         end)
@@ -258,6 +262,7 @@ function MainMenu.Start(context)
         end)
     end
 
+    State.OnArrive(function() isStarting = false end)
     State.Follow(function()
         if State.Place() ~= "Main Menu" then return end
         Connect()
