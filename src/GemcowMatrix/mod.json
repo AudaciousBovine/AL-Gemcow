@@ -154,6 +154,22 @@
             ]
         },
         {
+            "type": "number",
+            "name": "Mod.TooltipX",
+            "setting": "Features.MainMenu.TooltipX",
+            "lowest": 0, "highest": 40, "step": 4,
+            "default": 0,
+            "description": "Mod.TooltipX.Info"
+        },
+        {
+            "type": "number",
+            "name": "Mod.TooltipY",
+            "setting": "Features.MainMenu.TooltipY",
+            "lowest": 0, "highest": 40, "step": 4,
+            "default": 16,
+            "description": "Mod.TooltipY.Info"
+        },
+        {
             "type": "toggle",
             "name": "Mod.KeyHints",
             "setting": "Features.KeyHints.Enabled",

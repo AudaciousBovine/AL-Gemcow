@@ -70,6 +70,11 @@ return {
 
             -- The same, for the tabs in Mod Configuration.
             SystemAlign = "Centre",
+
+            -- How far the words by the mouse are from the middle of the pointer, sideways and up or down. They switch
+            -- sides by themselves when there's no room.
+            TooltipX = 0,
+            TooltipY = 16,
         },
 
         -- Our own save system. Before anything else, it copies all your saves to GemcowBackups, beside the game's

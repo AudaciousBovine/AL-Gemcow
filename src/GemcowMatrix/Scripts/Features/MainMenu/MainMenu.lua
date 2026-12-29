@@ -266,7 +266,7 @@ function MainMenu.Start(context)
             Follow(MENU_CLASS, "CustomDestroy", OnLeaving, attempt)
             Follow(MENU_CLASS, "HideWhileNoSaveFile", RefreshSoon, attempt)
             Follow(BUTTON_CLASS, "Construct", OnButtonMade, attempt)
-            BehindSettings.Connect(FadeAll, attempt)
+            BehindSettings.Connect(FadeAll, context.Reload, attempt)
         end)
     end
 
