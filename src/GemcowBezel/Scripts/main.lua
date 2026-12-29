@@ -2,7 +2,7 @@
     Gemcow Bezel
     Photo mode for Abyssal Lapidary. Settings are in config.lua, one folder up.
 
-    main.lua loads the settings and connects the keys.
+    main.lua loads the settings and connects the keys, once Gemcow Matrix has started.
     Look.lua remembers how the pieces look, Frames.lua has them on the screen, and SettingsWindow.lua changes
     them. IconPicker.lua is the grid of icons, and History.lua is for Undo.
     Presets.lua saves layers to use again, and PresetPicker.lua shows them.
@@ -37,6 +37,7 @@ local Freeze = require("Framework.Freeze")
 local HideUI = require("HideUI")
 local Look = require("Look")
 local SettingsWindow = require("SettingsWindow")
+local Startup = require("Framework.Startup")
 
 local config = { Enabled = false }
 
@@ -159,26 +160,31 @@ local function Connect(name, default, action)
     return keyName
 end
 
-LoadConfig()
-Look.Load()
-Frames.Start(Log)
-Freeze.Start(Log)
-SettingsWindow.Start(Log, function() if Frames.AreShown() then UpdateFreeze() end end)
-local settingsKey = Connect("Settings", "F6", OnSettings)
-local framesKey = Connect("ShowFrames", "F7", OnShowFrames)
-local hideKey = Connect("HideUI", "F8", OnHideUI)
-SettingsWindow.SetKeys({
-    Settings = settingsKey,
-    ShowFrames = framesKey,
-    HideUI = hideKey,
-    Undo = Connect("Undo", "Z", OnUndo),
-    DeleteLayer = Connect("DeleteLayer", "DEL", OnDeleteLayer),
-})
-RegisterKeyBind(Key.ESCAPE, function()
-    ExecuteInGameThread(function()
-        local ok, problem = pcall(OnEscape)
-        if not ok then Log("Escape didn't work: " .. tostring(problem)) end
+-- Once Matrix has started, since everything here is drawn with its pieces.
+local function Start()
+    LoadConfig()
+    Look.Load()
+    Frames.Start(Log)
+    Freeze.Start(Log)
+    SettingsWindow.Start(Log, function() if Frames.AreShown() then UpdateFreeze() end end)
+    local settingsKey = Connect("Settings", "F6", OnSettings)
+    local framesKey = Connect("ShowFrames", "F7", OnShowFrames)
+    local hideKey = Connect("HideUI", "F8", OnHideUI)
+    SettingsWindow.SetKeys({
+        Settings = settingsKey,
+        ShowFrames = framesKey,
+        HideUI = hideKey,
+        Undo = Connect("Undo", "Z", OnUndo),
+        DeleteLayer = Connect("DeleteLayer", "DEL", OnDeleteLayer),
+    })
+    RegisterKeyBind(Key.ESCAPE, function()
+        ExecuteInGameThread(function()
+            local ok, problem = pcall(OnEscape)
+            if not ok then Log("Escape didn't work: " .. tostring(problem)) end
+        end)
     end)
-end)
-Log(("Ready. %s opens the settings, %s shows the frames, %s hides the game's UI."):format(
-    settingsKey, framesKey, hideKey))
+    Log(("%s opens the settings, %s shows the frames, %s hides the game's UI."):format(
+        settingsKey, framesKey, hideKey))
+end
+
+Startup.Begin("GemcowBezel", Log, Start, "GemcowMatrix")
