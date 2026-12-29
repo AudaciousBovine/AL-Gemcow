@@ -4,6 +4,7 @@
 
     - Curtain.Down(player, log) puts it up. Does nothing if it's already up.
     - Curtain.Lift(seconds) fades it out. Clicks go through it from the moment it starts.
+    - Curtain.TakeOff() takes it off right away, even if it's already fading.
     - Curtain.IsDown() is whether it's up, and not lifting yet.
     - Curtain.WhenLifted(run) runs that once it starts lifting, whatever the reason. Gives back false if it isn't up.
     - Curtain.WhenGone(run) runs that once it can't be seen any more. Gives back false if it already can't be.
@@ -101,6 +102,10 @@ function Curtain.Down(player, log)
         if not now then return false end
         now:SetRenderOpacity(opacity)
     end, 1)
+end
+
+function Curtain.TakeOff()
+    if last then last.Screen:Remove() end
 end
 
 function Curtain.IsDown() return black ~= nil end

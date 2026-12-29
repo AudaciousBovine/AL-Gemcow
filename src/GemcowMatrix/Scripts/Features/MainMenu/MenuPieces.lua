@@ -20,7 +20,9 @@
     - menu:CascadeBig(seconds, gap, done) fades the big buttons in one at a time, from the top. Gap is how long each
       waits after the one above it. They can be clicked once they're all there. If something else fades them before
       that, it takes over, and done never runs.
+    - menu:ShowAll() shows everything right away, whatever was still fading in.
     - menu:Close(seconds) fades it all out and takes it down. menu:Remove() takes it down right away.
+    - menu.IsHiding is whether any of it was last told to fade out.
     - menu:Holder() is the window, or nil once it's gone. menu.Canvas is what everything is on, and menu.Window is the
       same as in look.
 ]]
@@ -154,11 +156,15 @@ function MenuPieces:SetLogo(picture)
     end)
 end
 
-function MenuPieces:FadeLogo(isSeen, seconds, done) self.LogoFade:To(isSeen and 1 or 0, seconds, done) end
+function MenuPieces:FadeLogo(isSeen, seconds, done)
+    self.IsHiding = not isSeen
+    self.LogoFade:To(isSeen and 1 or 0, seconds, done)
+end
 
 -- They can't be clicked from the moment they start fading out.
 local function FadeParts(menu, parts, fade, isSeen, seconds, done)
     if not menu:Holder() then return end
+    menu.IsHiding = not isSeen
     for _, part in ipairs(parts) do part:SetVisibility(isSeen and Pieces.ONLY_INSIDE or Pieces.CLICK_THROUGH) end
     fade:To(isSeen and 1 or 0, seconds, done)
 end
@@ -190,7 +196,7 @@ function MenuPieces:CascadeBig(seconds, gap, done)
         end
     end
     local function Next()
-        if not self:Holder() then return end
+        if not self:Holder() or self.DrawCascade ~= Draw then return end
         local now = os.clock()
         passed, last = passed + math.min(now - last, LONGEST_FRAME), now
         local worked, problem = pcall(Draw)
@@ -205,6 +211,13 @@ function MenuPieces:CascadeBig(seconds, gap, done)
     self.BigFade:To(1, 0)
     self.Cascading, self.DrawCascade = mine, Draw
     ExecuteInGameThreadAfterFrames(1, Next)
+end
+
+function MenuPieces:ShowAll()
+    self.DrawCascade = nil -- stops the cascade
+    for _, piece in ipairs(self.Column) do piece:SetRenderOpacity(1.0) end
+    self:FadeLogo(true, 0)
+    self:FadeButtons(true, 0)
 end
 
 function MenuPieces:Close(seconds)

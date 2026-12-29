@@ -35,6 +35,7 @@ local MENU_FOLDER, ICONS = "/Game/AGCMC/MenuAndSetting/", "/Game/AGCMC/UIMisc/Te
 local MENU, MENU_CLASS = "WBP_Menu_C", MENU_FOLDER .. "WBP_Menu.WBP_Menu_C"
 local BUTTON_CLASS = MENU_FOLDER .. "WBP_MenuButton.WBP_MenuButton_C"
 local LOGO = MENU_FOLDER .. "logo_en"
+local ESCAPE_LIBRARY = "/Script/GCMC.Default__EscInteractionLibrary"
 
 -- Our buttons. Number is the place, from the bottom up, with room for other mods between them. Game is what the game
 -- calls its own one. Ours is a picture from Matrix's Assets folder to use instead of Icon, if it can be loaded.
@@ -180,7 +181,7 @@ local function FadeInWhenReady()
     local function FadeIn()
         if shown ~= mine or mine.IsLeaving then return end
         Run("Fading in the main menu", function()
-            if isFirst then return Opening.Play(mine.Menu) end
+            if isFirst then return Opening.Play(mine.Menu, log) end
             mine.Menu:FadeLogo(true, Style.Fade.Slow)
             mine.Menu:FadeButtons(true, Style.Fade.Slow)
         end)
@@ -207,6 +208,10 @@ local function Show(menu, isOpening)
         attempt("Adding Continue's card", function() shown.Card = ContinueCard.New(shown.Menu, attempt, log) end)
         Refresh()
         shown.Over:Hide(menu)
+        -- Escape asks if you want to quit, and that's only for the button. Windows on top of the menu keep their own.
+        attempt("Turning off Escape", function()
+            StaticFindObject(ESCAPE_LIBRARY):UnregisterEscWindow(menu, menu)
+        end)
         OwnButton.Watch(shown.Menu:Holder(), shown.Buttons, player, attempt, GiveBack)
         if isOpening then
             FadeInWhenReady()
