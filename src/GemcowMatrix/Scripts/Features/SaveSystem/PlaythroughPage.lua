@@ -12,6 +12,7 @@
 ]]
 
 local Icons = require("Framework.Icons")
+local ManualNames = require("Features.SaveSystem.ManualNames")
 local OwnButton = require("Framework.OwnButton")
 local OwnScroll = require("Framework.OwnScroll")
 local Panel = require("Framework.Panel")
@@ -21,6 +22,7 @@ local Place = require("Framework.Place")
 local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
 local SaveCard = require("Features.SaveCard.SaveCard")
 local SaveLook = require("Features.SaveCard.SaveLook")
+local ScrollWords = require("Framework.ScrollWords")
 local Slide = require("Framework.Slide")
 local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
@@ -44,6 +46,7 @@ local LIST_WIDTH, LIST_GAP = ROW.Width + OwnScroll.WIDTH, SPACE.Medium
 local TITLE_HEIGHT, LINE_HEIGHT = 48, 2
 local LIST_TOP = TITLE_HEIGHT + LINE_HEIGHT + SPACE.Medium
 local WORDS_LEFT = ROW.Left + ROW.Icon + SPACE.Medium
+local WORDS_WIDTH = ROW.Width - WORDS_LEFT - SPACE.Medium
 local GLIDE = 0.35 -- seconds, for the card to get to its place
 
 PlaythroughPage.WIDTH = Style.SaveCard.Width + (LIST_GAP + LIST_WIDTH) * #LISTS
@@ -51,7 +54,7 @@ PlaythroughPage.WIDTH = Style.SaveCard.Width + (LIST_GAP + LIST_WIDTH) * #LISTS
 local function NameOf(playthrough, note)
     if note.Kind == "Main" then return Text("Saves.Main") end
     if note.Kind == "Daily" then return Text("Saves.OnDay", { day = note.Day }) end
-    if note.Kind == "Manual" and not note.IsTimeLost then return note.Folder:sub(#playthrough.Name + #" - " + 1) end
+    if note.Kind == "Manual" then return ManualNames.Of(playthrough.Name, note) end
     return Text("Saves.DayAt", { day = note.Day, time = SaveLook.Time(note.Time, note.IsTimeLost) })
 end
 
@@ -100,7 +103,9 @@ local function MakeRow(self, note)
     local button = OwnButton.Make(owner, { Kind = "Save", Icon = ours or Icons.Path(ICONS[note.Kind]), Left = true,
         OnClick = function() self:Pick(note) end })
     local words = Pieces.Plain("VerticalBox", owner)
-    words:AddChildToVerticalBox(Pieces.Words(owner, NameOf(self.Playthrough, note), TEXT.Medium, COLOURS.Icon))
+    local name = ScrollWords.New(owner, NameOf(self.Playthrough, note), TEXT.Medium, COLOURS.Icon, WORDS_WIDTH)
+    if name.Words then self.Long[button] = name end -- only those can slide
+    words:AddChildToVerticalBox(name.Piece)
     words:AddChildToVerticalBox(Pieces.Words(owner, DateOf(note), TEXT.Small, COLOURS.Text))
     words:SetVisibility(Pieces.CLICK_THROUGH)
     button:Carry(words, Pieces.LEFT, { Left = WORDS_LEFT })
@@ -140,7 +145,7 @@ end
 function PlaythroughPage.New(owner, canvas, playthrough, look)
     local self = setmetatable({ Owner = owner, Canvas = canvas, Playthrough = playthrough, OnLoad = look.OnLoad,
         OnRenamed = look.OnRenamed, Attempt = look.Attempt, Log = look.Log, Rows = {}, Buttons = {},
-        Fading = {} }, PlaythroughPage)
+        Long = {}, Fading = {} }, PlaythroughPage)
     for i, info in ipairs(LISTS) do
         MakeList(self, info, Style.SaveCard.Width + LIST_GAP + (i - 1) * (LIST_WIDTH + LIST_GAP), look.Height)
     end
@@ -161,6 +166,7 @@ end
 function PlaythroughPage:Look(seconds)
     self.CardMove:Look(seconds)
     self.ListFade:Look(seconds)
+    for button, name in pairs(self.Long) do name:Look(seconds, button.IsOver) end
     return false
 end
 

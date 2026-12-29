@@ -6,7 +6,8 @@
     A note has the save's Kind (Main, Manual, Daily, Auto or Quick), its Folder, the Day and the Time of it in minutes,
     Funds and any other money (see RunInfo.MONEY), License (its level), Codex (how many you've found), Difficulty,
     IsLocked, Date (when it was saved, or 0) and Playtime in seconds. Some have IsTimeLost, for when you'd lost track of
-    time (see RunInfo), and Started, which is when you started the playthrough.
+    time (see RunInfo), and Started, which is when you started the playthrough. A Manual one has a Name if you gave it
+    one (see ManualNames).
 
     - SaveNotes.From(save) is one with what the game's own save object says. The rest is up to whoever asks.
     - SaveNotes.Read(playthrough) is its notes from oldest to newest, or nothing if it doesn't have any yet.

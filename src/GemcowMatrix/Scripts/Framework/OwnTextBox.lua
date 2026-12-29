@@ -7,6 +7,7 @@
     - box.Piece is what goes on the screen, and box:Words() is what's typed in it.
     - box:Focus() puts the typing cursor in it. Only works once it's been on the screen for a moment. box:HasCursor() is
       whether it's in there.
+    - box:Trimmed() is what's typed as one line, without spaces around it.
     - box:Look() cuts off anything past the most. It can go in the list for OwnButton.Watch, but it's never clicked.
 ]]
 
@@ -35,6 +36,8 @@ function OwnTextBox.Make(owner, look)
 end
 
 function OwnTextBox:Words() return self.Field:GetText():ToString() end
+
+function OwnTextBox:Trimmed() return self:Words():gsub("%c", " "):match("^%s*(.-)%s*$") end
 
 function OwnTextBox:Focus() self.Field:SetKeyboardFocus() end
 

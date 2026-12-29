@@ -9,6 +9,7 @@
       one you're playing. RunInfo.Named(owner, log, note) is the same ones by name: Funds, License and Codex.
     - RunInfo.Funds(from) is how much you have of each kind of money, by its Key in RunInfo.MONEY. RunInfo.Codex(from)
       is how many you've found. From is whatever part of the game has them. The game's save object has both.
+    - RunInfo.Now() is the day, counted from 1, and the time in minutes.
     - RunInfo.IsTimeLost() is whether you've lost track of time, from being near Anachronite. The game hides its clock.
 ]]
 
@@ -31,6 +32,7 @@ local MOST_DIGITS = 324 -- the engine's own number for no limit
 local FUNDS_ICON, LICENSE_ICON, CODEX_ICON = "Cash_BagMoney", "License", "IllustrationHandbook"
 local OUR_CODEX_ICON = "Icons/UI_Icon_BookGem3" -- instead of that one, if it can be loaded
 local LOCKED = "Locked_3_87CE7C1C4A1957ABBB9790810513A485"
+local MINUTES = 1440 -- in a day
 local TIME_LOST = 0.001 -- how strong it has to be for the game to hide its clock
 local NOT_FOUND = "^Tutorial_" -- on the codex too, but not something you find
 
@@ -58,6 +60,12 @@ function RunInfo.Codex(from)
         if not state:get()[LOCKED] and not name:get():ToString():find(NOT_FOUND) then count = count + 1 end
     end)
     return count
+end
+
+function RunInfo.Now()
+    local clock = Get("BP_TimeSubsystem_C")
+    local day = math.floor(clock:GetCurrentTotalDays()) + 1 -- the game counts from 0
+    return day, math.floor(clock.CurrentTime) % MINUTES
 end
 
 function RunInfo.IsTimeLost()

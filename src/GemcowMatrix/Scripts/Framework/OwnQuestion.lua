@@ -19,14 +19,13 @@ local OwnQuestion = {}
 OwnQuestion.__index = OwnQuestion
 
 local EDGE, WIDTH = Style.Space.Large, 640
-local SHADE = { R = 0.0, G = 0.0, B = 0.0, A = 0.5 } -- the game's is 0.2, but words behind ours show through that
 local NO_ICON, LEAST_WIDTH = "T_ReturnIcon", 180
 
 function OwnQuestion.Ask(player, look, attempt)
     local self = setmetatable({ Window = OwnWindow.New(player, WIDTH, WIDTH, look.Layer) }, OwnQuestion)
     local worked, problem = pcall(function()
         local owner = self.Window:Holder()
-        self.Window.Screen:Cover(SHADE)
+        self.Window:Darken()
         local words = Pieces.Words(owner, look.Words, Style.Text.Large, Style.Colour.Text)
         words:SetJustification(1) -- in the middle
         words.WrapTextAt = WIDTH - EDGE * 4

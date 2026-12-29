@@ -4,13 +4,15 @@
     Each playthrough has a folder in GemcowSaves, beside the game's SaveGames folder, with these in it:
 
     - "Name - [Main]" is always the newest save, whatever kind it was.
-    - "Name - Day 72 Morning" is one from pressing Save Game.
+    - "Name - Day 72 Morning" is one from pressing Save Game. What you call it is only in its note.
     - "Name - [Daily] Day 72" is from sleeping. Playing the same day again replaces it.
     - "Name - [Auto] Day 72 2027-12-27 1" is an automatic one. Only the newest few are kept, and the number climbs.
 
     Saves from while this was off are copied in too.
 
     - SaveKeeper.IsReady() is whether it's on, and has backed everything up first.
+    - SaveKeeper.NameNext(name, folder) is what to call the next one you make yourself. Folder is the save it replaces,
+      if you said yes to that. Without one it never replaces anything, and a name that's taken gets a number.
     - SaveKeeper.CatchUp() copies in any of the game's saves that we don't have yet.
     - SaveKeeper.KeepBeforeLoading(playthrough) is for right before something else gets copied over the game's own save.
       It keeps a copy of that one, unless we have it already.
@@ -21,6 +23,7 @@
 ]]
 
 local Follow = require("Framework.Follow")
+local ManualNames = require("Features.SaveSystem.ManualNames")
 local Pieces = require("Framework.Pieces")
 local RunInfo = require("Features.SaveCard.RunInfo")
 local SaveBackup = require("Features.SaveSystem.SaveBackup")
@@ -28,7 +31,6 @@ local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local SaveNames = require("Features.SaveSystem.SaveNames")
 local SaveNotes = require("Features.SaveSystem.SaveNotes")
 local State = require("Framework.State.State")
-local Text = require("Framework.Localization").Text
 
 local SaveKeeper = {}
 
@@ -38,14 +40,13 @@ local EMS = "/Script/EasyMultiSave.Default__EMSFunctionLibrary"
 local MATHS = "/Script/Engine.Default__KismetMathLibrary"
 local WORKED = "Succeeded_" -- the start of its name, since the rest can change with an update
 local MOST = { Auto = 3 } -- how many to keep of a kind. The rest have no limit
--- By the game's numbers for them. Its own name for the first is only "Day", so ours is split at noon.
-local PERIODS, NOON = { [0] = "Morning", "Evening", "Night", "EarlyMorning" }, 720
 local MOST_FRAMES = 300 -- to wait for the game to finish
 local MAIN = " - [Main]"
 
 local attempt, log, isActive
 local session -- when you started playing, and how long you'd played this playthrough before that
 local resumed -- the playthrough of an older save that was loaded, and its playtime then, until you save
+local naming -- the name for the next one you make yourself, and the folder of the one it replaces
 
 local function World() return FindFirstOf("PlayerController") end
 
@@ -71,14 +72,6 @@ local function DateOf(slot)
     return 0
 end
 
-local function PeriodOf(time)
-    local worked, words = pcall(function()
-        local period = PERIODS[FindFirstOf("BP_TimeSubsystem_C"):GetCurrentDayPeriod(time)]
-        return Text("Saves." .. (period == PERIODS[0] and time >= NOON and "Afternoon" or period))
-    end)
-    return worked and words or ("%02d.%02d"):format(time // 60, time % 60)
-end
-
 local function FindNote(notes, folder)
     for i, note in ipairs(notes) do
         if note.Folder == folder then return i end
@@ -102,7 +95,7 @@ local function FolderFor(playthrough, notes, note)
     local start, day = playthrough .. " - ", "Day " .. note.Day
     if note.Kind == "Daily" then return start .. "[Daily] " .. day end
     if note.Kind == "Manual" then
-        local name = start .. SaveNames.ToSafe(day .. " " .. PeriodOf(note.Time))
+        local name = start .. SaveNames.ToSafe(day .. " " .. ManualNames.Period(note.Time))
         local number = NextNumber(notes, name)
         return number == 1 and name or name .. " " .. number
     end
@@ -133,13 +126,14 @@ end
 -- Copies one of the game's saves into ours. Changes the notes, but doesn't write them.
 local function Keep(playthrough, slot, notes, note, isNewest)
     local root = SaveNotes.FolderOf(playthrough)
-    note.Folder = FolderFor(playthrough, notes, note)
+    note.Folder = note.Folder or FolderFor(playthrough, notes, note)
     MakeRoom(root, notes, note)
     SaveFiles.Copy(slot, root .. note.Folder)
     Put(notes, note)
     if not isNewest then return end
     local main = { Kind = "Main", Folder = playthrough .. MAIN }
     for key, value in pairs(note) do main[key] = main[key] or value end
+    main.Name = nil
     SaveFiles.Copy(slot, root .. main.Folder)
     Put(notes, main)
 end
@@ -196,6 +190,18 @@ end
 
 function SaveKeeper.Playtime() return session and session.Before + os.time() - session.At end
 
+-- What you typed, for a save you just made yourself. It only goes in a folder that's there if you said yes to that.
+local function GiveName(playthrough, notes, note)
+    local given = naming
+    naming = nil
+    if not given then return end
+    if given.Folder and FindNote(notes, given.Folder) then
+        note.Name, note.Folder = given.Name, given.Folder
+    else
+        note.Name = ManualNames.Free(playthrough, notes, given.Name)
+    end
+end
+
 local function KeepNewest()
     local clock, slot = os.clock(), SaveFiles.List()[1] -- the one it just made
     local playthrough, kind = SaveNames.Split(slot)
@@ -213,6 +219,7 @@ local function KeepNewest()
     local main = notes[FindNote(notes, playthrough .. MAIN)]
     note.Started = started or main and main.Started
     resumed = nil
+    if kind == "Manual" then GiveName(playthrough, notes, note) end
     Keep(playthrough, slot, notes, note, true)
     SaveNotes.Write(playthrough, notes)
     log(("Kept %s in %.0f ms."):format(note.Folder, (os.clock() - clock) * 1000))
@@ -258,6 +265,8 @@ function SaveKeeper.KeepBeforeLoading(playthrough)
     SaveNotes.Write(playthrough, notes)
     log(("Kept %s before loading another save."):format(note.Folder))
 end
+
+function SaveKeeper.NameNext(name, folder) naming = name and { Name = name, Folder = folder } end
 
 function SaveKeeper.Resume(playthrough, playtime) resumed = { Playthrough = playthrough, Playtime = playtime } end
 

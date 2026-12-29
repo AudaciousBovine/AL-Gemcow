@@ -70,7 +70,7 @@ function NameLine:Cancel()
 end
 
 local function Keep(self)
-    local name = self.Box:Words():gsub("%c", " "):match("^%s*(.-)%s*$")
+    local name = self.Box:Trimmed()
     local isNew = name ~= "" and name ~= self.Info.Name
     self:Cancel()
     if isNew then self.Info.OnRename(name) end

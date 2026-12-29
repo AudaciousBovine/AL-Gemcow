@@ -4,9 +4,10 @@
     and hears Escape. Only its buttons are hidden, and they come back if ours ever fails or gets turned off.
 
     Each of our buttons clicks the game's own one, so the game does the rest. It's also asked for their words, and
-    whether you can save right now. The two that leave ask with our own question first (see LeaveQuestion). Ones that
-    other mods add to the game's show up here too (see MenuList), such as Gemcow Setting's. Settings and Mod
-    Configuration are on the same window, so ours fades out while it shows those.
+    whether you can save right now. The two that leave ask with our own question first (see LeaveQuestion). While the
+    save system is on, Save Game asks for a name (see SaveNameWindow). Ones that other mods add to the game's show up
+    here too (see MenuList), such as Gemcow Setting's. Settings and Mod Configuration are on the same window, so ours
+    fades out while it shows those.
 
     The save you're playing is beside them (see PauseCard). The rest works without it.
 
@@ -25,7 +26,9 @@ local OverGame = require("Framework.OverGame")
 local OwnButton = require("Framework.OwnButton")
 local PauseCard = require("Features.PauseMenu.PauseCard")
 local Pieces = require("Framework.Pieces")
+local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
 local SaveMenu = require("Features.SaveSystem.SaveMenu")
+local SaveNameWindow = require("Features.PauseMenu.SaveNameWindow")
 local Soon = require("Framework.Soon")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
@@ -43,10 +46,10 @@ local NOTE = { X = -104, Y = -56 } -- from the corner of the game's menu, so it'
 local FRAMES_TO_SETTLE = 2 -- so everything that changed together is only looked at once
 
 -- Number is the place, from the bottom up, with room for other mods between them. Game is what the game calls it.
--- Leaves is what the game runs once you've said yes to leaving.
+-- Leaves is what the game runs once you've said yes to leaving. HasName is for asking what to call the save first.
 local BUTTONS = {
     { Number = 70, Game = "Button_Continue", Icon = "IllustrationHandbook" },
-    { Number = 60, Game = "Button_SaveGame", Icon = "Save" },
+    { Number = 60, Game = "Button_SaveGame", Icon = "Save", HasName = true },
     { Number = 50, Game = "Button_LoadGame", Icon = "BookCover" },
     { Number = 30, Game = "Button_Setting", Icon = "Cog" },
     { Number = 20, Game = "Button_TutorialReview_0", Icon = "GraduateCap" },
@@ -56,7 +59,7 @@ local BUTTONS = {
 local NUMBERS = {} -- by the game's names
 for _, info in ipairs(BUTTONS) do NUMBERS[info.Game] = info.Number end
 
--- Our menu, its save card, its question, the game's one it's over, the buttons being watched, and what they said.
+-- Our menu, its save card, what it asks, the game's one it's over, the buttons being watched, and what they said.
 local shown
 local pageOn -- the game's menu that has Settings or Mod Configuration open on it, by name
 local attempt, log, isActive, reload
@@ -84,6 +87,7 @@ local function TakeDown(seconds)
     shown = nil
     if mine and mine.Card then mine.Card:Close() end
     if mine and mine.Leave then mine.Leave:Close() end
+    if mine and mine.Naming then mine.Naming:Close() end
     if mine then mine.Menu:Close(seconds) end
     return mine
 end
@@ -107,17 +111,26 @@ local function AskToLeave(info, words)
     end)
 end
 
+-- Gives back whether it could ask. If not, the game just saves, and the day and time are its name.
+local function AskForName(words, save)
+    SaveKeeper.NameNext(nil) -- in case the last one never got saved
+    return SaveKeeper.IsReady() and attempt("Asking for a name", function() shown.Naming:Ask(words, save) end)
+end
+
 local function LookFor(info, window)
     local button = MenuList.OnGame(window, info.Game)
     if not button or button:GetVisibility() == Pieces.HIDDEN then return nil end
     local words, path = button.ButtonText:ToString(), ByName.PathOf(button)
     return { Number = info.Number, Words = words, Icon = Icons.Path(info.Icon),
         IsOff = not button.WBP_GCMCButton:GetIsEnabled(), OnClick = function()
-            if info.Leaves and AskToLeave(info, words) then return end
-            Run(words, function()
-                local now = ByName.Find(path)
-                if not (now and GameClick(now, ITS_CLICK)) then error("the game's button is gone", 0) end
-            end)
+            local function Click()
+                Run(words, function()
+                    local now = ByName.Find(path)
+                    if not (now and GameClick(now, ITS_CLICK)) then error("the game's button is gone", 0) end
+                end)
+            end
+            if info.Leaves and AskToLeave(info, words) or info.HasName and AskForName(words, Click) then return end
+            Click()
         end }
 end
 
@@ -148,10 +161,10 @@ local function AddCard(player)
     end)
 end
 
-local function AddQuestion(player)
-    attempt("Adding the question", function()
-        shown.Leave = LeaveQuestion.New({ Menu = shown.Menu, Player = player, Layer = LAYER }, attempt)
-    end)
+local function AddQuestions(player)
+    local look = { Menu = shown.Menu, Player = player, Layer = LAYER }
+    attempt("Adding the question", function() shown.Leave = LeaveQuestion.New(look, attempt) end)
+    attempt("Adding the name window", function() shown.Naming = SaveNameWindow.New(look, attempt) end)
 end
 
 -- Makes the buttons again if any of them changed.
@@ -166,6 +179,7 @@ local function Refresh()
     local clickable = shown.Menu:Fill(looks, {})
     clickable[#clickable + 1] = shown.Card
     clickable[#clickable + 1] = shown.Leave
+    clickable[#clickable + 1] = shown.Naming
     OwnButton.Replace(shown.Buttons, clickable)
 end
 
@@ -198,7 +212,7 @@ local function Show(window)
         shown = { Over = over, Buttons = {},
             Menu = MenuPieces.New(player, RefreshSoon, { Layer = LAYER, Window = over.Path, IsCentred = true }) }
         AddCard(player)
-        AddQuestion(player)
+        AddQuestions(player)
         Refresh()
         HideTheirs(window)
         attempt("Moving the saved note", function() MoveNote(window) end)

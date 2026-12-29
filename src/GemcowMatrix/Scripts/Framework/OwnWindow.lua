@@ -8,6 +8,7 @@
       what it stays lined up with if the window gets wider. Across is how far it is from there, and top is how far down.
       Leave out the width and height to let it be its own size, so it grows away from its side.
     - window:Widen(width) makes the window wider, and window:Resize(width, height) sets both. It stays in the middle.
+    - window:Darken() darkens everything behind it, which can't be clicked then.
     - window:Holder() is what to make its pieces for, or nil once it's gone. window:Close() fades it out.
 ]]
 
@@ -17,6 +18,8 @@ local Place = require("Framework.Place")
 
 local OwnWindow = {}
 OwnWindow.__index = OwnWindow
+
+local SHADE = { R = 0.0, G = 0.0, B = 0.0, A = 0.5 } -- the game's is 0.2, but words behind ours show through that
 
 OwnWindow.LEFT, OwnWindow.MIDDLE, OwnWindow.RIGHT = 0.0, 0.5, 1.0
 
@@ -41,6 +44,8 @@ function OwnWindow:Resize(width, height)
     self.Height = height
     self.Slot:SetSize({ X = width, Y = height })
 end
+
+function OwnWindow:Darken() self.Screen:Cover(SHADE) end
 
 function OwnWindow:Holder() return self.Screen:Holder() end
 
