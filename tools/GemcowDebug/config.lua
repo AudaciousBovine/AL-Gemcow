@@ -34,6 +34,9 @@ return {
         -- Counts what's still blurry behind the main menu, for the first 20 seconds. Lines start with SCENE.
         SceneLogger = { Enabled = true },
 
+        -- Writes which mouse pointers the game uses, once, when it starts. Lines start with CURSOR.
+        CursorLogger = { Enabled = true },
+
         -- These do nothing. They're for trying number settings in the Mod Configuration Menu.
         TestNumbers = { Whole = 50, Decimal = 0.5, Below = -3, Outside = 250 },
     },
