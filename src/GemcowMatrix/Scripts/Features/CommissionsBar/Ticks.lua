@@ -4,6 +4,7 @@
     Bar. The game adds the ones for gems to its own card. The ones for ores are ours.
 ]]
 
+local ByName = require("Framework.ByName")
 local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
@@ -55,7 +56,7 @@ local PANELS = { HorizontalBox = true, VerticalBox = true, Overlay = true, SizeB
 
 -- Counts the ticks inside a piece of the card.
 local function CountTicks(piece, tick)
-    local kind = piece:GetClass():GetFName():ToString()
+    local kind = ByName.ClassOf(piece)
     if kind == "Image" then
         local picture = piece.Brush.ResourceObject
         return Pieces.IsReal(picture) and picture:GetAddress() == tick:GetAddress() and 1 or 0

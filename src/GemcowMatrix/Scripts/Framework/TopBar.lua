@@ -11,18 +11,21 @@
     - TopBar.GameRow(screen) is the game's own row of buttons.
 ]]
 
+local OverGame = require("Framework.OverGame")
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local State = require("Framework.State.State")
 
 local TopBar = {}
 
 local IsReal = Pieces.IsReal
+local TOP = { X = 0.5, Y = 0.0 } -- the middle of the top edge
 local DOWN = 19 -- from the top of the screen, the same as the game's bar
 local EDGES = { Left = 8, Top = 8, Right = 8, Bottom = 8 }
 TopBar.HEIGHT = 50 -- the same as the game's buttons
 TopBar.TEXT_COLOUR = { R = 0.717647, G = 0.596078, B = 0.423529, A = 1.0 } -- the same as the game's text
 
-local shown -- our bar, the screen it's on, the game's row, and our own rows. Each has its name, to know it's still it
+local shown -- our bar, the screen it's on, the game's row that's hidden, and our own rows
 
 local function Remember(object) return { Object = object, Name = object:GetFullName() } end
 local function IsStill(known) return IsReal(known.Object) and known.Object:GetFullName() == known.Name end
@@ -38,23 +41,10 @@ function TopBar.GameRow(screen)
     end
 end
 
--- See-through and not clickable, but still in its place, since the windows under it go by where it is.
-local function HideGameRow(screen)
-    local row = TopBar.GameRow(screen)
-    local known = Remember(row)
-    known.Was = row:GetVisibility()
-    row:SetVisibility(Pieces.CLICK_THROUGH)
-    row:SetRenderOpacity(0.0)
-    return known
-end
-
 local function Remove()
     if not shown then return end
     if IsStill(shown.Bar) then shown.Bar.Object:RemoveFromParent() end
-    if IsStill(shown.GameRow) then
-        shown.GameRow.Object:SetVisibility(shown.GameRow.Was)
-        shown.GameRow.Object:SetRenderOpacity(1.0)
-    end
+    shown.Game:Show()
     shown = nil
 end
 
@@ -69,13 +59,11 @@ local function Build(screen)
     bar.NamedSlot:SetContent(layers)
     bar:SetVisibility(Pieces.ONLY_INSIDE)
 
-    local slot = screen.CanvasPanel_Main:AddChildToCanvas(bar)
-    slot:SetAnchors({ Minimum = { X = 0.5, Y = 0.0 }, Maximum = { X = 0.5, Y = 0.0 } })
-    slot:SetAlignment({ X = 0.5, Y = 0.0 })
-    slot:SetPosition({ X = 0, Y = DOWN })
-    slot:SetAutoSize(true)
-    shown = { Bar = Remember(bar), Layers = layers, Screen = screen:GetFullName(), Rows = {} }
-    shown.GameRow = HideGameRow(screen)
+    Place.From(screen.CanvasPanel_Main, bar, TOP, TOP, 0, DOWN)
+    shown = { Bar = Remember(bar), Layers = layers, Screen = screen:GetFullName(), Rows = {},
+        Game = OverGame.New(screen) }
+    -- Still in its place, since the windows under it go by where it is.
+    shown.Game:Hide(TopBar.GameRow(screen))
 end
 
 local function ShowHighest()

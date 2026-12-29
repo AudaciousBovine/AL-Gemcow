@@ -12,6 +12,7 @@
     button. The game loses track of the card it already had up, and that one never closes.
 ]]
 
+local ByName = require("Framework.ByName")
 local OreCard = require("Framework.OreCard")
 local Pieces = require("Framework.Pieces")
 local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
@@ -30,7 +31,7 @@ local function OrePointedAt(desk)
     local thing = desk.TraceTarget
     for _ = 1, 3 do
         if not (thing and IsReal(thing)) then return nil end
-        if thing:GetClass():GetFName():ToString() == ORE_CLASS then return thing end
+        if ByName.ClassOf(thing) == ORE_CLASS then return thing end
         thing = thing:GetAttachParentActor()
     end
     return nil

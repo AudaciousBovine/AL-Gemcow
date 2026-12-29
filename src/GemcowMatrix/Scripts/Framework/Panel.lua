@@ -15,6 +15,7 @@
 ]]
 
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local Style = require("Framework.Style")
 
 local Panel = {}
@@ -76,9 +77,7 @@ function Panel.Title(owner, words)
     local panel, inside = Panel.Make(owner, true)
     local text, space = Pieces.Words(owner, words, Style.Text.Title, Style.Colour.Text), Pieces.Plain("Overlay", owner)
     Pieces.Layer(space, text, Pieces.MIDDLE, Pieces.MIDDLE)
-    local slot = inside:AddChildToCanvas(space)
-    slot:SetAnchors({ Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 1.0 } })
-    slot:SetOffsets({ Left = 0, Top = 0, Right = 0, Bottom = 0 })
+    Place.Everywhere(inside, space)
     return Pieces.InBox(owner, panel, nil, Panel.TITLE_HEIGHT), text
 end
 

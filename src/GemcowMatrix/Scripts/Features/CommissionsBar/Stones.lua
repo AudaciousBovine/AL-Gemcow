@@ -3,6 +3,7 @@
     The gems and ores you have, and the one you're looking at right now, for the Commissions Bar.
 ]]
 
+local ByName = require("Framework.ByName")
 local Found = require("Framework.Found")
 local Pieces = require("Framework.Pieces")
 local CommissionChecks = require("Features.CommissionsBar.CommissionChecks")
@@ -122,7 +123,7 @@ end
 function Stones.InOreBox(pointedOre)
     local controller = State.Player()
     local box = Pieces.IsReal(controller) and controller.Pawn
-    if not (box and Pieces.IsReal(box)) or box:GetClass():GetFName():ToString() ~= Stones.ORE_BOX then return nil end
+    if not (box and Pieces.IsReal(box)) or ByName.ClassOf(box) ~= Stones.ORE_BOX then return nil end
     local ore = box.VoxelWorldCtlCLicked
     if not Pieces.IsReal(ore) then ore = pointedOre end
     if not Pieces.IsReal(ore) then return nil end

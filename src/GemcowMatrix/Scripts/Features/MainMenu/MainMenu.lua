@@ -16,10 +16,12 @@ local MenuActions = require("Features.MainMenu.MenuActions")
 local MenuList = require("Features.MainMenu.MenuList")
 local MenuPieces = require("Features.MainMenu.MenuPieces")
 local NewGameWindow = require("Features.MainMenu.NewGameWindow")
+local OverGame = require("Framework.OverGame")
 local OwnButton = require("Framework.OwnButton")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
 local SaveMenu = require("Features.SaveSystem.SaveMenu")
+local Soon = require("Framework.Soon")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
@@ -48,39 +50,25 @@ local SMALL = {
     { Name = "QQ", Icon = ICONS .. "QQ", IsLabel = true }, -- only a number to read, like on the game's
 }
 
+local FRAMES_TO_SETTLE = 2
 local NUMBERS = {} -- by the game's names
 for _, info in ipairs(BIG) do NUMBERS[info.Game] = info.Number end
 
-local shown -- our menu, the game's one, the buttons being watched, and what they said when they were made
+local shown -- our menu, the game's one it's over, the buttons being watched, and what they said when they were made
 local attempt, log, isActive
 
--- The game's menu, by name, or nil once it's gone.
-local function GameMenu()
-    local menu = shown and StaticFindObject(shown.GameMenu)
-    return menu and Pieces.IsReal(menu) and menu or nil
-end
-
-local function PathOf(object) return object:GetFullName():match("^%S+%s+(.+)$") end
+-- The game's menu, or nil once it's gone.
+local function GameMenu() return shown and shown.Over:Window() end
 
 local function TakeDown()
     if not shown then return end
     NewGameWindow.GiveBack()
-    local holder, menu = shown.Menu:Holder(), GameMenu()
-    if holder then holder:RemoveFromParent() end
-    if menu then
-        menu:SetVisibility(shown.Was)
-        menu:SetRenderOpacity(1.0)
-    end
+    shown.Menu:Remove()
+    shown.Over:Show()
     shown = nil
 end
 
--- If something doesn't work, the game's own menu comes back, so there's always one you can use.
-local function Run(what, fn)
-    if not attempt(what, fn) then
-        attempt("Going back to the game's menu", TakeDown)
-        log("The game's own main menu is back.")
-    end
-end
+local Run -- everything goes through this, and if something doesn't work, the game's own menu comes back
 
 local function SetSeen(isSeen)
     local holder = shown and shown.Menu:Holder()
@@ -130,20 +118,13 @@ local function LookForTheirs(info)
     end }
 end
 
-local function IsHigher(a, b)
-    if a.Number ~= b.Number then return a.Number > b.Number end
-    return a.Words < b.Words
-end
-
 -- Everything that should be on it now, and all the words with how they're lined up, to tell if any of it changed.
 local function WhatToShow(menu, player)
     local align = isActive().Align
     local big, small, words = {}, {}, { align }
     for _, info in ipairs(BIG) do big[#big + 1] = LookFor(info, menu, player) end
-    local worked, theirs = pcall(MenuList.Buttons, menu, NUMBERS)
-    if not worked then log("Other mods' buttons couldn't be read: " .. tostring(theirs)) end
-    for _, info in ipairs(worked and theirs or {}) do big[#big + 1] = LookForTheirs(info) end
-    table.sort(big, IsHigher)
+    for _, info in ipairs(MenuList.Buttons(menu, NUMBERS)) do big[#big + 1] = LookForTheirs(info) end
+    MenuList.Sort(big)
     for _, info in ipairs(SMALL) do
         local look = LookFor(info, menu, player)
         look.Kind, look.Left = "Corner", true
@@ -174,20 +155,12 @@ local function Refresh()
     local clickable = shown.Menu:Fill(big, small)
     if shown.Card then shown.Card:Follow(big) end
     clickable[#clickable + 1] = shown.Card
-    for i = 1, math.max(#clickable, #shown.Buttons) do shown.Buttons[i] = clickable[i] end
+    OwnButton.Replace(shown.Buttons, clickable)
     SetLogo(menu)
 end
 
-local isWaiting = false
 -- A moment later, so everything that changed together is only looked at once.
-local function RefreshSoon()
-    if isWaiting or not shown then return end
-    isWaiting = true
-    ExecuteInGameThreadAfterFrames(2, function()
-        isWaiting = false
-        Run("Refreshing the main menu", Refresh)
-    end)
-end
+local RefreshSoon = Soon(FRAMES_TO_SETTLE, function() Run("Refreshing the main menu", Refresh) end)
 
 -- Hidden until the screen can be seen, or the fade would be over before the black is gone.
 local function FadeInWhenReady()
@@ -204,16 +177,15 @@ end
 
 -- IsOpening is when the whole screen is, and not only ours.
 local function Show(menu, isOpening)
-    if not isActive() or shown and shown.GameMenu == PathOf(menu) and shown.Menu:Holder() then return end
+    if not isActive() or shown and shown.Over:Is(menu) and shown.Menu:Holder() then return end
     TakeDown()
     Run("Showing the main menu", function()
         local player = menu:GetOwningPlayer()
-        shown = { GameMenu = PathOf(menu), Was = menu:GetVisibility(), Player = player, Buttons = {},
+        shown = { Over = OverGame.New(menu), Player = player, Buttons = {},
             Menu = MenuPieces.New(player, RefreshSoon) }
         attempt("Adding Continue's card", function() shown.Card = ContinueCard.New(shown.Menu, attempt, log) end)
         Refresh()
-        menu:SetVisibility(Pieces.CLICK_THROUGH)
-        menu:SetRenderOpacity(0.0)
+        shown.Over:Hide(menu)
         OwnButton.Watch(shown.Menu:Holder(), shown.Buttons, player, attempt, TakeDown)
         if isOpening then
             FadeInWhenReady()
@@ -233,9 +205,9 @@ end
 
 -- A save is starting, and the screen fades to black. Nothing can be clicked from here.
 local function OnLeaving(menu)
-    if not shown or shown.GameMenu ~= PathOf(menu) then return end
+    if not shown or not shown.Over:Is(menu) then return end
     shown.IsLeaving = true
-    for i = #shown.Buttons, 1, -1 do shown.Buttons[i] = nil end
+    OwnButton.Replace(shown.Buttons, {})
     shown.Menu:FadeLogo(false, Style.Fade.Slow)
     shown.Menu:FadeButtons(false, Style.Fade.Slow)
 end
@@ -254,6 +226,7 @@ local function OnMenuOpens(menu) Show(menu, true) end
 
 function MainMenu.Start(context)
     attempt, log, isActive = context.Attempt, context.Log, context.Active
+    Run = OverGame.Runner("main menu", TakeDown, attempt, log)
     NewGameWindow.Start(context)
     SaveMenu.AddBehind(FadeAll)
 

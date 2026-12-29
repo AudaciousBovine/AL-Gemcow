@@ -10,6 +10,7 @@
 local Actions = require("Framework.Actions")
 local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local Follow = require("Framework.Follow")
+local GameKeys = require("Framework.GameKeys")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
 
@@ -38,8 +39,8 @@ local WHERE = {
 for _, page in pairs(PAGES) do WHERE[#WHERE + 1] = page.Name end
 
 local function Input()
-    local input = FindFirstOf("EnhancedInputLocalPlayerSubsystem")
-    if not Pieces.IsReal(input) then error("the game's input wasn't found") end
+    local input = GameKeys.Input()
+    if not input then error("the game's input wasn't found") end
     return input
 end
 

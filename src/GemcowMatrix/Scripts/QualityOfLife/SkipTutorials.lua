@@ -22,8 +22,11 @@
       Reading old tutorials from the pause menu.
 ]]
 
+local ByName = require("Framework.ByName")
+local Files = require("Framework.Files")
 local Follow = require("Framework.Follow")
 local IsReal = require("Framework.Pieces").IsReal
+local ModsFolder = require("Framework.ModsFolder")
 local Questions = require("QualityOfLife.SkipTutorials.Questions")
 local State = require("Framework.State.State")
 
@@ -42,9 +45,7 @@ local HIDDEN = 1
 local FRAMES_TO_WAIT = 2 -- the game finishes setting a popup up just after it opens
 local MOST_WAIT = 1.5 -- in seconds, how long closing one can take before it's shown again
 
-local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
-local SAVE_FILE = modFolder .. "/tutorials_seen.lua"
+local SAVE_FILE = ModsFolder.HOME .. "/tutorials_seen.lua"
 
 local seen = {} -- the names of the ones you've been shown
 local skipped = {} -- ones that were closed for you before you ever saw them
@@ -53,8 +54,8 @@ local decided = {} -- popups that have been left open or closed already, by addr
 -- Saving -----------------------------------------------------------------------
 
 local function LoadSaved()
-    local ok, saved = pcall(dofile, SAVE_FILE)
-    if not ok or type(saved) ~= "table" then return end
+    local saved = Files.ReadTable(SAVE_FILE)
+    if not saved then return end
     for _, name in ipairs(saved.Seen or {}) do seen[name] = true end
     for _, name in ipairs(saved.Skipped or {}) do skipped[name] = true end
 end
@@ -66,12 +67,10 @@ local function Save()
         table.sort(lines)
         return table.concat(lines)
     end
-    local file, problem = io.open(SAVE_FILE, "w")
-    if not file then error(problem) end
-    file:write("-- Which tutorials you've been shown, on any save, and which were closed before you saw them.\n",
+    Files.Write(SAVE_FILE,
+        "-- Which tutorials you've been shown, on any save, and which were closed before you saw them.\n",
         "-- Delete this file to start fresh.\n",
         "return {\n    Seen = {\n", Lines(seen), "    },\n    Skipped = {\n", Lines(skipped), "    },\n}\n")
-    file:close()
 end
 
 -- Which tutorial is it? --------------------------------------------------------
@@ -87,16 +86,6 @@ local function NamesInBigWindow(popup)
         if name then table.insert(names, name) else isMissing = true end
     end)
     return not isMissing and #names > 0 and names or nil
-end
-
--- The full name has a number in it that updates can change.
-local function FindPress(popup, button)
-    local found
-    popup:GetClass():ForEachFunction(function(fn)
-        local name = fn:GetFName():ToString()
-        if name:find("^BndEvt") and name:find(button, 1, true) then found = name end
-    end)
-    return found
 end
 
 -- Starting ---------------------------------------------------------------------
@@ -134,7 +123,7 @@ function SkipTutorials.Start(context)
 
     local function Close(popup, words, button)
         button = button or "Button_Close"
-        local close = FindPress(popup, button)
+        local close = ByName.ClickOn(popup, button)
         if not close then error("its " .. button .. " wasn't found") end
         local visibility = popup:GetVisibility()
         popup:SetVisibility(HIDDEN)

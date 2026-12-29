@@ -17,6 +17,7 @@
 ]]
 
 local ApplyGroup = require("Features.Settings.ApplyGroup")
+local ByName = require("Framework.ByName")
 local GameSettings = require("Framework.GameSettings")
 local Localization = require("Framework.Localization")
 local OurRows = require("Features.Settings.OurRows")
@@ -41,8 +42,6 @@ end
 
 -- The game doesn't always write a name with the same capitals, such as r.VSync.
 function GameRows.KeyOf(name) return type(name) == "string" and name:lower() or name end
-
-local function KindOf(piece) return piece:GetClass():GetFName():ToString() end
 
 local function IsSetting(kind) return kind:find("Slider") ~= nil or kind:find("Spinner") ~= nil end
 
@@ -123,7 +122,7 @@ end
 
 -- Everything about a setting, from its row on the game's page. Nothing if it isn't one we know how to show.
 function GameRows:Read(bar, control, group)
-    local kind = KindOf(control)
+    local kind = ByName.ClassOf(control)
     if not IsSetting(kind) then return nil end
     local item = { Name = control.CVarName:ToString(), Mask = MaskOf(control), Start = AsText(control.CurrentValue),
         Group = group, Waits = control.bAutoSave == false }
@@ -173,7 +172,7 @@ end
 local function NameOf(piece, kind, specials)
     if kind ~= ROW then return piece:GetFName():ToString() end
     local control = piece.NamedSlot:GetChildAt(0)
-    local inside = KindOf(control)
+    local inside = ByName.ClassOf(control)
     if specials[inside] then return inside, specials[inside] end
     return IsSetting(inside) and control.CVarName:ToString() or inside
 end
@@ -184,7 +183,7 @@ function GameRows:Find(list, specials)
     local here = {}
     for i = 0, list:GetChildrenCount() - 1 do
         local piece = list:GetChildAt(i)
-        local kind = KindOf(piece)
+        local kind = ByName.ClassOf(piece)
         if (kind == ROW or kind == WORDS) and not IsHidden(piece) then
             local name, special = NameOf(piece, kind, specials)
             local key = GameRows.KeyOf(name)

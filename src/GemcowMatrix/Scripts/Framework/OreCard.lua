@@ -22,12 +22,14 @@ function OreCard.OnBench(bench)
     return nil
 end
 
--- Keeps the card see-through. The game fades either the card or what's in it, so this covers both.
-function OreCard.Hide(card)
-    card:SetRenderOpacity(0)
-    local inside = Pieces.IsReal(card.WidgetTree) and card.WidgetTree.RootWidget
-    if inside and Pieces.IsReal(inside) then inside:SetRenderOpacity(0) end
+-- The game fades either the card or what's in it, so this covers both. Works on its other windows too.
+function OreCard.SetOpacity(window, opacity)
+    window:SetRenderOpacity(opacity)
+    local inside = Pieces.IsReal(window.WidgetTree) and window.WidgetTree.RootWidget
+    if inside and Pieces.IsReal(inside) then inside:SetRenderOpacity(opacity) end
 end
+
+function OreCard.Hide(card) OreCard.SetOpacity(card, 0) end
 
 -- The game makes the buttons narrower than the card. This stretches them across it.
 function OreCard.WidenButtons(card)

@@ -20,6 +20,7 @@
     The words stay in the middle of the button. Ones that don't fit there use all the room beside the keys instead.
 ]]
 
+local ByName = require("Framework.ByName")
 local Cap = require("Framework.Cap")
 local GameKeys = require("Framework.GameKeys")
 local Icons = require("Framework.Icons")
@@ -47,7 +48,7 @@ end
 -- item, is stretched to fill wherever the game puts it, so what it says isn't true.
 local function WidthOf(button)
     local box = button:GetParent()
-    if not Pieces.IsReal(box) or box:GetClass():GetFName():ToString() ~= "SizeBox" then return nil end
+    if not Pieces.IsReal(box) or ByName.ClassOf(box) ~= "SizeBox" then return nil end
     if not Pieces.IsReal(box.Slot) then return nil end
     return box.bOverride_WidthOverride and box.WidthOverride or nil
 end
@@ -123,7 +124,7 @@ end
 -- where they were.
 local function OverlayAround(owner, text)
     local box = text:GetParent()
-    if box:GetClass():GetFName():ToString() == "Overlay" then return box end
+    if ByName.ClassOf(box) == "Overlay" then return box end
     local overlay = Pieces.Plain("Overlay", owner)
     Pieces.Layer(overlay, text, Pieces.FILL, Pieces.MIDDLE)
     box:SetContent(overlay)

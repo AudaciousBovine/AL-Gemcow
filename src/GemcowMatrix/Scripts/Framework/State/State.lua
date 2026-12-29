@@ -16,6 +16,8 @@
     The rest of the functions are for Watch, which is the only file that changes anything here.
 ]]
 
+local Soon = require("Framework.Soon")
+
 local State = {}
 
 local ALL_STATES = {
@@ -28,7 +30,7 @@ local open = {} -- what's open, in the order it opened. Each has a Key and an En
 local controller -- the player's
 local checks = {} -- by state: for ones the game doesn't announce, a function that looks when it's asked for
 local callbacks, arrivals = {}, {}
-local isTelling, lastTold = false, nil
+local lastTold
 
 -- The game can act on a key before our code hears it. A change this many seconds ago or less is from the same press.
 local SAME_PRESS = 0.05
@@ -112,17 +114,12 @@ function State.Follow(callback) callbacks[#callbacks + 1] = callback end
 function State.OnArrive(callback) arrivals[#arrivals + 1] = callback end
 
 -- Waits a frame, since a menu doesn't know which one it is until just after it opens.
-local function Tell()
-    if isTelling then return end
-    isTelling = true
-    ExecuteInGameThreadAfterFrames(1, function()
-        isTelling = false
-        local now = State.Describe()
-        if now == lastTold then return end
-        lastTold = now
-        for _, callback in ipairs(callbacks) do pcall(callback) end
-    end)
-end
+local Tell = Soon(1, function()
+    local now = State.Describe()
+    if now == lastTold then return end
+    lastTold = now
+    for _, callback in ipairs(callbacks) do pcall(callback) end
+end)
 
 -- Runs before each change.
 local function Remember()

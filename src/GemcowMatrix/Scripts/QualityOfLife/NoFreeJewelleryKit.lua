@@ -8,6 +8,7 @@
     The notes stay in your save, so turning this off later doesn't bring them back.
 ]]
 
+local CurrentSave = require("Framework.CurrentSave")
 local Follow = require("Framework.Follow")
 local IsReal = require("Framework.Pieces").IsReal
 local State = require("Framework.State.State")
@@ -19,13 +20,6 @@ local GUIDE_LIBRARY = "/Script/GCMC.Default__JewelryTutorialLibrary"
 local WEARING = 30 -- from this stage on, the guide is about wearing what you made, which doesn't need the kit
 
 local hasTried = false -- so it's only given once each time you sit down, even if something goes wrong
-
--- The save that's being played, or nil.
-local function CurrentSave()
-    local keeper = FindFirstOf("GCMCSaveSafetySubsystem")
-    local save = IsReal(keeper) and keeper.LiveCustomSave
-    return save and IsReal(save) and save or nil
-end
 
 local function SetGiven(save, isGiven)
     save.bFirstJewelryMetalGranted, save.bFirstJewelryGemGranted = isGiven, isGiven

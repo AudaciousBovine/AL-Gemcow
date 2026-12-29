@@ -13,6 +13,7 @@ local LanguageBar = require("Framework.LanguageBar")
 local OwnScroll = require("Framework.OwnScroll")
 local Panel = require("Framework.Panel")
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local ReturnButton = require("Framework.ReturnButton")
 local Style = require("Framework.Style")
 local TabList = require("Framework.TabList")
@@ -32,19 +33,17 @@ local UP = 24 -- above the middle of the screen, so it stays clear of the langua
 local LIST_LEFT = TAB.Width + SPACE.Small + SPACE.Medium + ROW.Width - ROW.Right - ROW.Reset.Width - SPACE.Small
     - (ROW.Column + CONTROL.Width) / 2
 local NOTICE_HEIGHT = 40
-local CENTRE, BOTTOM = { X = 0.5, Y = 0.5 }, { X = 0.5, Y = 1.0 }
-local EVERYWHERE = { Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 1.0 } }
+local CENTRE, BOTTOM, LEFT_MIDDLE = Place.CENTRE, { X = 0.5, Y = 1.0 }, { X = 0.0, Y = 0.5 }
+local CORNER = { X = 0.0, Y = 0.0 }
 local TAKE_THE_REST = { Value = 1.0, SizeRule = 1 }
 
-local function Edges(left, top, right, bottom) return { Left = left, Top = top, Right = right, Bottom = bottom } end
+local Edges = Place.Edges
 
 -- See-through, over the whole screen, so nothing behind it can be clicked.
 local function BlockClicks(screen, owner)
     local block = Pieces.Block(owner, Style.Colour.Clear)
     block:SetVisibility(Pieces.VISIBLE)
-    local slot = screen.Screen.Canvas:AddChildToCanvas(block)
-    slot:SetAnchors(EVERYWHERE)
-    slot:SetOffsets(Edges(0, 0, 0, 0))
+    Place.Everywhere(screen.Screen.Canvas, block)
 end
 
 -- The top of a subtab's page, which doesn't scroll: its name, and a line. Beside the name is for its button, over the
@@ -85,9 +84,7 @@ local function MakePage(screen, owner)
     rest:SetSize(TAKE_THE_REST)
     rest:SetPadding(Edges(SPACE.Medium, 0, SPACE.Medium - OwnScroll.WIDTH, SPACE.Medium)) -- its bar is beside the rows
     screen.Scroll:AddChild(screen.Pages)
-    local slot = inside:AddChildToCanvas(column)
-    slot:SetAnchors(EVERYWHERE)
-    slot:SetOffsets(Edges(0, SPACE.Medium, 0, 0))
+    Place.Everywhere(inside, column, Edges(0, SPACE.Medium))
     for _, piece in ipairs({ both, column, screen.Pages }) do piece:SetVisibility(Pieces.ONLY_INSIDE) end
     return both
 end
@@ -99,9 +96,7 @@ local function MakeInfo(screen, owner)
     screen.Info:SetJustification(1) -- in the middle
     local space = Pieces.Plain("Overlay", owner)
     Pieces.Layer(space, screen.Info, Pieces.FILL, Pieces.MIDDLE, Edges(SPACE.Large, 0, SPACE.Large, 0))
-    local slot = inside:AddChildToCanvas(space)
-    slot:SetAnchors(EVERYWHERE)
-    slot:SetOffsets(Edges(0, 0, 0, 0))
+    Place.Everywhere(inside, space)
     return panel
 end
 
@@ -125,31 +120,20 @@ end
 local function MakeMiddle(screen, owner)
     local all = Pieces.Plain("CanvasPanel", owner)
     all:SetVisibility(Pieces.ONLY_INSIDE)
-    local slot = screen.Screen.Canvas:AddChildToCanvas(all)
-    slot:SetAnchors({ Minimum = CENTRE, Maximum = CENTRE })
-    slot:SetAlignment(CENTRE)
-    slot:SetPosition({ X = 0, Y = -UP })
-    slot:SetSize({ X = WIDTH, Y = HEIGHT })
+    Place.From(screen.Screen.Canvas, all, CENTRE, CENTRE, 0, -UP, WIDTH, HEIGHT)
     return all
 end
 
 -- Under the left end of the info bar, level with the language bar.
 local function PutReturn(screen, piece)
-    local slot = screen.Screen.Canvas:AddChildToCanvas(piece)
-    slot:SetAnchors({ Minimum = BOTTOM, Maximum = BOTTOM })
-    slot:SetAlignment({ X = 0.0, Y = 0.5 })
-    slot:SetPosition({ X = -WIDTH / 2, Y = -LanguageBar.MIDDLE })
-    slot:SetSize({ X = SQUARE.Width, Y = SQUARE.Height })
+    Place.From(screen.Screen.Canvas, piece, BOTTOM, LEFT_MIDDLE, -WIDTH / 2, -LanguageBar.MIDDLE, SQUARE.Width,
+        SQUARE.Height)
 end
 
 function SettingsLayout.Make(screen, owner, look)
     BlockClicks(screen, owner)
     local all = MakeMiddle(screen, owner)
-    local function Put(piece, left, top, width, height)
-        local place = all:AddChildToCanvas(piece)
-        place:SetPosition({ X = left, Y = top })
-        place:SetSize({ X = width, Y = height })
-    end
+    local function Put(piece, ...) Place.At(all, piece, ...) end
 
     screen.TabList = TabList.New(owner, look.Tabs, function(place) screen:Pick(place) end, look.IsLeft, PAGE_HEIGHT)
     for i, button in ipairs(screen.TabList.Buttons) do screen.Buttons[i] = button end
@@ -178,11 +162,8 @@ local function MiddleOf(screen, row)
 end
 
 function SettingsLayout.PlaceList(screen, list, row)
-    local behind = screen.Screen.Canvas:AddChildToCanvas(list.Behind)
-    behind:SetAnchors(EVERYWHERE)
-    behind:SetOffsets(Edges(0, 0, 0, 0))
-    local slot = screen.Screen.Canvas:AddChildToCanvas(list.Piece)
-    slot:SetAnchors({ Minimum = CENTRE, Maximum = CENTRE })
+    Place.Everywhere(screen.Screen.Canvas, list.Behind)
+    local slot = Place.From(screen.Screen.Canvas, list.Piece, CENTRE, CORNER, 0, 0, CONTROL.Width, 1)
     function list.Place()
         local height = list:Fit()
         local away = row.Control:Tall() / 2 + SPACE.Small / 2

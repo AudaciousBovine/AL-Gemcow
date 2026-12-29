@@ -23,6 +23,7 @@ local Pieces = require("Framework.Pieces")
 local SettingRow = require("Framework.SettingRow")
 local Text = require("Framework.Localization").Text
 local KEY_ICONS = require("Features.Settings.SettingsTabs").KEY_ICONS
+local ByName = require("Framework.ByName")
 
 local KeyRows = {}
 
@@ -131,7 +132,7 @@ local function ReadTheirs(list)
     local theirs, order = {}, {}
     for i = 0, list:GetChildrenCount() - 1 do
         local bar = list:GetChildAt(i)
-        local isRow = bar:GetClass():GetFName():ToString() == ROW and bar:GetVisibility() ~= Pieces.HIDDEN
+        local isRow = ByName.ClassOf(bar) == ROW and bar:GetVisibility() ~= Pieces.HIDDEN
         local box = isRow and bar.NamedSlot:GetChildAt(0)
         if box and Pieces.IsReal(box) then
             local name = box.InputName:ToString()
@@ -145,12 +146,9 @@ end
 function KeyRows.Sections(list, helpers)
     local page = { Attempt = helpers.Attempt, Tell = helpers.Tell, Ours = {}, IsOurs = {} }
     function page:Open(owner)
-        self.Owner, self.Path = owner, owner:GetFullName():match("^%S+%s+(.+)$")
+        self.Owner, self.Path = owner, ByName.PathOf(owner)
     end
-    function page:IsOpen()
-        local now = StaticFindObject(self.Path)
-        return Pieces.IsReal(now) and now:IsInViewport()
-    end
+    function page:IsOpen() return ByName.OnScreen(self.Path) ~= nil end
     function page:Redraw()
         for _, row in ipairs(self.Ours) do row:Redraw() end
     end

@@ -8,8 +8,10 @@
 ]]
 
 local Actions = require("Framework.Actions")
+local ByName = require("Framework.ByName")
 local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local Follow = require("Framework.Follow")
+local HeldTool = require("Framework.HeldTool")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
 
@@ -33,8 +35,6 @@ local offsets = {} -- how far each kind of tool ends up from the place it's sent
 local puttingDown -- the address of the one our key is putting back
 local knownController -- a different one means another save was loaded
 
-local function ClassName(object) return object:GetClass():GetFName():ToString() end
-
 local function PlaceOf(object)
     local place = object:K2_GetActorLocation()
     return { X = place.X, Y = place.Y, Z = place.Z }
@@ -51,11 +51,9 @@ end
 
 -- The bench you're sitting at and its part that holds tools, or nil.
 local function Bench()
-    local controller = State.Player()
-    local bench = controller and controller.Pawn
-    if not (bench and IsReal(bench)) or not BENCHES[ClassName(bench)] then return nil end
-    if not IsReal(bench.ToolHandling) then return nil end
-    return bench, bench.ToolHandling
+    local bench, hands = HeldTool.Bench()
+    if not bench or not BENCHES[ByName.ClassOf(bench)] then return nil end
+    return bench, hands
 end
 
 local function IsHeld(hands, tool)
@@ -107,7 +105,7 @@ local function PutDown(context)
     local tool = bench and hands.HeldTool
     if not (tool and IsReal(tool)) or hands:GetState() ~= HOLDING then return end
 
-    local address, class = tool:GetAddress(), ClassName(tool)
+    local address, class = tool:GetAddress(), ByName.ClassOf(tool)
     local wanted = places[address] and places[address].Place
     -- One left on the other bench came here through the toolbox.
     if wanted and Distance(wanted, bench:K2_GetActorLocation()) > ON_THE_BENCH then wanted = nil end
@@ -152,7 +150,7 @@ function PutToolDown.Start(context)
         local bench, hands = Bench()
         if not bench then return end
         LookAtBench(bench, hands)
-        local class = hands:GetClass():GetFullName():match("^%S+%s+(.+)$")
+        local class = ByName.PathOf(hands:GetClass())
         Follow(class, "ReceiveToolReleased", FollowLetGo, Attempt)
         Follow(class, "ReceiveHeldToolChanged", FollowPickedUp, Attempt)
     end

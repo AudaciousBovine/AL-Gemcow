@@ -13,6 +13,7 @@
     - DifficultyData.WordsOn(text) is what one of the game's pieces says.
 ]]
 
+local ByName = require("Framework.ByName")
 local Icons = require("Framework.Icons")
 local Pieces = require("Framework.Pieces")
 
@@ -50,7 +51,7 @@ function DifficultyData.On(window)
     local list = window and window.VerticalBox_Gameplay
     for i = 0, list and list:GetChildrenCount() - 1 or -1 do
         local piece = list:GetChildAt(i)
-        if piece:GetClass():GetFName():ToString() == ON_PAGE then return piece end
+        if ByName.ClassOf(piece) == ON_PAGE then return piece end
     end
     return nil
 end

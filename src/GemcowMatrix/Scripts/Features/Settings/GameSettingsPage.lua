@@ -23,6 +23,8 @@ local SettingsTabs = require("Features.Settings.SettingsTabs")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
 local WhenGone = require("Framework.WhenGone")
+local ByName = require("Framework.ByName")
+local OverGame = require("Framework.OverGame")
 
 local GameSettingsPage = {}
 
@@ -38,41 +40,31 @@ local PREVIEW, PREVIEW_HEIGHT = "/Script/GCMC.ComfortVisualPreview", 240
 local PREVIEW_BACK = { R = 0.012, G = 0.016, B = 0.02, A = 1.0 }
 
 local attempt, log, isActive
-local open -- the screen that's up, and the game's window behind it, by name
+local open -- the screen that's up, and the game's window it's over
 
-local function PathOf(object) return object:GetFullName():match("^%S+%s+(.+)$") end
-
-local function Window()
-    local window = open and StaticFindObject(open.Path)
-    return Pieces.IsReal(window) and window or nil
-end
+local function Window() return open and open.Over:Window() end
 
 -- Its own opacity is left alone, since the game fades it in.
-local function ShowWindow(window, isSeparate, isShown)
-    local opacity = isShown and 1.0 or 0.0
-    if isSeparate then return window.WidgetSwitcher:GetParent():SetRenderOpacity(opacity) end
-    window.WidgetSwitcher:SetRenderOpacity(opacity)
-    window.Button_Return:SetRenderOpacity(opacity)
+local function HideTheirs(over, window, isSeparate)
+    if isSeparate then return over:Hide(window.WidgetSwitcher:GetParent(), false) end
+    over:Hide(window.WidgetSwitcher, false)
+    over:Hide(window.Button_Return, false)
 end
 
 -- Runs what one of the page's buttons does. Its name has a number in it that updates can change.
 local function Press(window, button)
-    local start, found = "BndEvt__WBP_PauseMenu_" .. button .. "_K2Node_", nil
-    window:GetClass():ForEachFunction(function(fn)
-        local name = fn:GetFName():ToString()
-        if name:sub(1, #start) == start then found = name end
-    end)
+    local found = ByName.Starting(window, "BndEvt__WBP_PauseMenu_" .. button .. "_K2Node_")
     if not found then error("the game's " .. button .. " has changed", 0) end
     window[found](window)
 end
 
 -- Showing the game's page again isn't needed when it's fading out over the main menu.
 local function Close()
-    local closing, window = open, Window()
+    local closing = open
     if not closing then return end
     open = nil
     closing.Screen:Close()
-    if window and not closing.IsSeparate then ShowWindow(window, closing.IsSeparate, true) end
+    if not closing.IsSeparate then closing.Over:Show() end
 end
 
 -- Leaves the way the game's own button does: back to the pause menu, or the main menu.
@@ -83,7 +75,7 @@ local function Return()
 end
 
 local function OnLeaves(window)
-    if open and open.Path == PathOf(window) then Close() end
+    if open and open.Over:Is(window) then Close() end
 end
 
 -- The same page again, for a new language or how the tabs line up.
@@ -196,7 +188,7 @@ function GameSettingsPage.Show(window, player, isSeparate, start, section)
     local settings = isActive()
     if not settings then return end
     Close()
-    local path, tabs = PathOf(window), {}
+    local over, tabs = OverGame.New(window), {}
     local worked = attempt("Showing the settings", function()
         local rows = FindRows(window)
         for _, tab in ipairs(SettingsTabs.LIST) do
@@ -204,24 +196,24 @@ function GameSettingsPage.Show(window, player, isSeparate, start, section)
             if #made.Sections > 0 then tabs[#tabs + 1] = made end
         end
         local screen = SettingsScreen.New(player, { Layer = LAYER, Tabs = tabs, OnReturn = Return,
-            ReturnWords = window.Button_Return.Text:ToString(), Window = path, Place = start, Section = section,
+            ReturnWords = window.Button_Return.Text:ToString(), Window = over.Path, Place = start, Section = section,
             OnLanguage = Reopen, IsLeft = settings.SystemAlign == "Left" }, attempt)
-        open = { Screen = screen, Path = path, IsSeparate = isSeparate, Player = player }
+        open = { Screen = screen, Over = over, IsSeparate = isSeparate, Player = player }
     end)
     if not worked then return end -- the game's page is still there
     Follow(PAGE_CLASS, "Esc_Handle", OnLeaves, attempt)
     Follow(PAGE_CLASS, "CustomDestroy", OnLeaves, attempt)
     WhenGone(window, function() -- in case it goes without closing first
-        if open and open.Path == path then Close() end
+        if open and open.Over == over then Close() end
     end)
-    ShowWindow(window, isSeparate, false)
+    HideTheirs(over, window, isSeparate)
 end
 
 -- In a save: the pause menu's own Settings button. Its page is already open by now.
 local function OnClicked(button)
     if button:GetFName():ToString() ~= "Button_Setting" then return end
     local window = button:GetOuter():GetOuter() -- the first one is only the list of its pieces
-    if window:GetClass():GetFName():ToString() ~= "WBP_PauseMenu_C" then return end
+    if ByName.ClassOf(window) ~= "WBP_PauseMenu_C" then return end
     GameSettingsPage.Show(window, window:GetOwningPlayer(), false)
 end
 

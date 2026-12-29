@@ -26,6 +26,7 @@ local OwnDropdown = require("Framework.OwnDropdown")
 local OwnScreen = require("Framework.OwnScreen")
 local OwnTooltip = require("Framework.OwnTooltip")
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local SettingsLayout = require("Framework.SettingsLayout")
 local Style = require("Framework.Style")
 
@@ -33,8 +34,6 @@ local SettingsScreen = {}
 SettingsScreen.__index = SettingsScreen
 
 local SPACE = Style.Space
-
-local function Edges(left, top, right, bottom) return { Left = left, Top = top, Right = right, Bottom = bottom } end
 
 local function Show(piece, isShown) piece:SetVisibility(isShown and Pieces.ONLY_INSIDE or Pieces.HIDDEN) end
 
@@ -100,8 +99,7 @@ end
 
 function SettingsScreen:CloseList()
     if not self.List then return end
-    self.List.Behind:RemoveFromParent()
-    self.List.Piece:RemoveFromParent()
+    self.List:TakeOff()
     self.List = nil
     self:Hold(nil)
 end
@@ -133,9 +131,7 @@ local function MakeTab(self, place)
             Pieces.NextInLine(made.Line, button.Piece, i > 1 and SPACE.Small or 0)
             made.Subtabs[i], self.Buttons[#self.Buttons + 1] = button, button
         end
-        local slot = self.BarInside:AddChildToCanvas(made.Line)
-        slot:SetPosition({ X = SPACE.Medium, Y = SPACE.Medium })
-        slot:SetAutoSize(true)
+        Place.At(self.BarInside, made.Line, SPACE.Medium, SPACE.Medium)
     end
     self.Made[place] = made
     return made
@@ -165,9 +161,7 @@ local function MakePageOf(self, made, number, section)
     self.Pages:AddChildToVerticalBox(page)
     made.Sections[number], made.Rows[number], made.All[number] = page, rows, all
     local function Add(row)
-        local slot = page:AddChildToVerticalBox(row.Piece)
-        slot:SetHorizontalAlignment(Pieces.LEFT)
-        slot:SetPadding(Edges(0, #all > 0 and Style.Button.Row.Gap or 0, 0, 0))
+        Place.Under(page, row.Piece, #all > 0 and Style.Button.Row.Gap or 0):SetHorizontalAlignment(Pieces.LEFT)
         all[#all + 1] = row
         if not row.Look then return end
         rows[#rows + 1], row.Screen = row, self

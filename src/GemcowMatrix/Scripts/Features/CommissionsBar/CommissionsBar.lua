@@ -30,8 +30,11 @@ local BarSpot = require(FOLDER .. "BarSpot")
 local CommissionOrder = require(FOLDER .. "CommissionOrder")
 local Commissions = require(FOLDER .. "Commissions")
 local Dragging = require("Framework.Dragging")
+local Files = require("Framework.Files")
 local Follow = require("Framework.Follow")
+local ModsFolder = require("Framework.ModsFolder")
 local Pieces = require("Framework.Pieces")
+local Presses = require("Framework.Presses")
 local Reservations = require(FOLDER .. "Reservations")
 local ReserveButtons = require(FOLDER .. "ReserveButtons")
 local State = require("Framework.State.State")
@@ -45,9 +48,7 @@ local QUESTS_CLASS = "/Game/AGCMC/Quest/BP_QuestSubsystem.BP_QuestSubsystem_C"
 -- The full names have a number in them that updates can change.
 local PRESS_FUNCTION, CLICK_FUNCTION = "OnButtonPressedEvent", "OnButtonClickedEvent"
 
-local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
-local SAVE_FILE = modFolder .. "/commissions_bar.lua"
+local SAVE_FILE = ModsFolder.HOME .. "/commissions_bar.lua"
 
 local IsReal = Pieces.IsReal
 
@@ -192,8 +193,8 @@ end
 -- Saving -----------------------------------------------------------------------------
 
 local function LoadSaved()
-    local ok, saved = pcall(dofile, SAVE_FILE)
-    if not ok or type(saved) ~= "table" then return end
+    local saved = Files.ReadTable(SAVE_FILE)
+    if not saved then return end
     bar.ListOpen, bar.IsSmall, bar.OpenId = saved.ListOpen == true, saved.Minimized == true, saved.OpenCommission
     CommissionOrder.Load(saved)
     Reservations.Load(saved)
@@ -201,9 +202,8 @@ local function LoadSaved()
 end
 
 local function Save()
-    local file, problem = io.open(SAVE_FILE, "w")
-    if not file then error(problem) end
-    file:write("-- What's open on the commissions bar, what's reserved, and where it was left in each place.\n",
+    Files.Write(SAVE_FILE,
+        "-- What's open on the commissions bar, what's reserved, and where it was left in each place.\n",
         "-- Delete this file to start fresh.\n",
         "return {\n",
         ("    ListOpen = %s,\n"):format(bar.ListOpen),
@@ -213,7 +213,6 @@ local function Save()
         Reservations.Saved(),
         BarSpot.Saved(),
         "}\n")
-    file:close()
 end
 
 -- Starting ---------------------------------------------------------------------------
@@ -296,6 +295,7 @@ function CommissionsBar.Start(context)
 
     -- The game's buttons only hear left clicks, so this checks if the mouse is on the sort button.
     local function OnRightClick()
+        if not bar.Kept.SortButton then return end
         Attempt("Flipping the order", function()
             local sort = bar.Kept.SortButton
             if not (IsReal(sort) and sort.Button:IsHovered()) then return end
@@ -309,9 +309,7 @@ function CommissionsBar.Start(context)
     BarMenus.Start(bar, Attempt)
     ReserveButtons.Start(bar)
     LoadSaved()
-    RegisterKeyBind(Key.RIGHT_MOUSE_BUTTON, function()
-        if bar.Kept.SortButton then ExecuteInGameThread(OnRightClick) end
-    end)
+    Presses.Follow("RIGHT_MOUSE_BUTTON", OnRightClick)
 
     -- The game does this when a save loads, and when you sit down at or leave a station.
     State.OnArrive(Connect)

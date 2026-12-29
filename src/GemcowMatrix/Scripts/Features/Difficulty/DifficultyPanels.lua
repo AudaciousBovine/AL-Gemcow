@@ -21,6 +21,7 @@ local OwnButton = require("Framework.OwnButton")
 local OwnScroll = require("Framework.OwnScroll")
 local Panel = require("Framework.Panel")
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local Slide = require("Framework.Slide")
 local Style = require("Framework.Style")
 
@@ -53,12 +54,7 @@ local function New(owner, place, width, height)
     return self
 end
 
-local function Put(self, piece, x, y, width, height)
-    local slot = self.Inside:AddChildToCanvas(piece)
-    slot:SetPosition({ X = x, Y = y })
-    if width then slot:SetSize({ X = width, Y = height }) else slot:SetAutoSize(true) end
-    return slot
-end
+local function Put(self, ...) return Place.At(self.Inside, ...) end
 
 local function TallOf(piece)
     piece:ForceLayoutPrepass() -- so the engine works out its size now
@@ -82,8 +78,7 @@ function DifficultyPanels.Rows(owner, rows, width, preset)
         local value = Pieces.Words(owner, row.Value, preset, COLOURS.Icon)
         Pieces.NextInLine(right, value, row.ValueIcon and SPACE.Small or 0)
         Pieces.Layer(line, right, Pieces.RIGHT, Pieces.MIDDLE)
-        list:AddChildToVerticalBox(Pieces.InBox(owner, line, width)):SetPadding({ Left = 0,
-            Top = i > 1 and SPACE.Medium or 0, Right = 0, Bottom = 0 })
+        Place.Under(list, Pieces.InBox(owner, line, width), i > 1 and SPACE.Medium or 0)
     end
     return list
 end

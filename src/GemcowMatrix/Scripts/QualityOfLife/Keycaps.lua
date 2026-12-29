@@ -15,6 +15,7 @@ local Follow = require("Framework.Follow")
 local Keycap = require("Framework.Keycap")
 local OreCard = require("Framework.OreCard")
 local Pieces = require("Framework.Pieces")
+local Soon = require("Framework.Soon")
 local State = require("Framework.State.State")
 
 local Keycaps = {}
@@ -94,21 +95,15 @@ function Keycaps.Start(context)
     end
 
     -- Once everything has changed that's going to this frame.
-    local isWaiting = false
     local newCard -- an ore's card that just got its buttons
-    local function LookSoon()
-        if isWaiting then return end
-        isWaiting = true
-        ExecuteInGameThreadAfterFrames(1, function()
-            isWaiting = false
-            local card = newCard
-            newCard = nil
-            if card and context.Active() and IsReal(card) then
-                Attempt("Measuring the ore's buttons", function() OreCard.MeasureButtons(card) end)
-            end
-            Attempt("Showing the keys", Update)
-        end)
-    end
+    local LookSoon = Soon(1, function()
+        local card = newCard
+        newCard = nil
+        if card and context.Active() and IsReal(card) then
+            Attempt("Measuring the ore's buttons", function() OreCard.MeasureButtons(card) end)
+        end
+        Attempt("Showing the keys", Update)
+    end)
 
     -- For when the buttons should be there by now. What they look like can still change this frame, so look again.
     local function Look()

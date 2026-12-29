@@ -7,6 +7,7 @@
     whether there's one on the screen.
 ]]
 
+local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
 local Pieces = require("Framework.Pieces")
 local WhenGone = require("Framework.WhenGone")
@@ -18,8 +19,6 @@ local SETTINGS_CLASS = "/Game/AGCMC/MenuAndSetting/WBP_PauseMenu.WBP_PauseMenu_C
 local fadeMenu
 local open -- the one that's over our menu, by name
 
-local function PathOf(window) return window:GetFullName():match("^%S+%s+(.+)$") end
-
 -- Only once for each time it's opened, since the menu could be hidden for something else by the second time.
 local function Back(path)
     if open ~= path then return end
@@ -29,12 +28,12 @@ end
 
 local function OnOpens(window)
     if not fadeMenu(false) then return end -- it's the pause menu, in a save
-    local path = PathOf(window)
+    local path = ByName.PathOf(window)
     open = path
     WhenGone(window, function() Back(path) end) -- in case it goes without closing first
 end
 
-local function OnCloses(window) Back(PathOf(window)) end
+local function OnCloses(window) Back(ByName.PathOf(window)) end
 
 function BehindSettings.Connect(fade, attempt)
     fadeMenu = fade

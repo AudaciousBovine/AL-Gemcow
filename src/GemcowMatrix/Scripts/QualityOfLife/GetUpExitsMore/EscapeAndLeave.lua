@@ -9,6 +9,7 @@
     steps it still has a job, so it's shown again and its click is followed.
 ]]
 
+local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
 local IsReal = require("Framework.Pieces").IsReal
 local State = require("Framework.State.State")
@@ -41,24 +42,15 @@ function EscapeAndLeave.SignUp(screen, owner, functionName, log)
     log("Escape now runs " .. functionName .. ". Escape list: " .. (read and list or "?"))
 end
 
-local function FindName(seatScreen, start)
-    local found
-    seatScreen:GetClass():ForEachFunction(function(fn)
-        local name = fn:GetFName():ToString()
-        if name:sub(1, #start) == start then found = name end
-    end)
-    return found
-end
-
 -- What the leave button on a seat's screen runs, or nil.
-function EscapeAndLeave.ClickName(seatScreen) return FindName(seatScreen, LEAVE_CLICK) end
+function EscapeAndLeave.ClickName(seatScreen) return ByName.Starting(seatScreen, LEAVE_CLICK) end
 
 -- Something on a seat's screen that does nothing, for when Escape shouldn't either. Or nil.
-function EscapeAndLeave.NothingName(seatScreen) return FindName(seatScreen, EMPTY_STEP) end
+function EscapeAndLeave.NothingName(seatScreen) return ByName.Starting(seatScreen, EMPTY_STEP) end
 
 -- Runs onClick when the button's clicked, and onChange(seatScreen, isShown) when the game shows or hides it.
 function EscapeAndLeave.FollowButton(seatScreen, onClick, onChange, attempt)
-    local class = seatScreen:GetClass():GetFullName():match("^%S+%s+(.+)$")
+    local class = ByName.PathOf(seatScreen:GetClass())
     Follow(class, LEAVE_CLICK, onClick, attempt)
     Follow(class, "ShowOrHide_Button", onChange, attempt)
 end

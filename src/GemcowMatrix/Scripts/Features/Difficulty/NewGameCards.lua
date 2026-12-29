@@ -4,14 +4,15 @@
     start the save. Everything on ours is read from those, so it's in the right language, and stays right if an update
     changes the numbers.
 
-    - NewGameCards.Show(player, attempt) puts ours over the game's, which have just opened. Gives back nothing if they
-      aren't open. If ours goes wrong, the game's show again.
+    - NewGameCards.Show(player, attempt, log) puts ours over the game's, which have just opened. Gives back nothing if
+      they aren't open. If ours goes wrong, the game's show again.
     - cards:Close(), on what it gives back, fades ours out.
 ]]
 
 local DifficultyData = require("Features.Difficulty.DifficultyData")
 local DifficultyWindow = require("Features.Difficulty.DifficultyWindow")
 local GameClick = require("Framework.GameClick")
+local OverGame = require("Framework.OverGame")
 local Pieces = require("Framework.Pieces")
 local Text = require("Framework.Localization").Text
 
@@ -39,48 +40,34 @@ local function FindGameCards()
     return nil
 end
 
--- Hides everything on the game's window, and lets clicks through it. The window fades itself in, so its own opacity
--- can't be used for this. The words under the title are two pieces down from the one that holds it all.
-local function ShowGame(game, isShown)
-    local all = game.Text_Hint_0:GetParent():GetParent()
-    all:SetRenderOpacity(isShown and 1.0 or 0.0)
-    all:SetVisibility(isShown and Pieces.ONLY_INSIDE or Pieces.CLICK_THROUGH)
-end
-
-function NewGameCards.Show(player, attempt)
+function NewGameCards.Show(player, attempt, log)
     local game = FindGameCards()
     if not game then return nil end
-    local path, cards = game:GetFullName():match("^%S+%s+(.+)$"), {}
-    -- Asked for by name each time, since a window that's gone can leave something else at its address.
-    local function Game()
-        local now = StaticFindObject(path)
-        return Pieces.IsReal(now) and now or nil
-    end
+    local over, cards = OverGame.New(game), {}
     function cards:Close()
         self.IsClosed = true
         if self.Window then self.Window:Close() end
     end
     local function GiveBack()
-        local now = Game()
-        if now then ShowGame(now, true) end
+        over:Show()
         cards:Close()
     end
-    local function Try(what, fn)
-        if not attempt(what, fn) then attempt("Going back to the game's difficulty cards", GiveBack) end
-    end
+    local Try = OverGame.Runner("difficulty cards", GiveBack, attempt, log)
     local function Click(button, value)
-        local now = Game()
+        local now = over:Window()
         if now and value then now:SelectCard(value) end
         if now and not GameClick(now, button) then error("the game's button has no click", 0) end
         cards:Close()
     end
 
-    ShowGame(game, false)
+    -- The window fades itself in, so its own opacity can't be used. This is the piece with everything on it, two up
+    -- from the words under the title.
+    over:Hide(game.Text_Hint_0:GetParent():GetParent(), Pieces.ONLY_INSIDE)
     ExecuteInGameThreadAfterFrames(FRAMES_TO_READ, function()
-        local now = not cards.IsClosed and Game()
+        local now = not cards.IsClosed and over:Window()
         if not now then return end
         Try("Showing the difficulty cards", function()
-            cards.Window = DifficultyWindow.New(player, { Layer = LAYER, Cards = ReadCards(now), Window = path,
+            cards.Window = DifficultyWindow.New(player, { Layer = LAYER, Cards = ReadCards(now), Window = over.Path,
                 Title = WordsOn(now.Text_Title_0), Hint = WordsOn(now.Text_Hint_0),
                 BackWords = WordsOn(now.Button_Back_0), AcceptWords = Text("Difficulty.Accept"),
                 OnBack = function() Try("Going back", function() Click("Button_Back") end) end,

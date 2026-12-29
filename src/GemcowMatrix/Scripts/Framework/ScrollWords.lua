@@ -13,7 +13,7 @@
 
 local OneLine = require("Framework.OneLine")
 local Pieces = require("Framework.Pieces")
-local Style = require("Framework.Style")
+local Place = require("Framework.Place")
 
 local ScrollWords = { MOST = 24 }
 ScrollWords.__index = ScrollWords
@@ -35,10 +35,7 @@ function ScrollWords.New(owner, words, preset, colour, width)
     -- A canvas lets them be as long as they need. The box around it cuts them off, and is as tall as any other line.
     local canvas = Pieces.Plain("CanvasPanel", owner)
     self.Words = Pieces.Words(owner, words, preset, colour)
-    local slot = canvas:AddChildToCanvas(self.Words)
-    slot:SetAnchors({ Minimum = MIDDLE_LEFT, Maximum = MIDDLE_LEFT })
-    slot:SetAlignment(MIDDLE_LEFT)
-    slot:SetAutoSize(true)
+    Place.From(canvas, self.Words, MIDDLE_LEFT, MIDDLE_LEFT, 0, 0)
     canvas:SetVisibility(Pieces.CLICK_THROUGH)
     self.Piece:SetContent(canvas)
     self.Piece:SetClipping(CUT_OFF)

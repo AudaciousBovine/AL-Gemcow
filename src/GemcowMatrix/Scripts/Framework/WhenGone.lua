@@ -4,17 +4,15 @@
     don't say so. Looks every few frames, only until then.
 ]]
 
-local Pieces = require("Framework.Pieces")
+local ByName = require("Framework.ByName")
 
 local FRAMES_BETWEEN_LOOKS = 3
 
 return function(window, run)
-    -- Asked for by name each time, since a window that's gone can leave something else at its address.
-    local path = window:GetFullName():match("^%S+%s+(.+)$")
+    local path = ByName.PathOf(window)
     local function Look()
         local worked, isUp = pcall(function()
-            local now = StaticFindObject(path)
-            return Pieces.IsReal(now) and now:IsInViewport()
+            return ByName.OnScreen(path) ~= nil
         end)
         if not (worked and isUp) then return run() end
         ExecuteInGameThreadAfterFrames(FRAMES_BETWEEN_LOOKS, Look)

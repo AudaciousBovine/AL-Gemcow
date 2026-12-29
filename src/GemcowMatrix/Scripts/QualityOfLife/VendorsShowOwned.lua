@@ -6,6 +6,7 @@
     It runs when the game fills in a row of the list, and only changes text.
 ]]
 
+local ByName = require("Framework.ByName")
 local Found = require("Framework.Found")
 local Localization = require("Framework.Localization")
 local State = require("Framework.State.State")
@@ -52,7 +53,7 @@ end
 
 -- The list is shared with your own inventory, so the heading is also put back where it doesn't belong.
 local function UpdateHeading(page, show)
-    local treePath = page.WidgetTree:GetFullName():match("^%S+%s+(.+)$")
+    local treePath = ByName.PathOf(page.WidgetTree)
     local heading = StaticFindObject(treePath .. "." .. HEADING_WIDGET)
     if not (heading and heading:IsValid()) then return end
 

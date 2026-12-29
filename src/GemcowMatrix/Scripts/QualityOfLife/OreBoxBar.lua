@@ -7,6 +7,7 @@
     only thing to change if sorting or filtering ever comes from somewhere else than a shop upgrade.
 ]]
 
+local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
 local Pieces = require("Framework.Pieces")
 local Press = require("Framework.Press")
@@ -25,8 +26,6 @@ local HOLDERS = { SizeBox = true, HorizontalBox = true, VerticalBox = true, Over
 local pressed = {} -- the game's button for each of ours, by address
 local ours = {} -- and the other way around
 
-local function ClassOf(widget) return widget:GetClass():GetFName():ToString() end
-
 -- The game hides the ones you haven't bought the upgrade for.
 local function IsUnlocked(widget)
     local visibility = widget:GetVisibility()
@@ -36,7 +35,7 @@ end
 -- Every button that's on the game's bar, from left to right.
 local function Collect(widget, found)
     if not IsReal(widget) or not IsUnlocked(widget) then return end
-    local class = ClassOf(widget)
+    local class = ByName.ClassOf(widget)
     if class == "WBP_GCMCButton_C" then
         found[#found + 1] = widget
     elseif HOLDERS[class] then
@@ -69,7 +68,7 @@ end
 -- The same size as the game's, if the box it's in says so.
 local function SizeOf(button)
     local box = button:GetParent()
-    if not IsReal(box) or ClassOf(box) ~= "SizeBox" then return SIZE, SIZE end
+    if not IsReal(box) or ByName.ClassOf(box) ~= "SizeBox" then return SIZE, SIZE end
     return box.bOverride_WidthOverride and box.WidthOverride or SIZE,
         box.bOverride_HeightOverride and box.HeightOverride or SIZE
 end

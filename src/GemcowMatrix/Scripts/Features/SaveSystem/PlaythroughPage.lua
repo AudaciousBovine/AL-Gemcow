@@ -17,6 +17,7 @@ local OwnScroll = require("Framework.OwnScroll")
 local Panel = require("Framework.Panel")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
 local SaveCard = require("Features.SaveCard.SaveCard")
 local SaveLook = require("Features.SaveCard.SaveLook")
@@ -110,9 +111,7 @@ end
 local function MakeList(self, info, left, height)
     local owner = self.Owner
     local function Put(piece, y, tall)
-        local slot = self.Canvas:AddChildToCanvas(piece)
-        slot:SetPosition({ X = left, Y = y })
-        slot:SetSize({ X = tall and LIST_WIDTH or ROW.Width, Y = tall or LINE_HEIGHT })
+        Place.At(self.Canvas, piece, left, y, tall and LIST_WIDTH or ROW.Width, tall or LINE_HEIGHT)
         self.Fading[#self.Fading + 1] = piece
     end
     local title = Pieces.Words(owner, Text(info.Tag), TEXT.Header, COLOURS.Icon)
@@ -125,7 +124,7 @@ local function MakeList(self, info, left, height)
         count = count + 1
         local slot = scroll:AddChild(piece)
         slot:SetHorizontalAlignment(Pieces.LEFT)
-        slot:SetPadding({ Left = 0, Top = count > 1 and SPACE.Small or 0, Right = 0, Bottom = 0 })
+        slot:SetPadding(Place.Edges(0, count > 1 and SPACE.Small or 0))
     end
     for _, kind in ipairs(info) do
         for _, found in ipairs(OfKind(self.Playthrough, kind)) do Add(MakeRow(self, found.Note)) end
@@ -147,7 +146,7 @@ function PlaythroughPage.New(owner, canvas, playthrough, look)
     end
     self.Card = SaveCard.New(owner)
     self.Buttons[#self.Buttons + 1] = self.Card
-    canvas:AddChildToCanvas(self.Card.Piece):SetAutoSize(true)
+    Place.At(canvas, self.Card.Piece, 0, 0)
     self:Pick(playthrough.Main)
     self.CardMove = Slide.Piece(self.Card.Piece, look.From)
     self.CardMove:To({ X = 0, Y = 0 }, GLIDE)

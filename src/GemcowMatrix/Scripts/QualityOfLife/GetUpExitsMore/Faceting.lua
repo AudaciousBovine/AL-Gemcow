@@ -13,6 +13,7 @@
     - Faceting.StopKeeping() lets the game's Get Up stand you up again.
 ]]
 
+local ByName = require("Framework.ByName")
 local EscapeAndLeave = require("QualityOfLife.GetUpExitsMore.EscapeAndLeave")
 local Follow = require("Framework.Follow")
 local IsReal = require("Framework.Pieces").IsReal
@@ -40,7 +41,7 @@ local function Seat()
     return pawn and IsReal(pawn) and pawn or nil
 end
 
-local function IsTable(thing) return IsReal(thing) and thing:GetClass():GetFName():ToString() == TABLE_NAME end
+local function IsTable(thing) return IsReal(thing) and ByName.ClassOf(thing) == TABLE_NAME end
 
 -- The table keeps its last options screen until the new one appears, so it can be there without showing.
 local function IsShowing(screen) return IsReal(screen) and screen:IsInViewport() end

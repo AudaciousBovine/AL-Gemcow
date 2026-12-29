@@ -21,13 +21,17 @@
     - MenuList.Buttons(menu, numbers, isPauseMenu) is the list. Menu is the game's, and numbers are for its own buttons,
       by its names. Each has a Number, Words, maybe an Icon, a Click, and OnGame if it's on the game's menu. The pause
       menu only gets those, since the ones with a script are for the main menu.
+    - MenuList.Sort(looks) puts all of a menu's buttons in order.
     - MenuList.OnGame(menu, name) is one of the game's own buttons, or nil if it isn't there anymore.
 ]]
 
+local ByName = require("Framework.ByName")
+local Files = require("Framework.Files")
 local GameClick = require("Framework.GameClick")
 local Icons = require("Framework.Icons")
 local Json = require("Framework.Json")
 local Localization = require("Framework.Localization")
+local ModsFolder = require("Framework.ModsFolder")
 local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
 
@@ -37,35 +41,13 @@ local BUTTON_CLASS = "WBP_MenuButton_C"
 local ITS_CLICK = "WBP_GCMCButton_" -- in the name of what a game button runs when it's clicked
 local JUST_UNDER = 0.5
 
--- This file is in <Mods>/<this mod>/Scripts/Features/MainMenu.
-local MODS_FOLDER, OWN_FOLDER = debug.getinfo(1, "S").source:gsub("^@", "")
-    :match("^(.*)[/\\]([^/\\]+)[/\\][Ss]cripts[/\\]")
-
 local listed = {} -- buttons with a script
+local log -- from the last Read
 local places = {} -- for ones that are on the game's menu: the mod's folder, their number and what they can say
-
-local function ReadFile(path)
-    local file = io.open(path, "rb")
-    local text = file and file:read("a")
-    if file then file:close() end
-    return text
-end
-
--- Looks through the game's folders for the one called Mods that has this mod in it.
-local function FindMods(folder)
-    for name, inside in pairs(folder) do
-        if type(inside) == "table" then
-            if name == "Mods" and inside[OWN_FOLDER] then return inside end
-            local found = FindMods(inside)
-            if found then return found end
-        end
-    end
-    return nil
-end
 
 -- UE4SS loads a mod if it has an enabled.txt, or if mods.txt lists it with a 1.
 local function IsOn(folder, list)
-    if ReadFile(MODS_FOLDER .. "/" .. folder .. "/enabled.txt") then return true end
+    if Files.Read(ModsFolder.PATH .. "/" .. folder .. "/enabled.txt") then return true end
     for line in list:gmatch("[^\r\n]+") do
         if line:match("^%s*([^;:]-)%s*:%s*1%s*$") == folder then return true end
     end
@@ -84,7 +66,7 @@ end
 -- Gives back false if it doesn't have what it needs.
 local function Add(folder, info)
     if type(info) ~= "table" or type(info.number) ~= "number" then return false end
-    local home = MODS_FOLDER .. "/" .. folder
+    local home = ModsFolder.PATH .. "/" .. folder
     if type(info.onGameMenu) == "table" then
         places[#places + 1] = { Home = home, Number = info.number, Names = info.onGameMenu }
         return true
@@ -95,11 +77,12 @@ local function Add(folder, info)
     return true
 end
 
-function MenuList.Read(log)
+function MenuList.Read(toLog)
+    log = toLog
     listed, places = {}, {}
-    local list = ReadFile(MODS_FOLDER .. "/mods.txt") or ""
-    for folder, inside in pairs(FindMods(IterateGameDirectories() or {}) or {}) do
-        local text = type(inside) == "table" and ReadFile(MODS_FOLDER .. "/" .. folder .. "/mod.json")
+    local list = Files.Read(ModsFolder.PATH .. "/mods.txt") or ""
+    for folder, inside in pairs(ModsFolder.All()) do
+        local text = type(inside) == "table" and Files.Read(ModsFolder.PATH .. "/" .. folder .. "/mod.json")
         -- Most mods don't have any, so only look closer at the ones that do.
         if text and text:find('"menuButtons"', 1, true) and IsOn(folder, list) then
             local info, problem = Json.Read(text)
@@ -124,8 +107,8 @@ end
 
 -- Clicks one on the game's menu, the same way the game does it. Path finds it again, in case it's gone by then.
 local function Press(path)
-    local button = StaticFindObject(path)
-    if not Pieces.IsReal(button) then error("that button is gone", 0) end
+    local button = ByName.Find(path)
+    if not button then error("that button is gone", 0) end
     if not GameClick(button, ITS_CLICK) then error("the game's button has no click", 0) end
 end
 
@@ -141,7 +124,7 @@ end
 
 local function AddFromGame(all, button, number)
     local picture = Pieces.IsReal(button.TextureIcon) and button.TextureIcon or nil
-    local path, words = button:GetFullName():match("^%S+%s+(.+)$"), button.ButtonText:ToString()
+    local path, words = ByName.PathOf(button), button.ButtonText:ToString()
     all[#all + 1] = { Number = NumberFor(words) or number, Icon = picture, Words = words, OnGame = true,
         Click = function() Press(path) end }
 end
@@ -154,7 +137,7 @@ local function AddListed(all, menu)
     end
 end
 
-function MenuList.Buttons(menu, numbers, isPauseMenu)
+local function Buttons(menu, numbers, isPauseMenu)
     local all, known, line = {}, {}, nil
     if not isPauseMenu then AddListed(all, menu) end
     for name, number in pairs(numbers) do
@@ -171,12 +154,28 @@ function MenuList.Buttons(menu, numbers, isPauseMenu)
         local number = known[button:GetAddress()]
         if number then
             above = number
-        elseif button:GetClass():GetFName():ToString() == BUTTON_CLASS
+        elseif ByName.ClassOf(button) == BUTTON_CLASS
             and button:GetVisibility() ~= Pieces.HIDDEN then
             AddFromGame(all, button, above - JUST_UNDER)
         end
     end
     return all
+end
+
+-- None if something's wrong with them, so our own menu still works.
+function MenuList.Buttons(...)
+    local worked, all = pcall(Buttons, ...)
+    if worked then return all end
+    if log then log("Other mods' buttons couldn't be read: " .. tostring(all)) end
+    return {}
+end
+
+-- From the top down. Ones with the same number go by name.
+function MenuList.Sort(looks)
+    table.sort(looks, function(a, b)
+        if a.Number ~= b.Number then return a.Number > b.Number end
+        return a.Words < b.Words
+    end)
 end
 
 return MenuList

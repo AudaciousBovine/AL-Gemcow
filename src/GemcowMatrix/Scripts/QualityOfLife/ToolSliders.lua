@@ -10,6 +10,7 @@
 
 local Actions = require("Framework.Actions")
 local BlockWhileHeld = require("Framework.BlockWhileHeld")
+local ByName = require("Framework.ByName")
 local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local HeldTool = require("Framework.HeldTool")
 local Pieces = require("Framework.Pieces")
@@ -54,7 +55,8 @@ end
 
 -- The drill's own step only goes back, so this does the same checks and saves the same number, both ways.
 local function StepDrill(tool, slider, isForward)
-    if not tool.Holding or tool.IsPhantom or tool.Pressing or Pieces.IsReal(tool.AsyncTask_ToolTransform) then return end
+    if not tool.Holding or tool.IsPhantom or tool.Pressing then return end
+    if Pieces.IsReal(tool.AsyncTask_ToolTransform) then return end
     tool:AdjustAdjustableDetail(slider, isForward)
     local setting = tool.DrillToughnessMode and "DrillToughnessSetting" or "DrillHardnessSetting"
     tool:SetItemDataDetailValue(setting, tostring(LevelOf(tool, slider)))
@@ -79,7 +81,7 @@ local OWN_STEP = {
 local function Step(context, key)
     local tool = HeldTool.Get()
     if not tool then return end
-    local class = tool:GetClass():GetFName():ToString()
+    local class = ByName.ClassOf(tool)
     -- It has one slider and two modes, so either key for the second slider switches the mode.
     if class == DRILL and key.Slider == 2 then return tool:SwitchDrillMode() end
 

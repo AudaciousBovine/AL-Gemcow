@@ -6,6 +6,7 @@
     Only the game's blueprints are followed. Following the engine's own functions can crash a mod that has keys.
 ]]
 
+local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
 local Menus = require("Framework.State.Menus")
 local Pieces = require("Framework.Pieces")
@@ -51,7 +52,7 @@ end
 local function ReadPlaces(controller)
     local places, seat = {}, controller.Pawn
     while Pieces.IsReal(seat) and #places < MOST_SEATS do
-        local place = Places.Of(seat:GetClass():GetFName():ToString())
+        local place = Places.Of(ByName.ClassOf(seat))
         table.insert(places, 1, place)
         if place == Places.WORLD or place == Places.MAIN_MENU then break end
         seat = seat.WorkPawnReturnTo

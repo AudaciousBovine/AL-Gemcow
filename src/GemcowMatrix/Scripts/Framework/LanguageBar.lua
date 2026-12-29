@@ -18,6 +18,7 @@ local Localization = require("Framework.Localization")
 local OwnButton = require("Framework.OwnButton")
 local OwnDropdown = require("Framework.OwnDropdown")
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local Style = require("Framework.Style")
 
 local LanguageBar = {}
@@ -36,7 +37,6 @@ local SIZE, SPACE, ARROW_SIZE = Style.Button.Menu, Style.Space, Style.Icon.Small
 local FROM_RIGHT, FROM_BOTTOM = 200, 80 -- the same spot on every menu
 LanguageBar.MIDDLE = FROM_BOTTOM + SIZE.Height / 2
 local CORNER = { X = 1.0, Y = 1.0 }
-local EVERYWHERE = { Minimum = { X = 0.0, Y = 0.0 }, Maximum = CORNER }
 
 local function NameOf(code)
     for _, language in ipairs(LANGUAGES) do
@@ -45,12 +45,9 @@ local function NameOf(code)
     return code
 end
 
-local function PutInCorner(canvas, piece, up)
-    local slot = canvas:AddChildToCanvas(piece)
-    slot:SetAnchors({ Minimum = CORNER, Maximum = CORNER })
-    slot:SetAlignment(CORNER)
-    slot:SetPosition({ X = -FROM_RIGHT, Y = -FROM_BOTTOM - up })
-    return slot
+-- Leave out the width and height to let it be its own size.
+local function PutInCorner(canvas, piece, up, width, height)
+    return Place.From(canvas, piece, CORNER, CORNER, -FROM_RIGHT, -FROM_BOTTOM - up, width, height)
 end
 
 function LanguageBar.New(owner, canvas, look)
@@ -61,7 +58,7 @@ function LanguageBar.New(owner, canvas, look)
     arrow:SetVisibility(Pieces.CLICK_THROUGH)
     self.Button:Carry(arrow, Pieces.RIGHT, { Right = SPACE.Medium })
     self.Piece = self.Button.Piece
-    PutInCorner(canvas, self.Piece, 0):SetAutoSize(true)
+    PutInCorner(canvas, self.Piece, 0)
     if not self.Hold then
         local guard = EscapeGuard.New(owner, canvas, look.Window)
         self.Guard = guard
@@ -86,19 +83,16 @@ end
 function LanguageBar:Open()
     local list = OwnDropdown.List(self.Owner, { Options = LANGUAGES, Value = GameSettings.Read(SETTING),
         Width = SIZE.Width, Most = #LANGUAGES, OnPick = function(code) self:Pick(code) end })
-    local behind = self.Canvas:AddChildToCanvas(list.Behind)
-    behind:SetAnchors(EVERYWHERE)
-    behind:SetOffsets({ Left = 0, Top = 0, Right = 0, Bottom = 0 })
-    local slot = PutInCorner(self.Canvas, list.Piece, SIZE.Height + SPACE.Small)
-    slot:SetSize({ X = SIZE.Width, Y = list:Fit() })
+    Place.Everywhere(self.Canvas, list.Behind)
+    local slot = PutInCorner(self.Canvas, list.Piece, SIZE.Height + SPACE.Small, SIZE.Width, 1)
+    slot:SetSize({ X = SIZE.Width, Y = list:Fit() }) -- it has to be there to know how tall it is
     self.List = list
     self.Hold(function() self:Close() end)
 end
 
 function LanguageBar:Close()
     if not self.List then return end
-    self.List.Behind:RemoveFromParent()
-    self.List.Piece:RemoveFromParent()
+    self.List:TakeOff()
     self.List = nil
     self.Hold(nil)
 end

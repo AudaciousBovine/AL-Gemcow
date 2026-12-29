@@ -17,6 +17,7 @@
 local Follow = require("Framework.Follow")
 local GameClick = require("Framework.GameClick")
 local NewGameCards = require("Features.Difficulty.NewGameCards")
+local OverGame = require("Framework.OverGame")
 local OwnButton = require("Framework.OwnButton")
 local OwnTextBox = require("Framework.OwnTextBox")
 local OwnWindow = require("Framework.OwnWindow")
@@ -47,15 +48,12 @@ local BUTTON_TOP = EDGE + NAME_HEIGHT + Style.Space.Large
 local HEIGHT = BUTTON_TOP + Style.Button.Window.Height + EDGE
 local FRAMES_UNTIL_TYPING = 2
 
--- Our window, the game's one by name, who's playing, and the main menu's fades. Kept while the difficulty cards are up,
--- and those are Cards.
+-- Our window, the game's one it's over, who's playing, and the main menu's fades. Kept while the difficulty cards are
+-- up, and those are Cards.
 local open
 local attempt, log
 
-local function GameWindow()
-    local window = open and StaticFindObject(open.Game)
-    return window and Pieces.IsReal(window) and window or nil
-end
+local function GameWindow() return open and open.Over:Window() end
 
 local function Close()
     if not open then return end
@@ -73,16 +71,11 @@ local function Leave()
 end
 
 function NewGameWindow.GiveBack()
-    local window = GameWindow()
-    if window then window:SetRenderOpacity(1.0) end
+    if open then open.Over:Show() end
     Leave()
 end
 
-local function Run(what, fn)
-    if attempt(what, fn) then return end
-    attempt("Going back to the game's New Game window", NewGameWindow.GiveBack)
-    log("The game's own New Game window is back.")
-end
+local Run -- everything goes through this, and if something doesn't work, the game's own window comes back
 
 -- The game checks the name, then hides its window and shows the difficulty cards. If it refuses the name, there are no
 -- cards, only its question about why. This window comes back after either one (see ShowAgain).
@@ -97,7 +90,7 @@ local function Inherit()
     -- The buttons come back once you're back from the cards. If that can't be noticed, they come back now instead.
     if not Pieces.IsReal(StaticFindObject(GAME_CLASS .. ":" .. BACK)) then return Leave() end
     Close()
-    open.Cards = NewGameCards.Show(open.Player, attempt)
+    open.Cards = NewGameCards.Show(open.Player, attempt, log)
     if open.Cards then open.Menu.FadeOutAll() end
 end
 
@@ -134,7 +127,7 @@ local function Draw()
     local cancel = Button(CancelWords(game), "CrossFinger_Skip", OwnWindow.LEFT, CANCEL_WIDTH, Cancel)
     local inherit = Button(Text("NewGame.Inherit"), "License", OwnWindow.RIGHT, INHERIT_WIDTH, Inherit)
     open.Window:Widen(math.max(WIDTH, EDGE * 3 + cancel:Fit() + inherit:Fit()))
-    game:SetRenderOpacity(0.0)
+    open.Over:Hide(game, false)
     OwnButton.Watch(holder, { cancel, inherit, open.Name }, open.Player, attempt, NewGameWindow.GiveBack)
     local mine = open.Window
     ExecuteInGameThreadAfterFrames(FRAMES_UNTIL_TYPING, function()
@@ -143,7 +136,7 @@ local function Draw()
     end)
 end
 
-local function IsOurs(window) return open and window:GetFullName():match("^%S+%s+(.+)$") == open.Game end
+local function IsOurs(window) return open and open.Over:Is(window) end
 
 local function OnEscape(window) if IsOurs(window) then Leave() end end
 
@@ -170,7 +163,7 @@ function NewGameWindow.Show(player, starter, menu)
     Leave()
     local game = starter.WBP_NewSave
     if not (Pieces.IsReal(game) and game:IsInViewport()) then return end -- the button also closes it
-    open = { Player = player, Menu = menu, Game = game:GetFullName():match("^%S+%s+(.+)$") }
+    open = { Player = player, Menu = menu, Over = OverGame.New(game) }
     Run("Showing the New Game window", function()
         Follow(GAME_CLASS, "Esc_Handle", OnEscape, attempt)
         Follow(GAME_CLASS, BACK, OnBack, attempt)
@@ -183,6 +176,9 @@ function NewGameWindow.Show(player, starter, menu)
     end)
 end
 
-function NewGameWindow.Start(context) attempt, log = context.Attempt, context.Log end
+function NewGameWindow.Start(context)
+    attempt, log = context.Attempt, context.Log
+    Run = OverGame.Runner("New Game window", NewGameWindow.GiveBack, attempt, log)
+end
 
 return NewGameWindow

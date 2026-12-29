@@ -21,10 +21,12 @@
     - OwnButton.Watch(owner, buttons, player, attempt, onProblem) lights them up and notices clicks, for as long as the
       owner is on the screen. Start it once the owner is there. The engine can't tell a script that a plain button was
       clicked, so this looks once a frame, and stops by itself when the owner is gone. The list can be changed while
-      it's going. If looking goes wrong it stops for good, and runs onProblem if there is one.
+      it's going, all at once with OwnButton.Replace(buttons, others). If looking goes wrong
+      it stops for good, and runs onProblem if there is one.
 ]]
 
 local ButtonLook = require("Framework.ButtonLook")
+local ByName = require("Framework.ByName")
 local Pieces = require("Framework.Pieces")
 local Style = require("Framework.Style")
 
@@ -159,12 +161,15 @@ local function PlayClick(player)
     StaticFindObject(SOUNDS):PlaySound2D(player, Pieces.Load(CLICK_SOUND), VOLUME, 1.0, 0.0, nil, nil, true)
 end
 
+-- Others can have gaps at the end, for ones that aren't there.
+function OwnButton.Replace(buttons, others)
+    for i = 1, math.max(#others, #buttons) do buttons[i] = others[i] end
+end
+
 function OwnButton.Watch(owner, buttons, player, attempt, onProblem)
-    -- Asked for by name each time, since a window that's gone can leave something else at its address.
-    local path, last = owner:GetFullName():match("^%S+%s+(.+)$"), os.clock()
+    local path, last = ByName.PathOf(owner), os.clock()
     local function Look()
-        local now = StaticFindObject(path)
-        if not (Pieces.IsReal(now) and now:IsInViewport()) then return end
+        if not ByName.OnScreen(path) then return end
         local seconds = os.clock() - last
         last = last + seconds
         local clicked

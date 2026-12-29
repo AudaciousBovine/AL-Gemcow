@@ -9,6 +9,7 @@
     the game is back to normal the next time it starts without this.
 ]]
 
+local GameKeys = require("Framework.GameKeys")
 local Pieces = require("Framework.Pieces")
 
 local ABOVE_ALL = 1000 -- the game's own are 0 and 1
@@ -23,8 +24,8 @@ local function ListFor(key, input)
 end
 
 return function(key)
-    local input = FindFirstOf("EnhancedInputLocalPlayerSubsystem")
-    if not Pieces.IsReal(input) then error("the game's input wasn't found") end
+    local input = GameKeys.Input()
+    if not input then error("the game's input wasn't found") end
     local list = lists[key]
     if list and Pieces.IsReal(list) and input:HasMappingContext(list, {}) then return end
     lists[key] = ListFor(key, input)

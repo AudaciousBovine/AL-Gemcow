@@ -37,6 +37,7 @@ local OwnSlider = require("Framework.OwnSlider")
 local OwnSwitch = require("Framework.OwnSwitch")
 local Panel = require("Framework.Panel")
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local Style = require("Framework.Style")
 
 local SettingRow = {}
@@ -147,11 +148,10 @@ end
 function SettingRow.Heading(owner, words, hasLine)
     local column = Pieces.Plain("VerticalBox", owner)
     if hasLine then
-        column:AddChildToVerticalBox(Panel.Line(owner)):SetPadding({ Left = 0, Top = SPACE.Small, Right = 0,
-            Bottom = SPACE.Medium })
+        column:AddChildToVerticalBox(Panel.Line(owner)):SetPadding(Place.Edges(0, SPACE.Small, 0, SPACE.Medium))
     end
-    column:AddChildToVerticalBox(Pieces.Words(owner, words, Style.Text.Large, Style.Colour.Text)):SetPadding({
-        Left = ROW.Start, Top = 0, Right = 0, Bottom = 0 })
+    local heading = Pieces.Words(owner, words, Style.Text.Large, Style.Colour.Text)
+    column:AddChildToVerticalBox(heading):SetPadding(Place.Edges(ROW.Start))
     column:SetVisibility(Pieces.CLICK_THROUGH)
     return { Piece = Pieces.InBox(owner, column, ROW.Width) }
 end

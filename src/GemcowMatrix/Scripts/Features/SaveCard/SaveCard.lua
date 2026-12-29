@@ -26,6 +26,7 @@ local OneLine = require("Framework.OneLine")
 local OwnButton = require("Framework.OwnButton")
 local Panel = require("Framework.Panel")
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local Slide = require("Framework.Slide")
 local Style = require("Framework.Style")
 
@@ -42,12 +43,6 @@ local VALUE = { Text = TEXT.Large, Icon = Style.Icon.Medium }
 local MOST_BIG = 6 -- rows that fit beside the tarot card. With more, their icons are smaller
 local LOCK, LOCK_ICON = Style.Icon.Medium, "PadLock"
 local LOCK_EDGES = { Top = SPACE.Small, Right = SPACE.Small }
-
-local function Put(inside, piece, x, y, width, height)
-    local slot = inside:AddChildToCanvas(piece)
-    slot:SetPosition({ X = x, Y = y })
-    if width then slot:SetSize({ X = width, Y = height }) else slot:SetAutoSize(true) end
-end
 
 function SaveCard.Tarot(owner, save)
     local layers, picture = Pieces.Plain("Overlay", owner), Pieces.Picture(owner, save.Picture, COLOURS.White)
@@ -68,8 +63,7 @@ local function MakeValues(owner, rows)
     local list = Pieces.Plain("VerticalBox", owner)
     local look = #rows > MOST_BIG and { Text = VALUE.Text, Icon = Style.Icon.Small } or VALUE
     for i, row in ipairs(rows) do
-        list:AddChildToVerticalBox(IconRow(owner, row, look)):SetPadding({ Left = 0,
-            Top = i > 1 and SPACE.Medium or 0, Right = 0, Bottom = 0 })
+        Place.Under(list, IconRow(owner, row, look), i > 1 and SPACE.Medium or 0)
     end
     return list
 end
@@ -77,12 +71,9 @@ end
 -- Name is a piece that's already made.
 local function MakeSide(owner, name, rows)
     local list = Pieces.Plain("VerticalBox", owner)
-    local function Add(piece, top)
-        list:AddChildToVerticalBox(piece):SetPadding({ Left = 0, Top = top, Right = 0, Bottom = 0 })
-    end
-    Add(name, 0)
-    Add(Panel.Line(owner), SPACE.Medium)
-    Add(rows, SPACE.Large)
+    Place.Under(list, name, 0)
+    Place.Under(list, Panel.Line(owner), SPACE.Medium)
+    Place.Under(list, rows, SPACE.Large)
     rows:SetVisibility(Pieces.CLICK_THROUGH)
     list:SetVisibility(Pieces.ONLY_INSIDE)
     return Pieces.InBox(owner, list, SIDE_WIDTH)
@@ -120,18 +111,18 @@ function SaveCard:Draw(save)
     self.Name = NameLine.New(owner, { Name = save.Name, Width = SIDE_WIDTH, OnRename = save.OnRename,
         Most = save.Most })
     local about, does = MakeSide(owner, self.Name.Piece, MakeValues(owner, save.Rows)), nil
-    Put(inside, tarot, SIZE.Edge, TOP, TAROT.Width, TAROT.Height)
-    Put(inside, about, SIDE_LEFT, TOP)
+    Place.At(inside, tarot, SIZE.Edge, TOP, TAROT.Width, TAROT.Height)
+    Place.At(inside, about, SIDE_LEFT, TOP)
     if save.Does then
         local rows = DifficultyPanels.Rows(owner, save.Does.Rows, SIDE_WIDTH, TEXT.Medium)
         does = MakeSide(owner, OneLine(owner, save.Does.Name, TEXT.Title, COLOURS.Icon, SIDE_WIDTH), rows)
         does:SetVisibility(Pieces.CLICK_THROUGH) -- it's over the name, which needs the mouse
-        Put(inside, does, SIDE_LEFT, TOP)
+        Place.At(inside, does, SIDE_LEFT, TOP)
     end
     local line, buttons = nil, {}
     if hasButtons then
         line, buttons = MakeButtons(owner, save.Buttons)
-        Put(inside, line, SIZE.Edge, HEIGHT - SPACE.Small)
+        Place.At(inside, line, SIZE.Edge, HEIGHT - SPACE.Small)
     end
     self.Piece:SetContent(panel)
     self.Piece:SetHeightOverride(hasButtons and SIZE.Height or HEIGHT)

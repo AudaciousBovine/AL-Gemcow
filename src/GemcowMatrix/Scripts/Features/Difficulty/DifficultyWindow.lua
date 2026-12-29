@@ -24,15 +24,15 @@ local Icons = require("Framework.Icons")
 local OwnButton = require("Framework.OwnButton")
 local OwnScreen = require("Framework.OwnScreen")
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local Slide = require("Framework.Slide")
 local Style = require("Framework.Style")
 
 local DifficultyWindow = {}
 DifficultyWindow.__index = DifficultyWindow
 
-local SPACE, CARD, TIMES = Style.Space, Style.Card, Style.Slide
-local CENTRE, CORNER = { X = 0.5, Y = 0.5 }, { X = 0.0, Y = 1.0 }
-local EVERYWHERE = { Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 1.0 } }
+local CARD, TIMES = Style.Card, Style.Slide
+local CENTRE, CORNER = Place.CENTRE, { X = 0.0, Y = 1.0 }
 -- From the middle of the screen. The cards are placed by their bottom edge, since they grow up from it.
 local TITLE_Y, HINT_Y, CARDS_Y, PANEL_Y = -468, -416, 176, 200
 local PICKED_X, PICKED_Y, BIG_X = -400, 280, 160
@@ -42,14 +42,7 @@ local SHADE = { R = 0.0, G = 0.0, B = 0.0, A = 0.8 } -- over whatever is behind
 local BLUR = 8.0
 
 -- From is the part of the screen it's measured from, and pivot is the part of the piece that goes there.
-local function Put(self, piece, from, pivot, x, y, width, height)
-    local slot = self.Screen.Canvas:AddChildToCanvas(piece)
-    slot:SetAnchors({ Minimum = from, Maximum = from })
-    slot:SetAlignment(pivot)
-    slot:SetPosition({ X = x, Y = y })
-    if width then slot:SetSize({ X = width, Y = height }) else slot:SetAutoSize(true) end
-    return slot
-end
+local function Put(self, ...) return Place.From(self.Screen.Canvas, ...) end
 
 local function AddSlide(self, slide)
     self.Slides[#self.Slides + 1] = slide
@@ -61,11 +54,7 @@ local function AddShade(self, owner)
     local shade, blur = Pieces.Block(owner, SHADE), Pieces.Plain("BackgroundBlur", owner)
     shade:SetVisibility(Pieces.VISIBLE) -- so clicks don't reach what's behind it
     blur:SetVisibility(Pieces.CLICK_THROUGH)
-    for _, piece in ipairs({ shade, blur }) do
-        local slot = self.Screen.Canvas:AddChildToCanvas(piece)
-        slot:SetAnchors(EVERYWHERE)
-        slot:SetOffsets({ Left = 0, Top = 0, Right = 0, Bottom = 0 })
-    end
+    for _, piece in ipairs({ shade, blur }) do Place.Everywhere(self.Screen.Canvas, piece) end
     self.Blur = AddSlide(self, Slide.New(function(now) blur:SetBlurStrength(now.Strength) end, { Strength = 0 }))
 end
 

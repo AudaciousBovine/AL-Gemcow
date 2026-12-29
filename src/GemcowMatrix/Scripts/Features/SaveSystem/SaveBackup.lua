@@ -31,11 +31,11 @@ function SaveBackup.IsDone() return isDone end
 -- Version is the game's when it was last checked, IsOn is whether the save system was on then, and Backups is each
 -- one's Name and its Saves, from the first to the newest.
 local function ReadRecord()
-    local text = SaveFiles.Read(RECORD)
-    local made = text and load(text, "backups.lua", "t", {})
-    local worked, record = pcall(made or error)
-    if worked and type(record) == "table" and type(record.Backups) == "table" then return record end
-    if text then log("backups.lua couldn't be read, so it starts a new one. The backups are all still there.") end
+    local record = SaveFiles.ReadTable(RECORD)
+    if record and type(record.Backups) == "table" then return record end
+    if SaveFiles.Read(RECORD) then
+        log("backups.lua couldn't be read, so it starts a new one. The backups are all still there.")
+    end
     return { Backups = {} }
 end
 

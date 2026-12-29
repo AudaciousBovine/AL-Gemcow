@@ -8,6 +8,7 @@
 ]]
 
 local Actions = require("Framework.Actions")
+local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
 local GameKeys = require("Framework.GameKeys")
 local HeldTool = require("Framework.HeldTool")
@@ -169,7 +170,7 @@ end
 local function IsForGamepad(hint, pieces)
     local isForGamepad, pictures = false, {}
     for _, piece in ipairs(pieces) do
-        if piece:GetClass():GetFName():ToString() == "WBP_InputHint_Icon_C" and IsReal(piece.Texture2D) then
+        if ByName.ClassOf(piece) == "WBP_InputHint_Icon_C" and IsReal(piece.Texture2D) then
             pictures[piece.Texture2D:GetAddress()] = true
         end
     end

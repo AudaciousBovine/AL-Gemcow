@@ -6,6 +6,7 @@
 ]]
 
 local Actions = require("Framework.Actions")
+local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
 local Hold = require("Framework.Hold")
 local Keycaps = require("QualityOfLife.Keycaps")
@@ -44,7 +45,7 @@ end
 
 -- For the key on its buttons. The window with a slot's buttons changes as you pick another slot.
 local function FollowSlots(context, cabinet)
-    local path = cabinet.InfoWidgetClass:GetFullName():match("^%S+%s+(.+)$")
+    local path = ByName.PathOf(cabinet.InfoWidgetClass)
     for _, name in ipairs({ "Construct", "RefreshExhibitDetails" }) do
         Follow(path, name, Keycaps.Look, context.Attempt)
     end

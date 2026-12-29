@@ -10,6 +10,9 @@
     Features: new things.
 ]]
 
+local Files = require("Framework.Files")
+local ModsFolder = require("Framework.ModsFolder")
+
 local TAG = "[GemcowMatrix] "
 local FEATURES = {
     "QualityOfLife.CharacterMenu", -- first, so Tab is free before the game reads its keys
@@ -46,9 +49,7 @@ local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", K
     MenuKeys = "MainMenu", GameSettingsPage = "MainMenu", PauseMenu = "MainMenu",
     SaveMenu = "MainMenu", SaveBackup = "SaveSystem", SaveKeeper = "SaveSystem" }
 
-local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
-local configPath = modFolder .. "/config.lua"
+local configPath = ModsFolder.HOME .. "/config.lua"
 
 local function Log(text) print(TAG .. text .. "\n") end
 
@@ -67,9 +68,7 @@ local lastText -- the config file as it was last read
 -- Does nothing if the file hasn't changed, so it's fine to call often.
 -- If the file has a mistake in it, the last good settings stay in use.
 local function LoadConfig()
-    local file = io.open(configPath, "rb")
-    local text = file and file:read("a")
-    if file then file:close() end
+    local text = Files.Read(configPath)
     if text ~= nil and text == lastText then return false end
     lastText = text
 

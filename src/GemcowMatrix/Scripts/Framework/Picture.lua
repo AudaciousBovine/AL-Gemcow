@@ -11,11 +11,12 @@
 ]]
 
 local IsReal = require("Framework.Pieces").IsReal
+local ModsFolder = require("Framework.ModsFolder")
 
 local Picture = {}
 
 local LIBRARY = "/Script/Engine.Default__KismetRenderingLibrary"
-local FOLDER = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]") .. "/Assets/"
+local FOLDER = ModsFolder.HOME .. "/Assets/"
 
 local loaded = {} -- by path; false if it couldn't be, so it's only tried once
 

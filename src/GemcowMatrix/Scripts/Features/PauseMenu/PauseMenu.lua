@@ -13,6 +13,7 @@
     Shares the on/off switch of our main menu, Gemcow Menus.
 ]]
 
+local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
 local GameClick = require("Framework.GameClick")
 local Icons = require("Framework.Icons")
@@ -20,10 +21,12 @@ local LastSaved = require("Features.PauseMenu.LastSaved")
 local LeaveQuestion = require("Features.PauseMenu.LeaveQuestion")
 local MenuList = require("Features.MainMenu.MenuList")
 local MenuPieces = require("Features.MainMenu.MenuPieces")
+local OverGame = require("Framework.OverGame")
 local OwnButton = require("Framework.OwnButton")
 local PauseCard = require("Features.PauseMenu.PauseCard")
 local Pieces = require("Framework.Pieces")
 local SaveMenu = require("Features.SaveSystem.SaveMenu")
+local Soon = require("Framework.Soon")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
 local WhenGone = require("Framework.WhenGone")
@@ -53,19 +56,10 @@ local BUTTONS = {
 local NUMBERS = {} -- by the game's names
 for _, info in ipairs(BUTTONS) do NUMBERS[info.Game] = info.Number end
 
--- Our menu, its save card, its question, the game's one, what's hidden on it, the buttons being watched, and what they
--- said.
+-- Our menu, its save card, its question, the game's one it's over, the buttons being watched, and what they said.
 local shown
 local pageOn -- the game's menu that has Settings or Mod Configuration open on it, by name
 local attempt, log, isActive, reload
-
-local function PathOf(object) return object:GetFullName():match("^%S+%s+(.+)$") end
-
--- Asked for by name each time, since a window that's gone can leave something else at its address.
-local function Find(path)
-    local object = StaticFindObject(path)
-    return Pieces.IsReal(object) and object or nil
-end
 
 -- The note that says the game was saved. It can stay there if the game's own buttons come back, since it's not on them.
 local function MoveNote(window)
@@ -80,11 +74,7 @@ local function HideTheirs(window)
     local canvas, note = window.CanvasPanel_Menu, window.Inform_GameSaved:GetAddress()
     for i = 0, canvas:GetChildrenCount() - 1 do
         local piece = canvas:GetChildAt(i)
-        if piece:GetAddress() ~= note then
-            shown.Hidden[#shown.Hidden + 1] = { Path = PathOf(piece), Was = piece:GetVisibility() }
-            piece:SetVisibility(Pieces.CLICK_THROUGH)
-            piece:SetRenderOpacity(0.0)
-        end
+        if piece:GetAddress() ~= note then shown.Over:Hide(piece) end
     end
 end
 
@@ -100,30 +90,17 @@ end
 
 local function GiveBack()
     local mine = TakeDown(0)
-    if not mine then return end
-    for _, hidden in ipairs(mine.Hidden) do
-        local piece = Find(hidden.Path)
-        if piece then
-            piece:SetVisibility(hidden.Was)
-            piece:SetRenderOpacity(1.0)
-        end
-    end
+    if mine then mine.Over:Show() end
 end
 
--- If something doesn't work, the game's own menu comes back, so there's always one you can use.
-local function Run(what, fn)
-    if not attempt(what, fn) then
-        attempt("Going back to the game's pause menu", GiveBack)
-        log("The game's own pause menu is back.")
-    end
-end
+local Run -- everything goes through this, and if something doesn't work, the game's own menu comes back
 
 -- Gives back whether it could ask. If not, the game's own question is still there.
 local function AskToLeave(info, words)
     return attempt("Asking before leaving", function()
         shown.Leave:Ask(words, info.Icon, function()
             Run(words, function()
-                local window = shown and Find(shown.Path)
+                local window = shown and shown.Over:Window()
                 if window then window[info.Leaves](window) end
             end)
         end)
@@ -133,12 +110,12 @@ end
 local function LookFor(info, window)
     local button = MenuList.OnGame(window, info.Game)
     if not button or button:GetVisibility() == Pieces.HIDDEN then return nil end
-    local words, path = button.ButtonText:ToString(), PathOf(button)
+    local words, path = button.ButtonText:ToString(), ByName.PathOf(button)
     return { Number = info.Number, Words = words, Icon = Icons.Path(info.Icon),
         IsOff = not button.WBP_GCMCButton:GetIsEnabled(), OnClick = function()
             if info.Leaves and AskToLeave(info, words) then return end
             Run(words, function()
-                local now = Find(path)
+                local now = ByName.Find(path)
                 if not (now and GameClick(now, ITS_CLICK)) then error("the game's button is gone", 0) end
             end)
         end }
@@ -148,13 +125,11 @@ end
 local function WhatToShow(window)
     local align, looks = isActive().PauseAlign, {}
     for _, info in ipairs(BUTTONS) do looks[#looks + 1] = LookFor(info, window) end
-    local worked, theirs = pcall(MenuList.Buttons, window, NUMBERS, true)
-    if not worked then log("Other mods' buttons couldn't be read: " .. tostring(theirs)) end
-    for _, info in ipairs(worked and theirs or {}) do
+    for _, info in ipairs(MenuList.Buttons(window, NUMBERS, true)) do
         looks[#looks + 1] = { Number = info.Number, Words = info.Words, Icon = info.Icon,
             OnClick = function() Run(info.Words, info.Click) end }
     end
-    table.sort(looks, function(a, b) return a.Number > b.Number end)
+    MenuList.Sort(looks)
     local words = { align }
     for _, look in ipairs(looks) do
         look.Kind, look.Left = "Pause", align == "Left"
@@ -163,10 +138,11 @@ local function WhatToShow(window)
     return looks, table.concat(words, "\n")
 end
 
-local function AddCard(player, path)
+local function AddCard(player)
+    local over = shown.Over
     attempt("Adding the save card", function()
         local card = PauseCard.New({ Menu = shown.Menu, Player = player, Layer = LAYER,
-            Find = function() return Find(path) end }, attempt, log)
+            Find = function() return over:Window() end }, attempt, log)
         card:Refresh()
         shown.Card = card
     end)
@@ -180,7 +156,7 @@ end
 
 -- Makes the buttons again if any of them changed.
 local function Refresh()
-    local window = shown and Find(shown.Path)
+    local window = shown and shown.Over:Window()
     if not (window and shown.Menu:Holder()) then return end
     if not isActive() then return GiveBack() end
     if shown.Card then attempt("Refreshing the save card", function() shown.Card:Refresh() end) end
@@ -190,20 +166,12 @@ local function Refresh()
     local clickable = shown.Menu:Fill(looks, {})
     clickable[#clickable + 1] = shown.Card
     clickable[#clickable + 1] = shown.Leave
-    for i = 1, math.max(#clickable, #shown.Buttons) do shown.Buttons[i] = clickable[i] end
+    OwnButton.Replace(shown.Buttons, clickable)
 end
 
-local isWaiting = false
-local function RefreshSoon()
-    if isWaiting or not shown then return end
-    isWaiting = true
-    ExecuteInGameThreadAfterFrames(FRAMES_TO_SETTLE, function()
-        isWaiting = false
-        Run("Refreshing the pause menu", Refresh)
-    end)
-end
+local RefreshSoon = Soon(FRAMES_TO_SETTLE, function() Run("Refreshing the pause menu", Refresh) end)
 
-local function IsOurs(window) return shown ~= nil and shown.Path == PathOf(window) end
+local function IsOurs(window) return shown ~= nil and shown.Over:Is(window) end
 
 local function SetSeen(isSeen)
     if not shown then return end
@@ -226,10 +194,10 @@ local function Show(window)
     if not isActive() or IsOurs(window) then return end
     if shown then GiveBack() end
     Run("Showing the pause menu", function()
-        local player, path = window:GetOwningPlayer(), PathOf(window)
-        shown = { Path = path, Hidden = {}, Buttons = {},
-            Menu = MenuPieces.New(player, RefreshSoon, { Layer = LAYER, Window = path, IsCentred = true }) }
-        AddCard(player, path)
+        local player, over = window:GetOwningPlayer(), OverGame.New(window)
+        shown = { Over = over, Buttons = {},
+            Menu = MenuPieces.New(player, RefreshSoon, { Layer = LAYER, Window = over.Path, IsCentred = true }) }
+        AddCard(player)
         AddQuestion(player)
         Refresh()
         HideTheirs(window)
@@ -237,7 +205,7 @@ local function Show(window)
         OwnButton.Watch(shown.Menu:Holder(), shown.Buttons, player, attempt, GiveBack)
         shown.Menu:FadeButtons(true, Style.Fade.In)
         WhenGone(window, function() -- in case it goes without closing first
-            if shown and shown.Path == path then TakeDown(0) end
+            if shown and shown.Over == over then TakeDown(0) end
         end)
     end)
 end
@@ -245,11 +213,11 @@ end
 -- The game's window says it's opening right before it goes up, and whatever goes up last is on top. So ours waits.
 local function OnOpens(window)
     if window.FromMainMenu then return end -- the main menu uses it for Settings
-    local path = PathOf(window)
+    local path = ByName.PathOf(window)
     ExecuteInGameThreadAfterFrames(1, function()
         attempt("Opening the pause menu", function()
-            local now = Find(path)
-            if now and now:IsInViewport() then Show(now) end
+            local now = ByName.OnScreen(path)
+            if now then Show(now) end
         end)
     end)
 end
@@ -257,7 +225,7 @@ end
 -- Settings and Mod Configuration. What was changed there counts as soon as it closes, also with our menus off. The game
 -- also says that none is open while its menu is still opening, so this only counts one that was.
 local function OnPage(window, isOpen)
-    local isAside, path = isOpen:get(), PathOf(window)
+    local isAside, path = isOpen:get(), ByName.PathOf(window)
     if not isAside and pageOn == path and not window.FromMainMenu then
         attempt("Reading the settings again", reload)
         if not shown then Show(window) end -- in case our menus were just turned on
@@ -273,6 +241,7 @@ local function OnButtonMade() RefreshSoon() end
 
 function PauseMenu.Start(context)
     attempt, log, isActive, reload = context.Attempt, context.Log, context.Active, context.Reload
+    Run = OverGame.Runner("pause menu", GiveBack, attempt, log)
     State.Follow(function() attempt("Closing the pause menu", OnStateChanged) end)
     SaveMenu.AddBehind(SetSeen)
     ExecuteInGameThread(function()

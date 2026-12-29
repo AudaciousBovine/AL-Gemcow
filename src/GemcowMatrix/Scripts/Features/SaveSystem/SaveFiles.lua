@@ -21,6 +21,7 @@
       but List and Names. Errors come through.
 ]]
 
+local Files = require("Framework.Files")
 local Pieces = require("Framework.Pieces")
 
 local SaveFiles = {}
@@ -63,29 +64,11 @@ function SaveFiles.List()
     return SaveFiles.Names(StaticFindObject(EMS):GetSortedSaveSlots(FindFirstOf("PlayerController")))
 end
 
-function SaveFiles.Read(path)
-    local file = io.open(Full(path), "rb")
-    if not file then return nil end
-    local all = file:read("a")
-    file:close()
-    return all
-end
+function SaveFiles.Read(path) return Files.Read(Full(path)) end
 
-function SaveFiles.Write(path, text)
-    local file, problem = io.open(Full(path), "wb")
-    if not file then error(problem, 0) end
-    local worked, trouble = file:write(text)
-    file:close()
-    if not worked then error(trouble, 0) end
-end
+function SaveFiles.Write(path, text) Files.Write(Full(path), text) end
 
-function SaveFiles.ReadTable(path)
-    local text = SaveFiles.Read(path)
-    local made = text and load(text, path, "t", {})
-    if not made then return nil end
-    local worked, result = pcall(made)
-    return worked and type(result) == "table" and result or nil
-end
+function SaveFiles.ReadTable(path) return Files.ReadTable(Full(path)) end
 
 -- The smallest of the three files, which has the exact time it was saved.
 local function StampOf(path) return SaveFiles.Read(path .. "/" .. FILES[#FILES]) end

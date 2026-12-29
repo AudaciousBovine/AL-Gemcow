@@ -12,7 +12,7 @@
     - list.Place is what puts it in its place. If it's set, it runs again for the first few frames, since the engine
       only gets a wrapped name's height right once it's been drawn.
     - list:Look(seconds) looks at the mouse. Call it once a frame. Gives back the choice that was just clicked. When
-      list.IsDone is true, take it off the screen.
+      list.IsDone is true, take it off the screen with list:TakeOff().
 ]]
 
 local OwnButton = require("Framework.OwnButton")
@@ -108,6 +108,11 @@ function List:Look(seconds)
     end
     if self.Behind:IsPressed() then self.IsDone = true end
     return clicked
+end
+
+function List:TakeOff()
+    self.Behind:RemoveFromParent()
+    self.Piece:RemoveFromParent()
 end
 
 return OwnDropdown

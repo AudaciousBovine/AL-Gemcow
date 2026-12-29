@@ -16,11 +16,13 @@ local Cap = require("Framework.Cap")
 local GameKeys = require("Framework.GameKeys")
 local OwnButton = require("Framework.OwnButton")
 local Pieces = require("Framework.Pieces")
-local RightClick = require("Framework.RightClick")
+local Presses = require("Framework.Presses")
 local Text = require("Framework.Localization").Text
 
 local OwnKeyBox = {}
 OwnKeyBox.__index = OwnKeyBox
+
+local RightClicks = Presses.Of("RIGHT_MOUSE_BUTTON")
 
 local CAP_SCALE = 1.5 -- how much bigger the key is than on the game's small buttons
 local QUIET = 4 -- frames after picking a key when a right click doesn't count, since it can be what was picked
@@ -35,7 +37,7 @@ local function ShowKey(self, name) self.Catcher:SetSelectedKey({ Key = { KeyName
 function OwnKeyBox.Make(owner, look)
     local self = setmetatable({ Owner = owner, OnPick = look.OnPick, OnCant = look.OnCant,
         IsAny = look.IsAny, IsAll = look.IsAll, DrawKey = look.Draw, Quiet = 0, Near = 0,
-        Clicks = RightClick.Count() }, OwnKeyBox)
+        Clicks = RightClicks() }, OwnKeyBox)
     self.Button = OwnButton.Make(owner, { Words = Text("Keybinds.PressAKey"), Kind = "Control" })
     self.Holder = Pieces.Plain("Overlay", owner)
     self.Button:Carry(self.Holder, Pieces.MIDDLE)
@@ -87,7 +89,7 @@ function OwnKeyBox:TakeKey()
 end
 
 function OwnKeyBox:Step()
-    local clicks, isOver = RightClick.Count(), self:IsHovered()
+    local clicks, isOver = RightClicks(), self:IsHovered()
     local isRightClick = clicks ~= self.Clicks
     self.Clicks, self.Quiet = clicks, math.max(0, self.Quiet - 1)
     self.Near = isOver and NEAR or math.max(0, self.Near - 1)

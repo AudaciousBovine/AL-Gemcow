@@ -11,7 +11,9 @@
 ]]
 
 local Actions = require("Framework.Actions")
+local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
+local HeldTool = require("Framework.HeldTool")
 local OreCard = require("Framework.OreCard")
 local Pieces = require("Framework.Pieces")
 local Press = require("Framework.Press")
@@ -50,11 +52,9 @@ local Store
 -- The bench you're sitting at, and its part that holds tools. Nil if you're not at it, or it's
 -- being used to look at an ore at Reception, which isn't yours.
 local function Bench()
-    local controller = State.Player()
-    local bench = controller and controller.Pawn
-    if not (bench and IsReal(bench)) or bench:GetClass():GetFName():ToString() ~= BENCH_CLASS then return nil end
-    if bench.ReceptionTableState or not IsReal(bench.ToolHandling) then return nil end
-    return bench, bench.ToolHandling
+    local bench, hands = HeldTool.Bench()
+    if not bench or ByName.ClassOf(bench) ~= BENCH_CLASS or bench.ReceptionTableState then return nil end
+    return bench, hands
 end
 
 local function Stop()
@@ -188,7 +188,7 @@ function StoreOre.Start(context)
             local class = bench and bench:GetClass()
             if not class or class:GetAddress() == followed then return end
             followed = class:GetAddress()
-            Follow(class:GetFullName():match("^%S+%s+(.+)$"), "OnToolHandlingOreInfoCardShown", OnCardShown, Attempt)
+            Follow(ByName.PathOf(class), "OnToolHandlingOreInfoCardShown", OnCardShown, Attempt)
         end)
     end)
 end

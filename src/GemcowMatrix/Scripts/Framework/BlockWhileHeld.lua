@@ -60,6 +60,6 @@ return function(path, isAlways)
     end)
     if #made == 0 then error("the key wasn't found in the game's list") end
     rules[path] = made
-    local input = FindFirstOf("EnhancedInputLocalPlayerSubsystem")
-    if Pieces.IsReal(input) then input:RequestRebuildControlMappings({}, REBUILD) end
+    local input = GameKeys.Input()
+    if input then input:RequestRebuildControlMappings({}, REBUILD) end
 end

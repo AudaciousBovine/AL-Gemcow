@@ -13,7 +13,9 @@
     too shows the tag itself, so it's easy to spot.
 ]]
 
+local Files = require("Framework.Files")
 local Json = require("Framework.Json")
+local ModsFolder = require("Framework.ModsFolder")
 
 local Localization = {}
 
@@ -21,9 +23,7 @@ local FALLBACK = "en"
 local LANGUAGES = "/Script/Engine.Default__KismetInternationalizationLibrary"
 local ASK_AGAIN = 1 -- in seconds, so a screen full of words only asks for the language once
 
-local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local matrixFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]")
-local modFolder = matrixFolder -- whose words these are
+local modFolder = ModsFolder.HOME -- whose words these are
 
 local files = {} -- what's been read so far, by path; false if there's no file
 local language, askedAt
@@ -45,10 +45,9 @@ local function Words(folder, code)
     local path = folder .. "/Localization/" .. code .. ".json"
     if files[path] == nil then
         files[path] = false
-        local file = io.open(path, "rb")
-        if file then
-            local words, problem = Json.Read(file:read("a"))
-            file:close()
+        local text = Files.Read(path)
+        if text then
+            local words, problem = Json.Read(text)
             if type(words) == "table" then
                 files[path] = words
             else
@@ -76,7 +75,7 @@ function Localization.UseFolder(folder) modFolder = folder end
 
 -- The words for one of the mod's own tags. Values fill in the { } parts: { held = 1 } for {held}.
 function Localization.Text(tag, values)
-    local words = Find(modFolder, tag) or modFolder ~= matrixFolder and Find(matrixFolder, tag) or tag
+    local words = Find(modFolder, tag) or modFolder ~= ModsFolder.HOME and Find(ModsFolder.HOME, tag) or tag
     return (words:gsub("{(%w+)}", function(name)
         return values and values[name] ~= nil and tostring(values[name]) or nil
     end))

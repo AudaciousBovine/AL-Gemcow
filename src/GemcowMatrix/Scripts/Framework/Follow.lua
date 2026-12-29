@@ -7,6 +7,7 @@
     can't be caught.
 ]]
 
+local ByName = require("Framework.ByName")
 local Pieces = require("Framework.Pieces")
 
 local hooked = {} -- for each callback, the functions it follows
@@ -21,7 +22,7 @@ return function(classPath, name, callback, attempt)
     hooked[callback] = hooked[callback] or {}
     local mine, isNew = hooked[callback], false
     local function Connect(fn)
-        local path = fn:GetFullName():match("^%S+%s+(.+)$")
+        local path = ByName.PathOf(fn)
         if mine[path] == fn:GetAddress() then return end
         RegisterHook(path, function(self, ...)
             local values = table.pack(...)

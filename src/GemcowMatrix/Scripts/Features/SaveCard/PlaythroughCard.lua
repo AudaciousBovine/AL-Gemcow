@@ -11,6 +11,7 @@ local IconRow = require("Features.SaveCard.IconRow")
 local OwnButton = require("Framework.OwnButton")
 local Panel = require("Framework.Panel")
 local Pieces = require("Framework.Pieces")
+local Place = require("Framework.Place")
 local SaveCard = require("Features.SaveCard.SaveCard")
 local ScrollWords = require("Framework.ScrollWords")
 local Style = require("Framework.Style")
@@ -26,14 +27,11 @@ local SPOT_WIDTH = SIDE_WIDTH // 3 -- three beside each other
 local function MakeSide(owner, save)
     local list = Pieces.Plain("VerticalBox", owner)
     local name = ScrollWords.New(owner, save.Name, TEXT.Title, COLOURS.Icon, SIDE_WIDTH)
-    local function Add(piece, top)
-        list:AddChildToVerticalBox(piece):SetPadding({ Left = 0, Top = top, Right = 0, Bottom = 0 })
-    end
-    Add(name.Piece, 0)
-    Add(Panel.Line(owner), SPACE.Small)
+    Place.Under(list, name.Piece, 0)
+    Place.Under(list, Panel.Line(owner), SPACE.Small)
     for i, spots in ipairs(save.Spots) do
         local line = Pieces.Plain("HorizontalBox", owner)
-        Add(line, i == 1 and SPACE.Medium or SPACE.Small)
+        Place.Under(list, line, i == 1 and SPACE.Medium or SPACE.Small)
         for _, row in ipairs(spots) do
             local piece = row and IconRow(owner, row, VALUE) or Pieces.Plain("HorizontalBox", owner) -- or an empty spot
             Pieces.NextInLine(line, Pieces.InBox(owner, piece, SPOT_WIDTH), 0)

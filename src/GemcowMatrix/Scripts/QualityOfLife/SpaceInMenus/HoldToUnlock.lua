@@ -9,6 +9,7 @@
 ]]
 
 local Actions = require("Framework.Actions")
+local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
 local Hold = require("Framework.Hold")
 local Keycap = require("Framework.Keycap")
@@ -58,7 +59,7 @@ function HoldToUnlock.ShowKeys(context, menu, kind, getKeys)
         if not (kind.Path or unitPath) then
             local unit = FindFirstOf(kind.Class)
             if not IsReal(unit) then return end
-            unitPath = unit:GetClass():GetFullName():match("^%S+%s+(.+)$")
+            unitPath = ByName.PathOf(unit:GetClass())
         end
         Follow(kind.Path or unitPath, kind.Tells, OnOpened, context.Attempt)
     end

@@ -11,20 +11,20 @@
     - OurSettings.OnSaved is for main.lua, and runs when one has been saved.
 ]]
 
+local Files = require("Framework.Files")
 local Json = require("Framework.Json")
+local ModsFolder = require("Framework.ModsFolder")
 
 local OurSettings = {}
 
-local source = debug.getinfo(1, "S").source:gsub("^@", "")
-local modFolder = source:match("^(.*)[/\\][Ss]cripts[/\\]") or "Mods/GemcowMatrix"
-local configPath = modFolder .. "/config.lua"
+local configPath = ModsFolder.HOME .. "/config.lua"
 
 -- Looked for once, the first time it's needed.
 local hasLooked, Config = false, nil
 function OurSettings.IsReady()
     if not hasLooked then
         hasLooked = true
-        package.path = package.path .. ";" .. modFolder:gsub("[^/\\]+$", "") .. "GemcowSetting/Scripts/?.lua"
+        package.path = package.path .. ";" .. ModsFolder.PATH .. "/GemcowSetting/Scripts/?.lua"
         local worked, config = pcall(require, "Config")
         if worked then Config = config end
     end
@@ -35,9 +35,8 @@ local about
 function OurSettings.About(setting)
     if not about then
         about = {}
-        local file = io.open(modFolder .. "/mod.json", "rb")
-        local mod = file and Json.Read(file:read("a"))
-        if file then file:close() end
+        local text = Files.Read(ModsFolder.HOME .. "/mod.json")
+        local mod = text and Json.Read(text)
         for _, entry in ipairs(mod and mod.settings or {}) do
             if entry.setting then about[entry.setting] = entry end
         end

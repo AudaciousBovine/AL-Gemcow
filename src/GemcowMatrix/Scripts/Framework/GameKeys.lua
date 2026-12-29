@@ -15,6 +15,7 @@
     - GameKeys.IsDown(key) is whether the game sees it being held. It can't while something else has the keyboard.
     - GameKeys.UNBOUND is what a key is called when there isn't one. NO_KEY is what the game's own keys are set
       to then, by the game's name for it.
+    - GameKeys.Input() is the part of the game that handles keys, or nil if it isn't there yet.
     - GameKeys.PressesButtons(key) is whether the game presses the button you last clicked when you press it.
 ]]
 
@@ -79,9 +80,13 @@ local function MainFirst(keys, inputAction)
     end
 end
 
-function GameKeys.AllFor(inputAction)
+function GameKeys.Input()
     if not IsReal(input) then input = FindFirstOf("EnhancedInputLocalPlayerSubsystem") end
-    if not (IsReal(input) and IsReal(inputAction)) then return nil end
+    return IsReal(input) and input or nil
+end
+
+function GameKeys.AllFor(inputAction)
+    if not (GameKeys.Input() and IsReal(inputAction)) then return nil end
     local keys, isUnbound = {}, false
     for _, key in ipairs(input:QueryKeysMappedToAction(inputAction) or {}) do
         local isPlain, name = pcall(function() return key.KeyName:ToString() end)

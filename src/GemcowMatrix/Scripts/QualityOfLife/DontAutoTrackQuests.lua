@@ -13,6 +13,7 @@
     AutoTrack in config.lua lets the game do both again. In the settings it's called Quest Auto-Tracking.
 ]]
 
+local CurrentSave = require("Framework.CurrentSave")
 local Follow = require("Framework.Follow")
 local IsReal = require("Framework.Pieces").IsReal
 local State = require("Framework.State.State")
@@ -35,13 +36,6 @@ local function NameOf(quest) return IsReal(quest) and quest:GetFName():ToString(
 local function TrackedNow(quests)
     local quest = quests.CurrentFocusedQuest
     return IsReal(quest) and quest or nil
-end
-
--- The save that's being played, or nil.
-local function CurrentSave()
-    local keeper = FindFirstOf("GCMCSaveSafetySubsystem")
-    local save = IsReal(keeper) and keeper.LiveCustomSave
-    return save and IsReal(save) and save or nil
 end
 
 function DontAutoTrackQuests.Start(context)

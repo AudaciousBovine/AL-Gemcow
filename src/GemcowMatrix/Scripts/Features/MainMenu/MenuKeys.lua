@@ -9,6 +9,7 @@
 ]]
 
 local Follow = require("Framework.Follow")
+local KeySlots = require("Framework.KeySlots")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
 
@@ -18,13 +19,6 @@ local MENU_CLASS = "/Game/AGCMC/MenuAndSetting/WBP_PauseMenu.WBP_PauseMenu_C" --
 local MOVEMENT = "/Game/Hyper/Locomotion/Input/InputMappings/"
 -- The game's keys, with their defaults. The ones for moving and sprinting, and for interacting, are in their own lists.
 local KEY_LISTS = { "/Game/AGCMC/Input/IMC_GCMC_I", MOVEMENT .. "IM_Movement", MOVEMENT .. "IM_Interaction" }
-
-local function KeySettings()
-    local input = FindFirstOf("EnhancedInputLocalPlayerSubsystem")
-    local settings = Pieces.IsReal(input) and input.UserSettings
-    if not (settings and Pieces.IsReal(settings)) then error("the game's key settings weren't found") end
-    return settings
-end
 
 function MenuKeys.Start(context)
     -- Runs once the game has hidden the tab, before it's drawn.
@@ -50,7 +44,7 @@ function MenuKeys.Start(context)
     local function FillKeys()
         if isFilled or not context.Active() then return end
         context.Attempt("Listing the game's keys", function()
-            local settings = KeySettings()
+            local settings = KeySlots.Settings()
             for _, path in ipairs(KEY_LISTS) do
                 settings:RegisterInputMappingContext(Pieces.Load(path))
             end

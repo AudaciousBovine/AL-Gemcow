@@ -5,12 +5,10 @@
     The whole name has a number in it that updates can change.
 ]]
 
+local ByName = require("Framework.ByName")
+
 return function(object, part)
-    local click
-    object:GetClass():ForEachFunction(function(fn)
-        local name = fn:GetFName():ToString()
-        if name:find("^BndEvt") and name:find(part, 1, true) then click = name end
-    end)
+    local click = ByName.ClickOn(object, part)
     if click then object[click](object) end
     return click ~= nil
 end

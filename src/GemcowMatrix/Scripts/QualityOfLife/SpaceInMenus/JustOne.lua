@@ -9,6 +9,8 @@
     JustOne.Show(window) lets you see it again.
 ]]
 
+local ByName = require("Framework.ByName")
+local OreCard = require("Framework.OreCard")
 local Pieces = require("Framework.Pieces")
 local Press = require("Framework.Press")
 
@@ -19,24 +21,13 @@ local MOST_FRAMES = 90 -- to keep it hidden for, while it closes
 local ready -- the address of the window that was set to one, which gets confirmed on the next frame
 local answered -- and of the one that was confirmed, until it's gone
 
--- The game fades either the window or what's in it, so this covers both.
-local function SetOpacity(window, opacity)
-    window:SetRenderOpacity(opacity)
-    local inside = Pieces.IsReal(window.WidgetTree) and window.WidgetTree.RootWidget
-    if inside and Pieces.IsReal(inside) then inside:SetRenderOpacity(opacity) end
-end
-
 local function SaysOne(window)
     return window.Text_Num.Text:ToString():match("%d[%d.,]*") == "1"
 end
 
--- Moves the slider, the same as dragging it. The full name has a number in it that updates can change.
+-- Moves the slider, the same as dragging it.
 local function MoveSlider(window, value)
-    local name
-    window:GetClass():ForEachFunction(function(fn)
-        local full = fn:GetFName():ToString()
-        if full:find("^BndEvt") and full:find("OnFloatValueChangedEvent", 1, true) then name = full end
-    end)
+    local name = ByName.ClickOn(window, "OnFloatValueChangedEvent")
     if not name then error("the slider for how many has no event") end
     window.Slider_210:SetValue(value)
     window[name](window, value)
@@ -46,11 +37,11 @@ local function KeepHidden(window, framesLeft)
     ExecuteInGameThreadAfterFrames(1, function()
         pcall(function()
             if framesLeft > 0 and Pieces.IsShowing(window) then
-                SetOpacity(window, 0)
+                OreCard.SetOpacity(window, 0)
                 return KeepHidden(window, framesLeft - 1)
             end
             answered = nil
-            if Pieces.IsReal(window) then SetOpacity(window, 1) end -- in case the game uses it again
+            if Pieces.IsReal(window) then OreCard.SetOpacity(window, 1) end -- in case the game uses it again
         end)
     end)
 end
@@ -59,11 +50,11 @@ function JustOne.IsDone(window) return answered ~= nil and window:GetAddress() =
 
 function JustOne.Show(window)
     ready = nil
-    if Pieces.IsShowing(window) then SetOpacity(window, 1) end
+    if Pieces.IsShowing(window) then OreCard.SetOpacity(window, 1) end
 end
 
 function JustOne.Answer(window, log)
-    SetOpacity(window, 0)
+    OreCard.SetOpacity(window, 0)
     local address = window:GetAddress()
     if ready ~= address then
         -- The slider may count from one, or go from the least to the most.

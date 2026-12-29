@@ -12,31 +12,16 @@
     - ModIcons.Picture(owner, icon) is its picture, or nil if it couldn't be loaded.
 ]]
 
+local ModsFolder = require("Framework.ModsFolder")
 local Picture = require("Framework.Picture")
 
 local ModIcons = {}
 
--- This file is in <Mods>/<this mod>/Scripts/Framework.
-local MODS_FOLDER, OWN_FOLDER = debug.getinfo(1, "S").source:gsub("^@", "")
-    :match("^(.*)[/\\]([^/\\]+)[/\\][Ss]cripts[/\\]")
-
 local all, byName -- nothing until they've been looked for
-
--- Looks through the game's folders for the one called Mods that has this mod in it.
-local function FindMods(folder)
-    for name, inside in pairs(folder) do
-        if type(inside) == "table" then
-            if name == "Mods" and inside[OWN_FOLDER] then return inside end
-            local found = FindMods(inside)
-            if found then return found end
-        end
-    end
-    return nil
-end
 
 local function Look()
     all, byName = {}, {}
-    for mod, inside in pairs(FindMods(IterateGameDirectories() or {}) or {}) do
+    for mod, inside in pairs(ModsFolder.All()) do
         local assets = type(inside) == "table" and inside.Assets
         for _, file in pairs(assets and assets.Icons and assets.Icons.__files or {}) do
             -- Square brackets are left out, since they're around an icon's name in text.
@@ -67,7 +52,7 @@ function ModIcons.ShortName(icon) return (icon:match("[^/]+$"):gsub("^UI_Icon_(.
 
 function ModIcons.Picture(owner, icon)
     local mod, name = icon:match("^(.-)/(.+)$")
-    return Picture.From(owner, MODS_FOLDER .. "/" .. mod .. "/Assets/Icons/" .. name .. ".png")
+    return Picture.From(owner, ModsFolder.PATH .. "/" .. mod .. "/Assets/Icons/" .. name .. ".png")
 end
 
 return ModIcons
