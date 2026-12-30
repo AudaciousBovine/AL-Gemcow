@@ -10,7 +10,7 @@ local DEFAULT_KEY = "PAUSE"
 -- functions, so they wait for Matrix.
 local FIRST = { "SceneLogger", "CursorLogger" }
 local AFTER_MATRIX = { "Mark", "HatchLogger", "KeyLogger", "StateLogger", "GameLogger", "MenuLogger", "TalkLogger",
-    "QuestionLogger", "PatchNoteLogger" }
+    "QuestionLogger", "PatchNoteLogger", "HoverLogger" }
 
 local Shared = require("Shared")
 local Startup = require("Startup")
@@ -71,6 +71,10 @@ end
 
 local function OnMark()
     LoadConfig()
+    if IsOn("HoverLogger") and running.HoverLogger then
+        local worked, problem = pcall(running.HoverLogger.Watch)
+        if not worked then Log("Following the button didn't work: " .. tostring(problem)) end
+    end
     if not (IsOn("Mark") and running.Mark) then return end
     local ok, problem = pcall(running.Mark.Write)
     if not ok then Log("The mark didn't work: " .. tostring(problem)) end

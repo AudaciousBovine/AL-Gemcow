@@ -37,6 +37,9 @@ return {
         -- Writes every patch note the game has and its sections, once you open them. Lines start with NOTES.
         PatchNoteLogger = { Enabled = true },
 
+        -- Follows the button you're pointing at when you press the mark key. Lines start with HOVER.
+        HoverLogger = { Enabled = true },
+
         -- Counts what's still blurry behind the main menu, for the first 20 seconds. Lines start with SCENE.
         SceneLogger = { Enabled = true },
 
