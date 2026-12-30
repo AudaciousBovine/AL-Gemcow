@@ -31,6 +31,7 @@ local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
 local SaveLoader = require("Features.SaveSystem.SaveLoader")
 local SaveLook = require("Features.SaveCard.SaveLook")
 local SaveNotes = require("Features.SaveSystem.SaveNotes")
+local ScrollAnywhere = require("Framework.ScrollAnywhere")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
@@ -129,6 +130,7 @@ end
 
 local function ShowList(isShown)
     open.List:SetVisibility(isShown and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
+    open.Wheel:Use(isShown) -- the lists on a page only scroll while you point at them
 end
 
 local FillList -- needs OpenPage, which is further down
@@ -188,8 +190,10 @@ local function Return()
     Close()
 end
 
--- What moves it along each frame, and notices Escape. It's on the list for OwnButton.Watch, but is never clicked.
+-- What moves it along each frame, and notices Escape and the wheel. It's on the list for OwnButton.Watch, but is never
+-- clicked.
 local function Look()
+    if open then open.Wheel:Look() end
     if not (open and open.Guard.IsBlocked and open.Guard:WasPressed()) then return false end
     if open.Question then StopAsking() elseif not open.Page:Cancel() then BackToList() end
     return false
@@ -214,10 +218,13 @@ end
 local function Draw(playthroughs)
     local owner = open.Screen:Holder()
     open.Screen:Cover(SHADE)
+    open.List = OwnScroll.Make(owner)
+    open.Wheel = ScrollAnywhere.New(owner, open.Screen.Canvas, open.List)
     local stage = MakeStage(owner)
     local title = Panel.Title(owner, Text("MainMenu.LoadGame"))
+    title:SetVisibility(Pieces.CLICK_THROUGH) -- the wheel too
     Place.At(stage, title, LIST_LEFT, 0, LIST_WIDTH, Panel.TITLE_HEIGHT)
-    open.List, open.PageSpace = OwnScroll.Make(owner), Pieces.Plain("CanvasPanel", owner)
+    open.PageSpace = Pieces.Plain("CanvasPanel", owner)
     open.PageSpace:SetVisibility(Pieces.ONLY_INSIDE)
     Place.At(stage, open.List, LIST_LEFT, PAGE_TOP, LIST_WIDTH + OwnScroll.WIDTH, PAGE_HEIGHT)
     Place.At(stage, open.PageSpace, 0, PAGE_TOP, WIDTH, PAGE_HEIGHT)
