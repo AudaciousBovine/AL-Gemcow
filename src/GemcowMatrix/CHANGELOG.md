@@ -96,6 +96,7 @@
 - Keeps its own copy of every save, in a `GemcowSaves` folder with one folder for each playthrough. Pressing Save Game makes a new save instead of replacing the last one, there's a daily save for every day, and it keeps the newest 3 automatic ones.
 - Save Game asks what to call the save. The name starts as the day and time, like Day 72 Morning, so pressing Enter is enough. If you've used that name before, it asks before replacing that save.
 - Load Game is our own screen now, from the main menu and the pause menu. Each playthrough has a card, last played first, with its difficulty, day, funds, licence, Codex, when you last played it and for how long. Click one to see all of its saves: main, daily, and automatic ones.
+- From the pause menu, Load Game opens on the playthrough you're in. Return goes to the others.
 - Clicking a save shows it on the card first, and Load loads it. Playing on never replaces the save you loaded, and loading from the pause menu asks first. Continue loads your newest save. Point at it on the main menu to see which one that is.
 - Click the quill beside a playthrough's name, on its page, to rename it. Enter keeps the new name, and Escape or clicking somewhere else doesn't. Names over 24 characters slide along while you point at them.
 - New playthroughs show the date you started them, and older ones show a dash. If you save after losing track of time, that save doesn't know what time it was either.

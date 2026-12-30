@@ -1,7 +1,8 @@
 --[[
     Save Menu
     Our own Load Game screen, from the main menu and the pause menu. First there's a card for each playthrough, and
-    clicking one opens its page with all of its saves (see PlaythroughPage). SaveLoader does the loading.
+    clicking one opens its page with all of its saves (see PlaythroughPage). From the pause menu it starts on the page
+    of the one you're playing. SaveLoader does the loading.
 
     The game's Load Game window stays open behind it, where it can't be seen, since that's what Escape closes. If ours
     ever fails, the game's shows again. It also does while the save system or Gemcow Menus is off.
@@ -24,6 +25,7 @@ local Place = require("Framework.Place")
 local PlaythroughCard = require("Features.SaveCard.PlaythroughCard")
 local PlaythroughPage = require("Features.SaveSystem.PlaythroughPage")
 local ReturnButton = require("Framework.ReturnButton")
+local RunInfo = require("Features.SaveCard.RunInfo")
 local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
 local SaveLoader = require("Features.SaveSystem.SaveLoader")
@@ -159,7 +161,7 @@ function FillList(owner)
     local above = math.max(0, (PAGE_HEIGHT - tall) // 2)
     local space = Pieces.Plain("CanvasPanel", owner)
     open.List:ClearChildren()
-    open.Cards = {}
+    open.Cards, open.Openers = {}, {}
     space:SetVisibility(Pieces.ONLY_INSIDE)
     open.List:AddChild(Pieces.InBox(owner, space, LIST_WIDTH, above + tall))
     for i, playthrough in ipairs(playthroughs) do
@@ -167,9 +169,11 @@ function FillList(owner)
         local x = isAlone and (LIST_WIDTH - CARD.Width) / 2 or (i - 1) % ACROSS * (CARD.Width + GAP)
         local y = above + (i - 1) // ACROSS * (CARD.Height + GAP)
         local save = SaveLook.Of(owner, playthrough.Name, playthrough.Main, log)
+        local function Opener() OpenPage(playthrough, LIST_LEFT + x, y) end
         local piece, button, name = PlaythroughCard.New(owner, save, function()
-            Run("Opening a playthrough", function() OpenPage(playthrough, LIST_LEFT + x, y) end)
+            Run("Opening a playthrough", Opener)
         end)
+        open.Openers[playthrough.Name] = Opener
         Place.At(space, piece, x, y, CARD.Width, CARD.Height)
         open.Cards[#open.Cards + 1] = button
         open.Cards[#open.Cards + 1] = { Look = function(_, seconds) -- never clicked itself
@@ -224,6 +228,13 @@ local function Draw(playthroughs)
     Place.At(stage, open.Return.Piece, LIST_LEFT + CARD.Edge, HEIGHT - SQUARE.Height, SQUARE.Width, SQUARE.Height)
 end
 
+-- While you're playing, it starts on that playthrough's page, the same as if you'd clicked its card.
+local function OpenCurrent()
+    if State.Place() == "Main Menu" then return end
+    local opener = open.Openers[RunInfo.Playthrough()]
+    if opener then opener() end
+end
+
 local function Show(window)
     local started = os.clock()
     local playthroughs = SaveFiles.Safely(function()
@@ -239,6 +250,7 @@ local function Show(window)
         open.Guard = EscapeGuard.New(open.Screen:Holder(), open.Screen.Canvas, over.Path)
         Draw(playthroughs)
         SetButtons(open.Return)
+        OpenCurrent()
         over:Hide(window, Pieces.VISIBLE)
         FadeBehind(false)
         OwnButton.Watch(open.Screen:Holder(), open.Buttons, player, attempt, GiveBack)
