@@ -9,6 +9,9 @@
     time (see RunInfo), and Started, which is when you started the playthrough. A Manual one has a Name if you gave it
     one (see ManualNames).
 
+    There can also be one of the Kind Deleted. That's a save you deleted while the game's own copy had to stay, and its
+    Mark is from SaveFiles.Mark.
+
     - SaveNotes.From(save) is one with what the game's own save object says. The rest is up to whoever asks.
     - SaveNotes.Read(playthrough) is its notes from oldest to newest, or nothing if it doesn't have any yet.
     - SaveNotes.Write(playthrough, notes) writes them all again. The ones before are kept in saves_before.lua, in case
@@ -16,6 +19,7 @@
     - SaveNotes.Playthroughs() is every playthrough that has some, last played first. Each has its Name, its Notes, and
       Main, which is the note of its newest save.
     - SaveNotes.FolderOf(playthrough) is where its saves are.
+    - SaveNotes.IsDeleted(notes, slot) is whether one of the game's saves is one you deleted here.
     Like SaveFiles, all but the first go inside SaveFiles.Safely.
 ]]
 
@@ -42,6 +46,13 @@ end
 function SaveNotes.Read(playthrough)
     local folder = SaveNotes.FolderOf(playthrough)
     return SaveFiles.ReadTable(folder .. NOTES) or SaveFiles.ReadTable(folder .. BEFORE)
+end
+
+function SaveNotes.IsDeleted(notes, slot)
+    for _, note in ipairs(notes) do
+        if note.Kind == "Deleted" and note.Mark == SaveFiles.Mark(slot) then return true end
+    end
+    return false
 end
 
 local function Names() return SaveFiles.ReadTable(ALL) or {} end

@@ -5,13 +5,17 @@
 
     - PlaythroughPage.New(owner, canvas, playthrough, look) puts one on a "CanvasPanel". Playthrough is from SaveNotes.
       Look has its Height, From, which is where the card slides in from (X and Y, from its own place), OnLoad(note),
-      OnRenamed(), Attempt, and the Log.
+      OnRenamed(), OnDelete(note, name), which should ask first, IsAsking() for while something's being asked, Attempt,
+      and the Log.
+    - page:Forget(note) takes a save off its list, once it's been deleted. Its Buttons are different after that.
     - page:Cancel() stops typing a new name. Gives back whether there was anything to stop.
     - PlaythroughPage.WIDTH is how wide it is.
     - page.Buttons are for OwnButton.Watch, along with the page itself, which moves the card.
 ]]
 
+local DeleteKeys = require("Features.SaveSystem.DeleteKeys")
 local Icons = require("Framework.Icons")
+local KeyHint = require("Framework.KeyHint")
 local ManualNames = require("Features.SaveSystem.ManualNames")
 local OwnScroll = require("Framework.OwnScroll")
 local Panel = require("Framework.Panel")
@@ -47,6 +51,9 @@ local LIST_TOP = TITLE_HEIGHT + LINE_HEIGHT + SPACE.Medium
 local GLIDE = 0.35 -- seconds, for the card to get to its place
 
 PlaythroughPage.WIDTH = Style.SaveCard.Width + (LIST_GAP + LIST_WIDTH) * #LISTS
+
+-- Where a list starts, by its number.
+local function LeftOf(number) return Style.SaveCard.Width + LIST_GAP + (number - 1) * (LIST_WIDTH + LIST_GAP) end
 
 local function NameOf(playthrough, note)
     if note.Kind == "Main" then return Text("Saves.Main") end
@@ -107,8 +114,30 @@ local function MakeRow(self, note)
         end
     end
     local row = SaveRow.New(self.Owner, look)
-    self.Rows[row], self.Buttons[#self.Buttons + 1] = note, row
-    return row.Piece
+    self.Rows[row] = note
+    return row
+end
+
+local function FillList(self, list)
+    for _, row in ipairs(list.Rows) do self.Rows[row] = nil end
+    list.Rows = {}
+    list.Scroll:ClearChildren()
+    local function Add(piece, isFirst)
+        local slot = list.Scroll:AddChild(piece)
+        slot:SetHorizontalAlignment(Pieces.LEFT)
+        slot:SetPadding(Place.Edges(0, isFirst and 0 or SPACE.Small))
+    end
+    for _, kind in ipairs(list.Info) do
+        for _, found in ipairs(OfKind(self.Playthrough, kind)) do
+            local row = MakeRow(self, found.Note)
+            list.Rows[#list.Rows + 1] = row
+            Add(row.Piece, #list.Rows == 1)
+        end
+    end
+    if #list.Rows > 0 then return end
+    local none = Pieces.Words(self.Owner, Text("Saves.None"), TEXT.Medium, COLOURS.Text)
+    none:SetJustification(1)
+    Add(Pieces.InBox(self.Owner, none, ROW.Width), true)
 end
 
 local function MakeList(self, info, left, height)
@@ -122,33 +151,43 @@ local function MakeList(self, info, left, height)
     title:SetVisibility(Pieces.CLICK_THROUGH)
     Put(Pieces.InBox(owner, title, ROW.Width), 0, TITLE_HEIGHT)
     Put(Panel.Line(owner), TITLE_HEIGHT)
-    local scroll, count = OwnScroll.Make(owner), 0
-    local function Add(piece)
-        count = count + 1
-        local slot = scroll:AddChild(piece)
-        slot:SetHorizontalAlignment(Pieces.LEFT)
-        slot:SetPadding(Place.Edges(0, count > 1 and SPACE.Small or 0))
+    local list = { Info = info, Scroll = OwnScroll.Make(owner), Rows = {} }
+    self.Lists[#self.Lists + 1] = list
+    FillList(self, list)
+    Put(list.Scroll, LIST_TOP, height - LIST_TOP)
+end
+
+local function ListButtons(self)
+    self.Buttons = {}
+    for _, list in ipairs(self.Lists) do
+        for _, row in ipairs(list.Rows) do self.Buttons[#self.Buttons + 1] = row end
     end
-    for _, kind in ipairs(info) do
-        for _, found in ipairs(OfKind(self.Playthrough, kind)) do Add(MakeRow(self, found.Note)) end
+    self.Buttons[#self.Buttons + 1] = self.Card
+end
+
+-- Under the lists, in line with the Return button. One starts under each of the first two lists.
+local function AddHints(self, height)
+    local top = height + SPACE.Large + (Style.Button.Square.Height - KeyHint.HEIGHT) / 2
+    local function Add(keys, words, column)
+        local hint = KeyHint.New(self.Owner, keys, words)
+        if hint then Place.At(self.Canvas, hint.Piece, LeftOf(column), top) end
+        return hint
     end
-    if count == 0 then
-        local none = Pieces.Words(owner, Text("Saves.None"), TEXT.Medium, COLOURS.Text)
-        none:SetJustification(1)
-        Add(Pieces.InBox(owner, none, ROW.Width))
-    end
-    Put(scroll, LIST_TOP, height - LIST_TOP)
+    self.PointedHint = Add(self.PointedKeys.Shown, Text("Saves.Delete"), 1)
+    self.PickedHint = Add(self.PickedKeys.Shown, Text("Saves.DeletePicked"), 2)
 end
 
 function PlaythroughPage.New(owner, canvas, playthrough, look)
     local self = setmetatable({ Owner = owner, Canvas = canvas, Playthrough = playthrough, OnLoad = look.OnLoad,
-        OnRenamed = look.OnRenamed, Attempt = look.Attempt, Log = look.Log, Rows = {}, Buttons = {},
-        Fading = {} }, PlaythroughPage)
+        OnRenamed = look.OnRenamed, Attempt = look.Attempt, Log = look.Log, OnDelete = look.OnDelete,
+        IsAsking = look.IsAsking, Rows = {}, Lists = {}, Fading = {}, PointedKeys = DeleteKeys.ForPointed(),
+        PickedKeys = DeleteKeys.ForPicked() }, PlaythroughPage)
     for i, info in ipairs(LISTS) do
-        MakeList(self, info, Style.SaveCard.Width + LIST_GAP + (i - 1) * (LIST_WIDTH + LIST_GAP), look.Height)
+        MakeList(self, info, LeftOf(i), look.Height)
     end
     self.Card = SaveCard.New(owner)
-    self.Buttons[#self.Buttons + 1] = self.Card
+    ListButtons(self)
+    AddHints(self, look.Height)
     Place.At(canvas, self.Card.Piece, 0, 0)
     self:Pick(playthrough.Main)
     self.CardMove = Slide.Piece(self.Card.Piece, look.From)
@@ -160,11 +199,49 @@ function PlaythroughPage.New(owner, canvas, playthrough, look)
     return self
 end
 
--- Only moves things. It's never clicked itself.
+-- The one under the mouse and the picked one, if they can be deleted. Neither while you're typing, since the same keys
+-- are for that then, or while something's being asked.
+local function RowsToDelete(self)
+    local pointed, picked
+    if self.Card:IsTyping() or self.IsAsking() then return nil end
+    for row, note in pairs(self.Rows) do
+        if row:IsTyping() then return nil end
+        if note.Kind ~= "Main" then
+            pointed = row.IsOver and row or pointed
+            picked = note == self.Picked and row or picked
+        end
+    end
+    return pointed, picked
+end
+
+-- Moves things, and counts as clicked when a save should be deleted.
 function PlaythroughPage:Look(seconds)
     self.CardMove:Look(seconds)
     self.ListFade:Look(seconds)
-    return false
+    local pointed, picked = RowsToDelete(self)
+    if self.PointedHint then self.PointedHint:Show(pointed ~= nil) end
+    if self.PickedHint then self.PickedHint:Show(picked ~= nil) end
+    local isForPointed, isForPicked = self.PointedKeys:WasPressed(), self.PickedKeys:WasPressed()
+    local row = isForPointed and pointed or isForPicked and picked
+    if not row then return false end
+    self.OnClick = function() self.OnDelete(self.Rows[row], row.Info.Name) end
+    return true
+end
+
+function PlaythroughPage:Forget(note)
+    local notes = self.Playthrough.Notes
+    for i = #notes, 1, -1 do
+        if notes[i] == note then table.remove(notes, i) end
+    end
+    for _, list in ipairs(self.Lists) do
+        for _, kind in ipairs(list.Info) do
+            if kind == note.Kind then FillList(self, list) end
+        end
+    end
+    ListButtons(self)
+    local picked = self.Picked == note and self.Playthrough.Main or self.Picked
+    self.Picked = nil -- so it's shown as picked again
+    self:Pick(picked)
 end
 
 function PlaythroughPage:Cancel()

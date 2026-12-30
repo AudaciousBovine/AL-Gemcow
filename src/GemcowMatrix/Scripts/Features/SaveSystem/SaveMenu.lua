@@ -13,7 +13,6 @@
 
 local EscapeGuard = require("Framework.EscapeGuard")
 local Follow = require("Framework.Follow")
-local LastSaved = require("Features.PauseMenu.LastSaved")
 local OverGame = require("Framework.OverGame")
 local OwnButton = require("Framework.OwnButton")
 local OwnQuestion = require("Framework.OwnQuestion")
@@ -26,11 +25,13 @@ local PlaythroughCard = require("Features.SaveCard.PlaythroughCard")
 local PlaythroughPage = require("Features.SaveSystem.PlaythroughPage")
 local ReturnButton = require("Framework.ReturnButton")
 local RunInfo = require("Features.SaveCard.RunInfo")
+local SaveDeleter = require("Features.SaveSystem.SaveDeleter")
 local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
 local SaveLoader = require("Features.SaveSystem.SaveLoader")
 local SaveLook = require("Features.SaveCard.SaveLook")
 local SaveNotes = require("Features.SaveSystem.SaveNotes")
+local SaveQuestions = require("Features.SaveSystem.SaveQuestions")
 local ScrollAnywhere = require("Framework.ScrollAnywhere")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
@@ -43,7 +44,7 @@ local STARTER = "/Game/AGCMC/MenuAndSetting/BP_MenuSubsystem.BP_MenuSubsystem_C"
 local OPENS = "ButtonClicked_LoadSave" -- what both menus run
 local LAYER = 12 -- the same as the game's window
 local SHADE = { R = 0.0, G = 0.0, B = 0.0, A = 0.5 } -- the same as behind a question
-local LOAD_ICON, OK_ICON = "BookCover", "Talent_灵巧手腕_OK"
+local OK_ICON = "Talent_灵巧手腕_OK"
 
 -- Everything goes on one piece in the middle of the screen, which shrinks to fit on a narrow one.
 local SPACE, CARD, SQUARE = Style.Space, Style.PlaythroughCard, Style.Button.Square
@@ -118,15 +119,29 @@ local function StopAsking()
     HoldEscape()
 end
 
+-- Question is one from SaveQuestions, and name is for one that needs it.
+local function Ask(question, onYes, name)
+    open.Question = question({ Player = open.Player, Layer = LAYER + 1, OnNo = StopAsking, OnYes = function()
+        StopAsking()
+        onYes()
+    end }, attempt, name)
+    HoldEscape()
+end
+
 local function AskToLoad(playthrough, note)
     if State.Place() == "Main Menu" then return Load(playthrough, note) end
-    open.Question = OwnQuestion.Ask(open.Player, { Layer = LAYER + 1,
-        Words = Text("Saves.Ask") .. "\n\n" .. LastSaved.Words(), YesWords = Text("Saves.Load"), YesIcon = LOAD_ICON,
-        NoWords = Text("NewGame.Cancel"), OnNo = StopAsking, OnYes = function()
-            StopAsking()
-            Load(playthrough, note)
-        end }, attempt)
-    HoldEscape()
+    Ask(SaveQuestions.Load, function() Load(playthrough, note) end)
+end
+
+local function AskToDelete(playthrough, note, name)
+    Ask(SaveQuestions.Delete, function()
+        if not attempt("Deleting " .. note.Folder, function() SaveDeleter.Delete(playthrough.Name, note, log) end) then
+            return Say(open.Player, Text("Saves.CantDelete"))
+        end
+        log("Deleted " .. note.Folder .. ".")
+        open.Page:Forget(note)
+        SetButtons(open.Return, open.Page)
+    end, name)
 end
 
 local function ShowList(isShown)
@@ -151,6 +166,10 @@ local function OpenPage(playthrough, x, y)
     open.Page = PlaythroughPage.New(open.Screen:Holder(), open.PageSpace, playthrough, { Height = PAGE_HEIGHT,
         From = { X = x, Y = y - open.List:GetScrollOffset() }, Attempt = attempt, Log = log,
         OnRenamed = function() open.IsRenamed = true end,
+        IsAsking = function() return not open or open.Question ~= nil end, -- it's still there while it fades out
+        OnDelete = function(note, name)
+            Run("Asking to delete a save", function() AskToDelete(playthrough, note, name) end)
+        end,
         OnLoad = function(note) Run("Asking to load a save", function() AskToLoad(playthrough, note) end) end })
     SetButtons(open.Return, open.Page)
     HoldEscape()
@@ -200,28 +219,12 @@ local function Look()
     return false
 end
 
--- How much of its real size fits.
-local function ScaleFor(owner)
-    local library = Pieces.LayoutLibrary()
-    local size, scale = library:GetViewportSize(owner), library:GetViewportScale(owner)
-    return math.min(1, size.X / scale / (WIDTH + SPACE.Large * 2), size.Y / scale / (HEIGHT + SPACE.Large * 2))
-end
-
-local function MakeStage(owner)
-    local stage = Pieces.Plain("CanvasPanel", owner)
-    stage:SetVisibility(Pieces.ONLY_INSIDE)
-    Place.From(open.Screen.Canvas, stage, Place.CENTRE, Place.CENTRE, 0, 0, WIDTH, HEIGHT)
-    local scale = ScaleFor(owner)
-    stage:SetRenderScale({ X = scale, Y = scale })
-    return stage
-end
-
 local function Draw(playthroughs)
     local owner = open.Screen:Holder()
     open.Screen:Cover(SHADE)
     open.List = OwnScroll.Make(owner)
     open.Wheel = ScrollAnywhere.New(owner, open.Screen.Canvas, open.List)
-    local stage = MakeStage(owner)
+    local stage = open.Screen:Stage(WIDTH, HEIGHT)
     local title = Panel.Title(owner, Text("MainMenu.LoadGame"))
     title:SetVisibility(Pieces.CLICK_THROUGH) -- the wheel too
     Place.At(stage, title, LIST_LEFT, 0, LIST_WIDTH, Panel.TITLE_HEIGHT)

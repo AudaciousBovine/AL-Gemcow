@@ -33,6 +33,7 @@
     there's no room for it.
     Actions.KeysOfRow(row, key) is the same for a row, or nil if nothing uses it, and whether there's no room for it.
     With a key, it's only for that one, if the row has two.
+    Actions.AllKeysOfRow(row) is a list of those, one for each key it has that works.
     Actions.LastKey() is the key that ran the last action, without Quick Action.
     Actions.IsGamePressing(button) is whether the game presses that button for the same key press by itself.
     Actions.Try(action) runs it for something other than its key, such as a button on the screen.
@@ -234,6 +235,16 @@ function Actions.KeysOfRow(row, key)
     if not mine then return nil, false end
     if mine.Key == GameKeys.UNBOUND then return { mine.Key }, false end
     return KeysFor(mine.Level, mine.Key), mine.Level == nil
+end
+
+function Actions.AllKeysOfRow(row)
+    local found = {}
+    for _, use in ipairs(uses) do
+        if use.Row == row and #use.Actions > 0 and use.Level and use.Key ~= GameKeys.UNBOUND then
+            found[#found + 1] = KeysFor(use.Level, use.Key)
+        end
+    end
+    return found
 end
 
 function Actions.LastKey() return lastKey end

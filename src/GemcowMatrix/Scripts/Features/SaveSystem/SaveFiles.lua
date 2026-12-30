@@ -9,6 +9,7 @@
     - SaveFiles.Names(list) is one of the game's own lists of names, as a plain one.
     - SaveFiles.Exists(path) is whether there's a save there, and SaveFiles.IsSame(one, other) is whether two
       of them are the same save.
+    - SaveFiles.Mark(path) is a number for the save there, to know it again later. Nothing if there isn't one.
     - SaveFiles.Copy(from, to) copies one save. The folder it goes in is made if it isn't there.
     - SaveFiles.Empty(path) deletes one save's files. A script can't delete the folder, so that stays.
     - SaveFiles.Read(path) is what's in a file, or nothing if it isn't there. SaveFiles.Write(path, text) needs its
@@ -78,6 +79,14 @@ function SaveFiles.Exists(path) return StampOf(path) ~= nil end
 function SaveFiles.IsSame(one, other)
     local stamp = StampOf(one)
     return stamp ~= nil and stamp == StampOf(other)
+end
+
+function SaveFiles.Mark(path)
+    local stamp = StampOf(path)
+    if not stamp then return nil end
+    local mark = #stamp
+    for i = 1, #stamp do mark = (mark * 31 + stamp:byte(i)) % 0x100000000 end
+    return mark
 end
 
 -- Has the engine save something there, since it makes any folders that are missing. A script would need a command

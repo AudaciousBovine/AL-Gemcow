@@ -259,6 +259,7 @@ SaveKeeper.IsReady, SaveKeeper.CatchUp = CanRun, BringInAll
 function SaveKeeper.KeepBeforeLoading(playthrough)
     local notes = SaveNotes.Read(playthrough) or {}
     if not SaveFiles.Exists(playthrough) or HasCopy(playthrough, notes, playthrough) then return end
+    if SaveNotes.IsDeleted(notes, playthrough) then return end
     local note = SaveNotes.From(Open(playthrough))
     note.Kind, note.Date, note.Playtime = "Manual", DateOf(playthrough), 0
     Keep(playthrough, playthrough, notes, note, false)

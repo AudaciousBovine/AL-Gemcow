@@ -14,6 +14,7 @@
       - Buttons along the bottom, if any. Each has its Words, Icon and OnClick.
     - It goes in the list for OwnButton.Watch, like a button.
     - card:Cancel() stops typing a new name. Gives back whether there was anything to stop.
+    - card:IsTyping() is whether a new name is being typed.
     - SaveCard.Tarot(owner, save) is only the tarot card with its lock, for another kind of card. Gives back the part
       that notices the mouse too.
 ]]
@@ -148,5 +149,7 @@ function SaveCard:Look(seconds)
 end
 
 function SaveCard:Cancel() return self.Name ~= nil and self.Name:Cancel() end
+
+function SaveCard:IsTyping() return self.Name ~= nil and self.Name.Typing ~= nil end
 
 return SaveCard

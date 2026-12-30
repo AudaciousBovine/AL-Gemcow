@@ -8,6 +8,7 @@
       and then it needs IsTaken(name) too, and Most, for how many characters a name can have.
     - row.Piece is what goes on the screen. It goes in the list for OwnButton.Watch, like a button.
     - row:Pick(isPicked) shows it as the picked one.
+    - row.IsOver is whether the mouse is on it, and row:IsTyping() is whether a new name is being typed.
     - row:Cancel() stops typing. Gives back whether there was anything to stop.
 ]]
 
@@ -82,6 +83,8 @@ end
 
 function SaveRow:Pick(isPicked) self.Button:Pick(isPicked) end
 
+function SaveRow:IsTyping() return self.Typing ~= nil end
+
 function SaveRow:Cancel()
     if not self.Typing then return false end
     self.Typing, self.Under = nil, nil
@@ -130,6 +133,7 @@ function SaveRow:Look(seconds)
     local isOnQuill = self.IsQuillShown and self.Quill.IsOver
     local isClicked = self.Button:Look(seconds, isOnQuill)
     local isOver = self.Button.IsOver or isOnQuill or false
+    self.IsOver = isOver
     if self.Quill then ShowQuill(self, isOver) end
     self.Name:Look(seconds, isOver)
     self.OnClick = isRenaming and function() ShowBox(self) end or self.Info.OnClick

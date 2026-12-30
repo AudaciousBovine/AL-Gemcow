@@ -6,6 +6,8 @@
     - OwnScreen.Make(player) is one that isn't up yet, for a menu that fades its parts by itself. Gives back the game's
       piece too. Call its AddToViewport once everything's on it, so nothing half done is left behind.
     - screen:Cover(colour) puts a see-through colour behind everything on it, and stops clicks from going through.
+    - screen:Stage(width, height) is a "CanvasPanel" that big in the middle, to put everything on. It shrinks to fit
+      on a narrow screen.
     - screen:Holder() is what to make its pieces for, or nil once it's gone. screen:Close() takes it down.
       screen:Remove() does that right away, without a fade. One from Make only has Remove.
 ]]
@@ -48,6 +50,17 @@ function OwnScreen:Cover(colour)
     local shade = Pieces.Block(self:Holder(), colour)
     shade:SetVisibility(Pieces.VISIBLE) -- so clicks don't go through it
     Place.Everywhere(self.Canvas, shade):SetZOrder(BEHIND)
+end
+
+function OwnScreen:Stage(width, height)
+    local owner, library, edges = self:Holder(), Pieces.LayoutLibrary(), Style.Space.Large * 2
+    local stage = Pieces.Plain("CanvasPanel", owner)
+    stage:SetVisibility(Pieces.ONLY_INSIDE)
+    Place.From(self.Canvas, stage, Place.CENTRE, Place.CENTRE, 0, 0, width, height)
+    local size, real = library:GetViewportSize(owner), library:GetViewportScale(owner)
+    local scale = math.min(1, size.X / real / (width + edges), size.Y / real / (height + edges))
+    stage:SetRenderScale({ X = scale, Y = scale })
+    return stage
 end
 
 function OwnScreen:Holder() return ByName.OnScreen(self.Path) end
