@@ -217,23 +217,5 @@ return {
         SelectedOres = {
             Enabled = true,
         },
-
-        -- A bar at your stations that lists the commissions you've accepted.
-        CommissionsBar = {
-            Enabled = true,
-
-            -- Shrinks the bar to a small button, and brings it back.
-            ToggleKey = "J",
-            SecondToggleKey = "NONE",
-
-            -- How big the button is when the bar is minimized.
-            -- "Small" matches the trash can at the ore box, "Medium" matches the X that closes menus,
-            -- and "Large" matches the leave button.
-            ToggleSize = "Large",
-
-            -- false: the bar remembers a separate spot for each station and menu.
-            -- true: they all use the same spot.
-            SharedLocation = true,
-        },
     },
 }

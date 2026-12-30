@@ -9,9 +9,6 @@
       they're in, and words is a list of its texts, for one that swaps between them.
     - Keycap.PutAfter(owner, picture, keys) puts them right after a picture that's in a box of its own.
     - Keycap.Take(put) takes off what Put or PutBefore did, and puts the words back where they were.
-    - Keycap.ShowInBox(box) puts one over the key in a box for changing a key, on the game's Keybinds page. Run it again
-      when the box changes. While it's waiting for a key, or doesn't have one, the game's own words show instead.
-    - Keycap.ForgetBoxes() is for when that page has closed.
     - Keycap.Line(owner, keys, scale) is only the keys, with a plus between them, and how wide that is.
     - Keycap.Words(owner, words, scale) is words in the same colour, to use instead of keys.
     - Keycap.NameOf(key) is a key's name, for in a sentence.
@@ -22,7 +19,6 @@
 
 local ByName = require("Framework.ByName")
 local Cap = require("Framework.Cap")
-local GameKeys = require("Framework.GameKeys")
 local Icons = require("Framework.Icons")
 local Pieces = require("Framework.Pieces")
 
@@ -34,8 +30,6 @@ local WORDS_PADDING = { Left = 10, Top = 1, Right = 10, Bottom = 1 } -- what the
 local BESIDE_SCALE, BESIDE_GAP = 1.25, 8 -- for ones that aren't on a button, where the words are bigger
 local NO_EDGES = { Left = 0, Top = 0, Right = 0, Bottom = 0 }
 local ICON_SIZE = 25 -- the same as the game's icons on an ore's buttons
-local BOX_SCALE = 1.5 -- for a key box, the same as on Gemcow Setting's page
-local SEE_THROUGH = 2 -- hidden, but keeps its room, so there's still something to click
 local CANT_PRESS = 0.4 -- how solid it is on a greyed out button
 
 -- The game keeps a button's words in a box that shrinks them to fit. Nil if an update has moved them.
@@ -159,56 +153,6 @@ function Keycap.PutAfter(owner, picture, keys)
     box:SetContent(both)
     after[picture:GetAddress()] = both
 end
-
-local inBoxes = {} -- by the box's full name: what holds its keycap, the keycap, and which key it is
-
--- The game only makes the part you can click as wide as the key's name, so this makes it as big as the whole box. Words
--- that are longer still shrink to fit. Gemcow Setting does the same in KeyRow, since it works without Matrix.
-local function FillBox(box)
-    local selector = box.InputKeySelector
-    local fit = selector:GetParent()
-    local whole = fit:GetParent()
-    local room = Pieces.Plain("SizeBox", box)
-    room:SetMinDesiredWidth(whole.WidthOverride)
-    room:SetMinDesiredHeight(whole.HeightOverride)
-    room:SetContent(selector)
-    fit:SetContent(room)
-    return fit, whole
-end
-
--- The box keeps its place in the row, since the game finds its row and its reset button by that. Only what's inside
--- it moves.
-local function HolderIn(box)
-    local known = inBoxes[box:GetFullName()]
-    local outer = box.InputKeySelector:GetParent():GetParent():GetParent()
-    local isDone = known and Pieces.IsReal(known.Holder) and Pieces.IsReal(outer)
-    if isDone and outer:GetAddress() == known.Holder:GetAddress() then return known end
-    local fit, outside = FillBox(box)
-    local holder = Pieces.Plain("Overlay", box)
-    Pieces.Layer(holder, fit, Pieces.FILL, Pieces.FILL)
-    outside:SetContent(holder)
-    known = { Holder = holder }
-    inBoxes[box:GetFullName()] = known
-    return known
-end
-
-function Keycap.ShowInBox(box)
-    local known, selector = HolderIn(box), box.InputKeySelector
-    local key = selector.SelectedKey.Key.KeyName:ToString()
-    if known.Key ~= key then
-        if known.Cap then known.Cap:RemoveFromParent() end
-        known.Cap, known.Key = nil, key
-        if key ~= "None" then
-            known.Cap = Cap.Make(box:GetOwningPlayer(), box, GameKeys.NameOf(key), BOX_SCALE)
-            Pieces.Layer(known.Holder, known.Cap, Pieces.MIDDLE, Pieces.MIDDLE)
-        end
-    end
-    local isShown = known.Cap ~= nil and selector:GetIsSelectingKey() ~= true
-    if known.Cap then known.Cap:SetVisibility(isShown and Pieces.CLICK_THROUGH or Pieces.HIDDEN) end
-    selector:SetTextBlockVisibility(isShown and SEE_THROUGH or Pieces.VISIBLE)
-end
-
-function Keycap.ForgetBoxes() inBoxes = {} end
 
 function Keycap.Take(put)
     if Pieces.IsReal(put.Line) then put.Line:RemoveFromParent() end
