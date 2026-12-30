@@ -115,6 +115,7 @@ function SpaceInMenus.Start(context)
     })
     Cabinet.Start(context)
     FacetingOptions.Start(context)
+    Question.Start(context)
 end
 
 return SpaceInMenus

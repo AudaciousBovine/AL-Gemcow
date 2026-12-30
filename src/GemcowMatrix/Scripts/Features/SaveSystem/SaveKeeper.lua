@@ -28,6 +28,7 @@
     CatchUp and KeepBeforeLoading go inside SaveFiles.Safely.
 ]]
 
+local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
 local ManualNames = require("Features.SaveSystem.ManualNames")
 local Pieces = require("Framework.Pieces")
@@ -243,19 +244,19 @@ end
 
 local function CanRun() return isActive ~= nil and isActive() ~= nil and SaveBackup.IsDone() end
 
--- The game says a save worked a moment before it's all done.
-local function WhenDone(frames)
+-- The game says a save worked a moment before it's all done. Path is the name of the part of it that saves.
+local function WhenDone(path, frames)
     ExecuteInGameThreadAfterFrames(1, function()
-        local saves = FindFirstOf("BP_SaveSubsystem_C")
-        if not Pieces.IsReal(saves) then return end
-        if saves.InSaving and frames < MOST_FRAMES then return WhenDone(frames + 1) end
+        local saves = ByName.Find(path)
+        if not saves then return log("The part of the game that saves is gone, so that save wasn't kept.") end
+        if saves.InSaving and frames < MOST_FRAMES then return WhenDone(path, frames + 1) end
         if not CanRun() then return end
         attempt("Keeping a copy of your save", function() SaveFiles.Safely(KeepNewest) end)
     end)
 end
 
-local function OnWorked(_, request)
-    if request:get():HasStarted() then WhenDone(1) end -- the game checks this too
+local function OnWorked(saves, request)
+    if request:get():HasStarted() then WhenDone(ByName.PathOf(saves), 1) end -- the game checks this too
 end
 
 local function StartSession()
