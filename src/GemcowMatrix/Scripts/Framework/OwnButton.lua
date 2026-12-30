@@ -17,6 +17,8 @@
     - button:SetWords(words) changes them, and button:SetColour(colour) is for one that means something, such
       as red. Its icon gets it too. Leave it out to go back to normal.
     - button:Carry(piece, across, edges) puts something else on it, that drops along with its words when it's pressed.
+    - button:CarryKeys(caps, width) puts keycaps at its left side (see Keycap.Line). The words stay in the middle,
+      unless the keys would touch them. Then they're pushed right, just enough to sit beside the keys. Fit does that.
     - button.StaysDown keeps it pressed while it's true, and button:Tap() shows it being pressed for a moment.
     - button.Piece is what goes on the screen. button:Enable(false) greys it out, and button:Enable(true) undoes that.
     - OwnButton.Watch(owner, buttons, player, attempt, onProblem) lights them up and notices clicks, for as long as the
@@ -54,12 +56,22 @@ function OwnButton:Carry(piece, across, edges)
     self.Carried[#self.Carried + 1] = piece
 end
 
+function OwnButton:CarryKeys(caps, width)
+    self:Carry(caps, Pieces.LEFT, { Left = Style.Space.Small })
+    self.KeysEnd = width + Style.Space.Small * 2 -- where the words can start
+end
+
 function OwnButton:Fit(least)
     self.Line:ForceLayoutPrepass() -- so the engine works out its size now
-    local needs = math.max(self.Line:GetDesiredSize().X + self.Size.Edge * 2, least or 0)
+    local words, edge = self.Line:GetDesiredSize().X, self.Size.Edge
+    local needs = math.max((self.KeysEnd or edge) + words + edge, least or 0)
     if needs > self.Width then
         self.Width = math.ceil(needs / Style.STEP) * Style.STEP
         self.Piece:SetWidthOverride(self.Width)
+    end
+    if self.KeysEnd then
+        local start = (self.Width - words) / 2
+        self.Line:SetRenderTranslation({ X = math.max(0, self.KeysEnd - start), Y = 0 })
     end
     return self.Width
 end

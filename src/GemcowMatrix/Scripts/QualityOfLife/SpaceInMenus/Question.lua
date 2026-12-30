@@ -1,14 +1,18 @@
 --[[
     Question
-    The game's "are you sure" window, such as before an ore is discarded. Continue presses Confirm, and Dismiss and
-    Get Up press Cancel. GameQuestion has our own look for it, and these still press the game's buttons behind that.
+    The game's "are you sure" window, such as before an ore is discarded. Continue presses Confirm, with Quick Action
+    held too if that changes something. Dismiss and Get Up press Cancel. GameQuestion has our own look for it, and these
+    still press the game's buttons behind that.
 
-    - Question.Use(context) confirms it, and Question.Cancel() cancels it. That one gives back whether it could.
-    - Question.Button() and Question.CancelButton() are the buttons those press.
+    - Question.Use(context, isCareful) confirms it. IsCareful is whether Quick Action was held.
+    - Question.Cancel() cancels it, and gives back whether it could.
+    - Question.Button(isCareful) is the button for confirming, if that's how to press it. Question.CancelButton() is the
+      other one.
 ]]
 
 local Pieces = require("Framework.Pieces")
 local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
+local QuestionKind = require("Framework.QuestionKind")
 
 local Question = {}
 
@@ -40,11 +44,18 @@ local function Answer(name)
     return true
 end
 
-function Question.Button() return (ButtonNamed("Button_Confirm")) end
+function Question.Button(isCareful)
+    local button, window = ButtonNamed("Button_Confirm")
+    return button and QuestionKind.IsSafe(window) ~= isCareful and button or nil
+end
 
 function Question.CancelButton() return (ButtonNamed("Button_Cancel")) end
 
-function Question.Use(context)
+function Question.Use(context, isCareful)
+    if not isCareful then
+        local window = OpenWindow()
+        if not window or not QuestionKind.IsSafe(window) then return end
+    end
     if Answer("Button_Confirm") then context.Log("Answered the question with Confirm.") end
 end
 

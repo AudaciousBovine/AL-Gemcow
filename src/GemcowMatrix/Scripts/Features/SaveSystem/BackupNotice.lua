@@ -54,7 +54,7 @@ end
 function BackupNotice.Made(count, name, path)
     local words = count == 1 and Text("Backup.MadeOne") or Text("Backup.Made", { count = count })
     waiting = { Words = words .. "\n\n" .. Text("Backup.Where", { folder = "GemcowBackups\\" .. name }),
-        YesWords = Text("Backup.Open"), YesIcon = FOLDER_ICON, OnYes = function()
+        YesWords = Text("Backup.Open"), YesIcon = FOLDER_ICON, IsSafe = true, OnYes = function()
             question = nil
             OpenFolder(path)
         end }

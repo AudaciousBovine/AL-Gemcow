@@ -40,7 +40,7 @@
 - Hold "Space" to unlock a Display Cabinet, or the Ability, Shop Upgrade or Tool Upgrade you're pointing at.
 - At an Ore Seller, "Space" inspects an Ore, then puts it back.
 - At a Display Cabinet, "Space" chooses an Exhibit for the slot you've selected or are pointing at, or replaces the one that's there, and displays the item you've selected.
-- When the game asks if you're sure, such as before discarding an Ore, "Space" presses Confirm, and "Get Up" or the key for closing tutorials, called Dismiss now, presses Cancel. Confirm goes by your Continue key.
+- When you're asked if you're sure, "Shift + Space" says yes to anything that changes something, such as discarding an Ore or deleting a save. "Space" is enough for the rest, such as going to another location. The key for closing tutorials, called Dismiss now, says no, and so does "Get Up" when it's the game asking. Yes goes by your Continue and Quick Action keys.
 - While Faceting, "Space" opens Choose Cut and picks the cut you've selected, and "Shift + Space" presses Start Faceting. Choose Another Raw Stone is called Change Stone, and shows your "Get Up" key.
 - "Shift + Space" delivers, sells, buys, places a gem in a Stele, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
 - They use what you've selected, or else what you're pointing at. Ore Sellers go by what you're pointing at first.

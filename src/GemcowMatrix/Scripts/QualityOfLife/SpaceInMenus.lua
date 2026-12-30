@@ -5,14 +5,15 @@
     Action too.
     - By itself: starts work on an ore in the ore box, takes out, repairs and crafts tools, opens the list of what
       you can deliver at the hatch, opens a book in Items, confirms a wait, and presses Continue in dialogue. It
-      never picks an answer there. When the game asks if you're sure, Continue presses Confirm, and the game's own key
-      for closing a tutorial, which we call Dismiss, presses Cancel.
+      never picks an answer there. When the game asks if you're sure, Continue presses Confirm if that doesn't change
+      anything (see QuestionKind), and the game's own key for closing a tutorial, which we call Dismiss, presses Cancel.
       While faceting, it opens the list of cuts, and picks the one you've selected.
       At a display cabinet, it chooses or replaces what's in a slot, and displays an item from the list.
       At an ore seller, it inspects an ore, then puts it back.
       Hold it to unlock an ability, a shop upgrade, a tool upgrade or a display cabinet.
     - With Quick Action held: delivers, sells, buys, starts faceting, places a gem in a stele, and enjoys an
-      indulgence at the tea table. These need Quick Action so you can't use something up by accident.
+      indulgence at the tea table. Continue also says yes to any question then, such as discarding an ore. These need
+      Quick Action so you can't use something up by accident.
     In a list, the game always has something selected, so pointing doesn't count there. An ore seller is the other way
     around and goes by what you're pointing at first, like the game's own Quick Action and click.
     Crafting, buying and selling do just one. Click the button instead to choose how many.
@@ -45,7 +46,7 @@ local SpaceInMenus = {}
 local WHAT = {
     ["Display Cabinet"] = "Using the cabinet", ["Delivery Hatch"] = "Opening what you can deliver",
     Dialogue = "Pressing Continue", Items = "Opening the book",
-    [Question.NAME] = "Confirming", Wait = "Confirming the wait",
+    Wait = "Confirming the wait",
 }
 
 -- What each key is called in the settings.
@@ -84,6 +85,9 @@ function SpaceInMenus.Start(context)
         Add(ACTION, isCareful, FacetingOptions.NAME, "Using the faceting screen", function()
             FacetingOptions.Use(context, isCareful)
         end, function() return FacetingOptions.Button(isCareful) end)
+        Add(CONTINUE, isCareful, Question.NAME, "Confirming", function()
+            Question.Use(context, isCareful)
+        end, function() return Question.Button(isCareful) end)
     end
     for menu, action in pairs(ItemMenus.Menus) do
         Add(ACTION, action.Careful or false, menu, action.What, function()
@@ -100,8 +104,8 @@ function SpaceInMenus.Start(context)
         HoldToUnlock.ShowKeys(context, menu, kind, function() return Actions.KeysOf(action) end)
     end
     for menu, file in pairs({ ["Display Cabinet"] = Cabinet, ["Delivery Hatch"] = DeliveryHatch, Dialogue = Continue,
-        Items = ReadBook, [Question.NAME] = Question, Wait = ConfirmWait }) do
-        Add((file == Continue or file == Question) and CONTINUE or ACTION, false, menu, WHAT[menu], function()
+        Items = ReadBook, Wait = ConfirmWait }) do
+        Add(file == Continue and CONTINUE or ACTION, false, menu, WHAT[menu], function()
             file.Use(context)
         end, file.Button, file.Line)
     end
