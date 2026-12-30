@@ -7,19 +7,24 @@
     - Found.Keep(name, find) is for anything harder to find. The search runs again only if what it found is gone.
 ]]
 
+local ByName = require("Framework.ByName")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
 
 local Found = {}
 
-local found, foundFor = {}, nil
+-- Names are what the game calls each one. Its address can end up as something else's.
+local names, foundFor = {}, nil
 
 function Found.Keep(name, find)
     local player = State.Player() -- there's a new one for each save
-    local address = Pieces.IsReal(player) and player:GetAddress() or nil
-    if address ~= foundFor then found, foundFor = {}, address end
-    if not Pieces.IsReal(found[name]) then found[name] = find() end
-    return found[name]
+    local who = Pieces.IsReal(player) and ByName.PathOf(player) .. player:GetAddress() or nil
+    if who ~= foundFor then names, foundFor = {}, who end
+    local before = ByName.Find(names[name])
+    if before then return before end
+    local found = find()
+    names[name] = Pieces.IsReal(found) and ByName.PathOf(found) or nil
+    return found
 end
 
 function Found.First(class) return Found.Keep(class, function() return FindFirstOf(class) end) end
