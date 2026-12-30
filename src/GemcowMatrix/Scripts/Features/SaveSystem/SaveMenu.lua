@@ -21,7 +21,8 @@ local OwnScroll = require("Framework.OwnScroll")
 local Panel = require("Framework.Panel")
 local Pieces = require("Framework.Pieces")
 local Place = require("Framework.Place")
-local PlaythroughCard = require("Features.SaveCard.PlaythroughCard")
+local PlaythroughList = require("Features.SaveSystem.PlaythroughList")
+local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
 local PlaythroughPage = require("Features.SaveSystem.PlaythroughPage")
 local ReturnButton = require("Framework.ReturnButton")
 local RunInfo = require("Features.SaveCard.RunInfo")
@@ -29,10 +30,8 @@ local SaveDeleter = require("Features.SaveSystem.SaveDeleter")
 local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
 local SaveLoader = require("Features.SaveSystem.SaveLoader")
-local SaveLook = require("Features.SaveCard.SaveLook")
 local SaveNotes = require("Features.SaveSystem.SaveNotes")
 local SaveQuestions = require("Features.SaveSystem.SaveQuestions")
-local ScrollAnywhere = require("Framework.ScrollAnywhere")
 local State = require("Framework.State.State")
 local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
@@ -51,9 +50,7 @@ local SPACE, CARD, SQUARE = Style.Space, Style.PlaythroughCard, Style.Button.Squ
 local WIDTH, PAGE_HEIGHT = PlaythroughPage.WIDTH, 760
 local PAGE_TOP = Panel.TITLE_HEIGHT + SPACE.Medium
 local HEIGHT = PAGE_TOP + PAGE_HEIGHT + SPACE.Large + SQUARE.Height
-local ACROSS, GAP = 2, SPACE.Large -- how many cards are beside each other
-local DOWN = SPACE.Small -- between rows, so the top of the fourth shows there are more
-local LIST_WIDTH = CARD.Width * ACROSS + GAP * (ACROSS - 1)
+local LIST_WIDTH = PlaythroughList.WIDTH
 local LIST_LEFT = (WIDTH - LIST_WIDTH) / 2
 
 local attempt, log, isActive
@@ -94,7 +91,7 @@ local function HoldEscape() open.Guard:Block(open.Page ~= nil or open.Question ~
 
 local function SetButtons(...)
     local all = { open, ... }
-    for _, button in ipairs(open.Page and open.Page.Buttons or open.Cards) do all[#all + 1] = button end
+    for _, button in ipairs((open.Page or open.List).Buttons) do all[#all + 1] = button end
     OwnButton.Replace(open.Buttons, all)
 end
 
@@ -144,28 +141,46 @@ local function AskToDelete(playthrough, note, name)
     end, name)
 end
 
-local function ShowList(isShown)
-    open.List:SetVisibility(isShown and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
-    open.Wheel:Use(isShown) -- the lists on a page only scroll while you point at them
-end
-
-local FillList -- needs OpenPage, which is further down
-
 local function BackToList()
-    if open.IsRenamed then FillList(open.Screen:Holder()) end
-    open.Page, open.IsRenamed = nil, nil
+    if open.IsChanged then open.List:Fill(open.Playthroughs) end
+    open.Page, open.IsChanged = nil, nil
     open.PageSpace:ClearChildren()
-    ShowList(true)
+    open.List:Show(true)
     SetButtons(open.Return)
     HoldEscape()
 end
 
+local function CountSaves(playthrough)
+    local count = 0
+    for _, note in ipairs(playthrough.Notes) do count = count + (note.Kind ~= "Deleted" and 1 or 0) end
+    return count
+end
+
+local function AskToDeleteAll(playthrough)
+    local name = playthrough.Name
+    Ask(SaveQuestions.DeletePlaythrough, function()
+        if not attempt("Deleting " .. name, function() SaveDeleter.DeletePlaythrough(name) end) then
+            return Say(open.Player, Text("Saves.CantDeletePlaythrough"))
+        end
+        log("Deleted the playthrough " .. name .. ".")
+        for i, other in ipairs(open.Playthroughs) do
+            if other == playthrough then table.remove(open.Playthroughs, i) break end
+        end
+        if #open.Playthroughs == 0 then return Close() end
+        open.IsChanged = true
+        BackToList()
+    end, { Name = PlaythroughNames.Shown(name), Count = CountSaves(playthrough) })
+end
+
 -- X and Y are where its card is on the list.
 local function OpenPage(playthrough, x, y)
-    ShowList(false)
+    open.List:Show(false)
+    local onDeleteAll = State.Place() == "Main Menu" and function() -- not the one you're playing
+        Run("Asking to delete a playthrough", function() AskToDeleteAll(playthrough) end)
+    end or nil
     open.Page = PlaythroughPage.New(open.Screen:Holder(), open.PageSpace, playthrough, { Height = PAGE_HEIGHT,
-        From = { X = x, Y = y - open.List:GetScrollOffset() }, Attempt = attempt, Log = log,
-        OnRenamed = function() open.IsRenamed = true end,
+        From = { X = LIST_LEFT + x, Y = y }, Attempt = attempt, Log = log, OnDeleteAll = onDeleteAll,
+        OnRenamed = function() open.IsChanged = true end,
         IsAsking = function() return not open or open.Question ~= nil end, -- it's still there while it fades out
         OnDelete = function(note, name)
             Run("Asking to delete a save", function() AskToDelete(playthrough, note, name) end)
@@ -173,36 +188,6 @@ local function OpenPage(playthrough, x, y)
         OnLoad = function(note) Run("Asking to load a save", function() AskToLoad(playthrough, note) end) end })
     SetButtons(open.Return, open.Page)
     HoldEscape()
-end
-
--- In the middle from top to bottom, if there are too few to fill it.
-function FillList(owner)
-    local playthroughs = open.Playthroughs
-    local rows = math.ceil(#playthroughs / ACROSS)
-    local tall = rows * CARD.Height + (rows - 1) * DOWN
-    local above = math.max(0, (PAGE_HEIGHT - tall) // 2)
-    local space = Pieces.Plain("CanvasPanel", owner)
-    open.List:ClearChildren()
-    open.Cards, open.Openers = {}, {}
-    space:SetVisibility(Pieces.ONLY_INSIDE)
-    open.List:AddChild(Pieces.InBox(owner, space, LIST_WIDTH, above + tall))
-    for i, playthrough in ipairs(playthroughs) do
-        local isAlone = i == #playthroughs and i % ACROSS == 1 -- the last one, with none beside it
-        local x = isAlone and (LIST_WIDTH - CARD.Width) / 2 or (i - 1) % ACROSS * (CARD.Width + GAP)
-        local y = above + (i - 1) // ACROSS * (CARD.Height + DOWN)
-        local save = SaveLook.Of(owner, playthrough.Name, playthrough.Main, log)
-        local function Opener() OpenPage(playthrough, LIST_LEFT + x, y) end
-        local piece, button, name = PlaythroughCard.New(owner, save, function()
-            Run("Opening a playthrough", Opener)
-        end)
-        open.Openers[playthrough.Name] = Opener
-        Place.At(space, piece, x, y, CARD.Width, CARD.Height)
-        open.Cards[#open.Cards + 1] = button
-        open.Cards[#open.Cards + 1] = { Look = function(_, seconds) -- never clicked itself
-            name:Look(seconds, button.IsOver)
-            return false
-        end }
-    end
 end
 
 local function Return()
@@ -213,7 +198,7 @@ end
 -- What moves it along each frame, and notices Escape and the wheel. It's on the list for OwnButton.Watch, but is never
 -- clicked.
 local function Look()
-    if open then open.Wheel:Look() end
+    if open then open.List:Look() end
     if not (open and open.Guard.IsBlocked and open.Guard:WasPressed()) then return false end
     if open.Question then StopAsking() elseif not open.Page:Cancel() then BackToList() end
     return false
@@ -222,28 +207,24 @@ end
 local function Draw(playthroughs)
     local owner = open.Screen:Holder()
     open.Screen:Cover(SHADE)
-    open.List = OwnScroll.Make(owner)
-    open.Wheel = ScrollAnywhere.New(owner, open.Screen.Canvas, open.List)
+    open.List = PlaythroughList.New(owner, open.Screen.Canvas, { Height = PAGE_HEIGHT, Log = log,
+        OnOpen = function(...)
+            local card = { ... }
+            Run("Opening a playthrough", function() OpenPage(table.unpack(card)) end)
+        end })
     local stage = open.Screen:Stage(WIDTH, HEIGHT)
     local title = Panel.Title(owner, Text("MainMenu.LoadGame"))
     title:SetVisibility(Pieces.CLICK_THROUGH) -- the wheel too
     Place.At(stage, title, LIST_LEFT, 0, LIST_WIDTH, Panel.TITLE_HEIGHT)
     open.PageSpace = Pieces.Plain("CanvasPanel", owner)
     open.PageSpace:SetVisibility(Pieces.ONLY_INSIDE)
-    Place.At(stage, open.List, LIST_LEFT, PAGE_TOP, LIST_WIDTH + OwnScroll.WIDTH, PAGE_HEIGHT)
+    Place.At(stage, open.List.Piece, LIST_LEFT, PAGE_TOP, LIST_WIDTH + OwnScroll.WIDTH, PAGE_HEIGHT)
     Place.At(stage, open.PageSpace, 0, PAGE_TOP, WIDTH, PAGE_HEIGHT)
     open.Playthroughs = playthroughs
-    FillList(owner)
+    open.List:Fill(playthroughs)
     open.Return = ReturnButton(owner, Text("Saves.Return"), function() Run("Going back", Return) end)
     -- In line with the tarot cards, since the edge of what's behind them is faded.
     Place.At(stage, open.Return.Piece, LIST_LEFT + CARD.Edge, HEIGHT - SQUARE.Height, SQUARE.Width, SQUARE.Height)
-end
-
--- While you're playing, it starts on that playthrough's page, the same as if you'd clicked its card.
-local function OpenCurrent()
-    if State.Place() == "Main Menu" then return end
-    local opener = open.Openers[RunInfo.Playthrough()]
-    if opener then opener() end
 end
 
 local function Show(window)
@@ -255,13 +236,13 @@ local function Show(window)
     if #playthroughs == 0 then return end
     local player, over = window:GetOwningPlayer(), OverGame.New(window)
     TakeDown()
-    open = { Over = over, Player = player, Screen = OwnScreen.New(player, LAYER), Buttons = {}, Cards = {},
-        Look = Look }
+    open = { Over = over, Player = player, Screen = OwnScreen.New(player, LAYER), Buttons = {}, Look = Look }
     Run("Showing Load Game", function()
         open.Guard = EscapeGuard.New(open.Screen:Holder(), open.Screen.Canvas, over.Path)
         Draw(playthroughs)
         SetButtons(open.Return)
-        OpenCurrent()
+        -- While you're playing, it starts on that playthrough's page, the same as if you'd clicked its card.
+        if State.Place() ~= "Main Menu" then open.List:Open(RunInfo.Playthrough()) end
         over:Hide(window, Pieces.VISIBLE)
         FadeBehind(false)
         OwnButton.Watch(open.Screen:Holder(), open.Buttons, player, attempt, GiveBack)

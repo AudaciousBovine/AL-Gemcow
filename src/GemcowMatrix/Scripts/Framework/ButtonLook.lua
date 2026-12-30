@@ -4,7 +4,7 @@
 
     - ButtonLook.Draw(button, owner, look) makes all of its pieces, and puts them on the button. Look is the same as for
       OwnButton.Make. Face is what drops when it's pressed, Line has its icon and words, and Frame is what's
-      around it. A raised one has two instead, Up and Down.
+      around it. A raised one has two instead, Up and Down. One that has to be held has a Filling, which goes across.
     - ButtonLook.ShowSideLines(button, isShown) is for the thin lines beside a picked tab's words.
 ]]
 
@@ -119,6 +119,12 @@ function ButtonLook.Draw(button, owner, look)
     if size.Picked then
         button.Picked = MakePicked(owner, size, size.Picked == "Diamond")
         Pieces.Layer(layers, button.Picked, Pieces.FILL, Pieces.FILL)
+    end
+    if look.IsHeld then
+        button.Filling = Pieces.Block(owner, COLOURS.Scroll)
+        button.Filling:SetRenderTransformPivot({ X = 0.0, Y = 0.5 }) -- it fills up from the left
+        button.Filling:SetRenderScale({ X = 0.0, Y = 1.0 })
+        Pieces.Layer(layers, button.Filling, Pieces.FILL, Pieces.FILL, GLOW_EDGES)
     end
     Pieces.Layer(layers, button.Glow, Pieces.FILL, Pieces.FILL, GLOW_EDGES)
     line:SetRenderTransformPivot({ X = look.Left and 0.0 or 0.5, Y = 0.5 }) -- the side it grows from

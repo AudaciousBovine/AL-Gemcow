@@ -5,7 +5,8 @@
     One that isn't in there is just called what its files are.
 
     - PlaythroughNames.Shown(playthrough) is what to show for one, by the name of its files.
-    - PlaythroughNames.Set(playthrough, name) calls it something else.
+    - PlaythroughNames.Set(playthrough, name) calls it something else. Leave out the name to go back to what its files
+      are called, such as when it's been deleted.
     - PlaythroughNames.NewFolder(name) is what to call the files of a new one: the name without anything that can't be
       in it, and a number if that's taken.
     - PlaythroughNames.MOST is how many characters a name can have.
@@ -51,7 +52,7 @@ end
 
 function PlaythroughNames.Set(playthrough, name)
     local before = All()[playthrough]
-    local now = name ~= SaveNames.ToShown(playthrough) and name or nil
+    local now = name and name ~= SaveNames.ToShown(playthrough) and name or nil
     if now == before then return end
     names[playthrough] = now
     local worked, problem = pcall(SaveFiles.Safely, Write)

@@ -8,7 +8,7 @@
       it all at the left side. Then the words line up with each other, with or without an icon. The Window kind also
       needs a Width, which is the smallest it can be. Back is for a different one than its kind has. Kind can also be
       the sizes themselves. Angle turns the icon, and WrapAt is how wide a line of its words can be. Hover is what
-      pointing at it says.
+      pointing at it says. IsHeld is for one that has to be held down for a moment, and fills up while it is.
     - button:Pick(isPicked) shows it as the picked one, for the kinds that can be, such as tabs.
     - button:Fit() makes one of the Window kind wider if its words need it, and gives back how wide it is. Only works
       once it's on the screen.
@@ -44,7 +44,7 @@ local function Colour(colour) return { SpecifiedColor = colour, ColorUseRule = 0
 function OwnButton.Make(owner, look)
     local size = type(look.Kind) == "table" and look.Kind or Style.Button[look.Kind or "Menu"]
     local self = setmetatable({ OnClick = look.OnClick, Size = size, Width = look.Width or size.Width, IsOn = true,
-        IsPicked = false, Light = 0, Grown = 0, Held = 0, LooksPushed = false, Carried = {} }, OwnButton)
+        IsPicked = false, Light = 0, Grown = 0, Held = 0, LooksPushed = false, Carried = {}, Filled = 0 }, OwnButton)
     ButtonLook.Draw(self, owner, look)
     return self
 end
@@ -147,6 +147,18 @@ function OwnButton:Draw(isOver, isDown, seconds)
     end
 end
 
+-- For one that has to be held. Gives back true once, when it's full.
+function OwnButton:Fill(isHeld, seconds)
+    local before, hold = self.Filled, Style.Hold
+    if isHeld then
+        self.Filled = math.min(1, before + seconds / hold.Long)
+    else
+        self.Filled = math.max(0, before - seconds / hold.Long * hold.Back)
+    end
+    if self.Filled ~= before then self.Filling:SetRenderScale({ X = self.Filled, Y = 1.0 }) end
+    return self.Filled == 1 and before < 1
+end
+
 -- One look at the mouse. Gives back true if it was just clicked: held down here, then let go while still on it.
 -- IsInside is for when the mouse is on something that's on top of it, so it still lights up.
 function OwnButton:Look(seconds, isInside)
@@ -155,6 +167,7 @@ function OwnButton:Look(seconds, isInside)
     local isClicked = self.WasDown and not isDown and isOver
     self.WasDown, self.IsOver = isDown, isOver
     self:Draw(isOver or isInside, isDown and isOver, seconds)
+    if self.Filling then return self:Fill(isDown and isOver, seconds) end
     return isClicked
 end
 

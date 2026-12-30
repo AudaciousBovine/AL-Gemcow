@@ -6,7 +6,7 @@
     - PlaythroughPage.New(owner, canvas, playthrough, look) puts one on a "CanvasPanel". Playthrough is from SaveNotes.
       Look has its Height, From, which is where the card slides in from (X and Y, from its own place), OnLoad(note),
       OnRenamed(), OnDelete(note, name), which should ask first, IsAsking() for while something's being asked, Attempt,
-      and the Log.
+      and the Log. With OnDeleteAll() it has a button to delete the whole playthrough.
     - page:Forget(note) takes a save off its list, once it's been deleted. Its Buttons are different after that.
     - page:Cancel() stops typing a new name. Gives back whether there was anything to stop.
     - PlaythroughPage.WIDTH is how wide it is.
@@ -17,6 +17,7 @@ local DeleteKeys = require("Features.SaveSystem.DeleteKeys")
 local Icons = require("Framework.Icons")
 local KeyHint = require("Framework.KeyHint")
 local ManualNames = require("Features.SaveSystem.ManualNames")
+local OwnButton = require("Framework.OwnButton")
 local OwnScroll = require("Framework.OwnScroll")
 local Panel = require("Framework.Panel")
 local Picture = require("Framework.Picture")
@@ -42,12 +43,13 @@ local LISTS = {
 local ICONS = { Main = "BookCover", Manual = "IllustrationHandbook", Daily = "Sun", Auto = "Talent_ProcessTime",
     Quick = "Talent_Deadline" }
 local OUR_ICONS = { Daily = "Icons/UI_Icon_DayDawn" } -- instead of those, if they can be loaded
-local LOAD_ICON = "BookCover"
+local LOAD_ICON, DELETE_ICON = "BookCover", "TrashCan"
 
 local ROW, SPACE, TEXT, COLOURS = Style.Button.Save, Style.Space, Style.Text, Style.Colour
 local LIST_WIDTH, LIST_GAP = ROW.Width + OwnScroll.WIDTH, SPACE.Medium
 local TITLE_HEIGHT, LINE_HEIGHT = 48, 2
 local LIST_TOP = TITLE_HEIGHT + LINE_HEIGHT + SPACE.Medium
+local DELETE_WIDTH, CORNER, RIGHT_MIDDLE = 240, { X = 1.0, Y = 1.0 }, { X = 1.0, Y = 0.5 }
 local GLIDE = 0.35 -- seconds, for the card to get to its place
 
 PlaythroughPage.WIDTH = Style.SaveCard.Width + (LIST_GAP + LIST_WIDTH) * #LISTS
@@ -163,6 +165,16 @@ local function ListButtons(self)
         for _, row in ipairs(list.Rows) do self.Buttons[#self.Buttons + 1] = row end
     end
     self.Buttons[#self.Buttons + 1] = self.Card
+    self.Buttons[#self.Buttons + 1] = self.DeleteAll
+end
+
+-- In the bottom right corner, in line with the Return button.
+local function AddDeleteAll(self, onClick)
+    self.DeleteAll = OwnButton.Make(self.Owner, { Words = Text("Saves.DeletePlaythrough"),
+        Icon = Icons.Path(DELETE_ICON), Kind = "Window", Width = DELETE_WIDTH, OnClick = onClick })
+    Place.From(self.Canvas, self.DeleteAll.Piece, CORNER, RIGHT_MIDDLE, -OwnScroll.WIDTH,
+        SPACE.Large + Style.Button.Square.Height / 2)
+    self.DeleteAll:Fit()
 end
 
 -- Under the lists, in line with the Return button. One starts under each of the first two lists.
@@ -186,6 +198,7 @@ function PlaythroughPage.New(owner, canvas, playthrough, look)
         MakeList(self, info, LeftOf(i), look.Height)
     end
     self.Card = SaveCard.New(owner)
+    if look.OnDeleteAll then AddDeleteAll(self, look.OnDeleteAll) end
     ListButtons(self)
     AddHints(self, look.Height)
     Place.At(canvas, self.Card.Piece, 0, 0)

@@ -19,6 +19,7 @@
     - SaveNotes.Playthroughs() is every playthrough that has some, last played first. Each has its Name, its Notes, and
       Main, which is the note of its newest save.
     - SaveNotes.FolderOf(playthrough) is where its saves are.
+    - SaveNotes.Forget(playthrough) takes one off the list of them, for once its saves are gone.
     - SaveNotes.IsDeleted(notes, slot) is whether one of the game's saves is one you deleted here.
     Like SaveFiles, all but the first go inside SaveFiles.Safely.
 ]]
@@ -84,14 +85,27 @@ local function AsLine(note)
     return "    { " .. table.concat(words, ", ") .. " },\n"
 end
 
-local function AddPlaythrough(playthrough)
-    local names, lines = Names(), {}
-    for i, name in ipairs(names) do
-        if name == playthrough then return end
-        lines[i] = ("    %q,\n"):format(name)
-    end
-    lines[#lines + 1] = ("    %q,\n"):format(playthrough)
+local function WriteNames(names)
+    local lines = {}
+    for i, name in ipairs(names) do lines[i] = ("    %q,\n"):format(name) end
     SaveFiles.Write(ALL, HEADER .. table.concat(lines) .. "}\n")
+end
+
+local function AddPlaythrough(playthrough)
+    local names = Names()
+    for _, name in ipairs(names) do
+        if name == playthrough then return end
+    end
+    names[#names + 1] = playthrough
+    WriteNames(names)
+end
+
+function SaveNotes.Forget(playthrough)
+    local names = Names()
+    for i = #names, 1, -1 do
+        if names[i] == playthrough then table.remove(names, i) end
+    end
+    WriteNames(names)
 end
 
 function SaveNotes.Write(playthrough, notes)

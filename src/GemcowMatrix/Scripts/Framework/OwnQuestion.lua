@@ -5,7 +5,8 @@
 
     OwnQuestion.Ask(player, look, attempt) puts one up. Look has its Layer, its Words, OnYes and OnNo, and for its
     buttons YesWords, YesIcon and NoWords. Either button closes it first, then runs its function. NoIcon is for a
-    different one than the arrow. Without YesWords there's only the one button, in the middle, for something to read.
+    different one than the arrow. With IsHeld, the one for yes has to be held for a moment. Without YesWords there's
+    only the one button, in the middle, for something to read.
     question:Close() closes it without running either.
 ]]
 
@@ -32,9 +33,9 @@ function OwnQuestion.Ask(player, look, attempt)
         self.Window:Put(words, OwnWindow.MIDDLE, 0, EDGE)
         words:ForceLayoutPrepass() -- so the engine works out its size now
         local top = EDGE * 2 + math.ceil(words:GetDesiredSize().Y / Style.STEP) * Style.STEP
-        local function Button(text, icon, side, run)
+        local function Button(text, icon, side, run, isHeld)
             local button = OwnButton.Make(owner, { Words = text, Icon = Icons.Path(icon), Kind = "Window",
-                Width = LEAST_WIDTH, OnClick = function()
+                Width = LEAST_WIDTH, IsHeld = isHeld, OnClick = function()
                     self:Close()
                     run()
                 end })
@@ -44,7 +45,7 @@ function OwnQuestion.Ask(player, look, attempt)
         local side, buttons, widths = look.YesWords and OwnWindow.LEFT or OwnWindow.MIDDLE, {}, 0
         buttons[1], widths = Button(look.NoWords, look.NoIcon or NO_ICON, side, look.OnNo)
         if look.YesWords then
-            local yes, width = Button(look.YesWords, look.YesIcon, OwnWindow.RIGHT, look.OnYes)
+            local yes, width = Button(look.YesWords, look.YesIcon, OwnWindow.RIGHT, look.OnYes, look.IsHeld)
             buttons[2], widths = yes, widths + width
         end
         self.Window:Resize(math.max(WIDTH, widths + EDGE * 3), top + Style.Button.Window.Height + EDGE)

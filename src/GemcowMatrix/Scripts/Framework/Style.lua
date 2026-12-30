@@ -80,6 +80,9 @@ Style.SmallTextBox = { Height = 28, Text = Text.Medium, Edge = Space.Medium, Nud
 -- and Beat is how long the game has to run smoothly before that starts.
 Style.Fade = { In = 0.2, Out = 0.15, Slow = 0.6, Beat = 0.3 }
 
+-- In seconds, for a button you have to hold, and how much quicker it empties again.
+Style.Hold = { Long = 1.0, Back = 4 }
+
 -- In seconds, for a button when the mouse goes on it, off it, or presses it.
 Style.Hover = { In = 0.1, Out = 0.15, Press = 0.05 }
 
