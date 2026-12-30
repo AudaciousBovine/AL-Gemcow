@@ -19,6 +19,8 @@
     - button:Carry(piece, across, edges) puts something else on it, that drops along with its words when it's pressed.
     - button:CarryKeys(caps, width) puts keycaps at its left side (see Keycap.Line). The words stay in the middle,
       unless the keys would touch them. Then they're pushed right, just enough to sit beside the keys. Fit does that.
+    - button:KeyFor(heard, canPress) is for keys that press it too. It goes in the list for OwnButton.Watch along with
+      the button. Heard is from Presses.Any, and canPress() is whether they work right now.
     - button.StaysDown keeps it pressed while it's true, and button:Tap() shows it being pressed for a moment.
     - button.Piece is what goes on the screen. button:Enable(false) greys it out, and button:Enable(true) undoes that.
     - OwnButton.Watch(owner, buttons, player, attempt, onProblem) lights them up and notices clicks, for as long as the
@@ -59,6 +61,12 @@ end
 function OwnButton:CarryKeys(caps, width)
     self:Carry(caps, Pieces.LEFT, { Left = Style.Space.Small })
     self.KeysEnd = width + Style.Space.Small * 2 -- where the words can start
+end
+
+function OwnButton:KeyFor(heard, canPress)
+    return { OnClick = self.OnClick, Look = function()
+        return heard:WasPressed() and self.IsOn and canPress()
+    end }
 end
 
 function OwnButton:Fit(least)

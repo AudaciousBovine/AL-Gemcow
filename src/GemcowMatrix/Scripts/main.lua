@@ -38,6 +38,7 @@ local FEATURES = {
     "QualityOfLife.KeyHints",
     "Features.MainMenu.MainMenu",
     "Features.MainMenu.MenuKeys",
+    "Features.MainMenu.PatchNotes",
     "Features.Settings.GameSettingsPage",
     "Features.PauseMenu.PauseMenu",
     "Features.Questions.GameQuestion",
@@ -50,7 +51,7 @@ local FEATURES = {
 
 -- Features that share one group of settings in config.lua. The rest have their own, with the same name.
 local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys",
-    MenuKeys = "MainMenu", GameSettingsPage = "MainMenu", PauseMenu = "MainMenu",
+    MenuKeys = "MainMenu", PatchNotes = "MainMenu", GameSettingsPage = "MainMenu", PauseMenu = "MainMenu",
     GameQuestion = "MainMenu", SaveMenu = "MainMenu", SaveBackup = "SaveSystem", SaveKeeper = "SaveSystem",
     QuickSave = "SaveSystem", QuickLoad = "SaveSystem" }
 

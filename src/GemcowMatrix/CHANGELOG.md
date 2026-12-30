@@ -81,6 +81,7 @@
 - The pause menu shows the save you're playing, with its name, day and time, difficulty, funds, licence, how long you've played and how much you've found in the Codex. Licences are in the game's own colour for each rank. Point at the tarot card to see what the difficulty does. You can change or lock the difficulty from there instead of in Settings, with the same cards. Locking it asks first, since it's for good.
 - When the game asks if you're sure, the window has our look too, with your keys on its buttons. Clicking beside it doesn't cancel anymore. Ones that only tell you something have a single OK.
 - Load Game on the pause menu doesn't ask twice anymore. It only asks once you pick a save to load.
+- Patch Notes has our look too. It's taller, with an icon and a heading for each part. Previous goes to older notes and Next to newer ones, instead of the other way around. "A" and "D" switch between them, and "Space" closes it.
 - Leaving from the pause menu says how long ago you last saved.
 - The icons and words can be in the middle of the buttons or at the left. The pause menu and the tabs in Mod Configuration have their own settings for it.
 - With Gemcow Setting, the Mod Configuration menu has the same look, and a red notice above the page says when a restart is needed.

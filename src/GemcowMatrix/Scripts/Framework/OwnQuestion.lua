@@ -45,13 +45,6 @@ local function KeysFor(look)
     return look.IsHeld and {} or Presses.Any(QuestionKeys.Yes(look.IsSafe)), Presses.Any(QuestionKeys.No())
 end
 
--- Goes along with the buttons for OwnButton.Watch, and counts as clicked when the button's key is pressed.
-local function KeyFor(question, button, keys)
-    return { OnClick = button.OnClick, Look = function()
-        return keys:WasPressed() and IsNewest(question)
-    end }
-end
-
 function OwnQuestion.Ask(player, look, attempt)
     local self = setmetatable({ Window = OwnWindow.New(player, WIDTH, WIDTH, look.Layer) }, OwnQuestion)
     local worked, problem = pcall(function()
@@ -76,7 +69,9 @@ function OwnQuestion.Ask(player, look, attempt)
             if keys then button:CarryKeys(Keycap.Line(owner, keys, KEY_SCALE)) end
             self.Window:Put(button.Piece, side, side == OwnWindow.MIDDLE and 0 or EDGE, top)
             watched[#watched + 1] = button
-            if heard.WasPressed then watched[#watched + 1] = KeyFor(self, button, heard) end
+            if heard.WasPressed then
+                watched[#watched + 1] = button:KeyFor(heard, function() return IsNewest(self) end)
+            end
             return button, button:Fit()
         end
         local side, buttons, width = look.YesWords and OwnWindow.LEFT or OwnWindow.MIDDLE, {}, 0
