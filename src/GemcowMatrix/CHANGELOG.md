@@ -103,6 +103,7 @@
 - Saves you made yourself can be renamed too. Point at one on its playthrough's page, and click the quill at the end. A name you've already used isn't allowed, so renaming never replaces a save.
 - To delete a save, right-click it on its playthrough's page. Delete, and your keys for discarding an ore, delete the selected one. It always asks first. The game's own copy of it goes too, and your backups stay. Main can't be deleted, since it's always your newest save.
 - Delete Playthrough, on a playthrough's page from the main menu, deletes it with all of its saves. It asks first, and you have to hold the button. Your backups stay.
+- Three buttons under the playthroughs open the folders your saves are in: Vanilla Saves, Gemcow Saves and Backups.
 - New playthroughs show the date you started them, and older ones show a dash. If you save after losing track of time, that save doesn't know what time it was either.
 - Saves you made while the save system was off are copied in the next time it's on.
 

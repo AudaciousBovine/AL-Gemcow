@@ -28,6 +28,7 @@ local ReturnButton = require("Framework.ReturnButton")
 local RunInfo = require("Features.SaveCard.RunInfo")
 local SaveDeleter = require("Features.SaveSystem.SaveDeleter")
 local SaveFiles = require("Features.SaveSystem.SaveFiles")
+local SaveFolders = require("Features.SaveSystem.SaveFolders")
 local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
 local SaveLoader = require("Features.SaveSystem.SaveLoader")
 local SaveNotes = require("Features.SaveSystem.SaveNotes")
@@ -52,6 +53,7 @@ local PAGE_TOP = Panel.TITLE_HEIGHT + SPACE.Medium
 local HEIGHT = PAGE_TOP + PAGE_HEIGHT + SPACE.Large + SQUARE.Height
 local LIST_WIDTH = PlaythroughList.WIDTH
 local LIST_LEFT = (WIDTH - LIST_WIDTH) / 2
+local BOTTOM = { X = 0.5, Y = 1.0 } -- the middle of the bottom edge
 
 local attempt, log, isActive
 local behind = {} -- the menus' fades
@@ -92,6 +94,7 @@ local function HoldEscape() open.Guard:Block(open.Page ~= nil or open.Question ~
 local function SetButtons(...)
     local all = { open, ... }
     for _, button in ipairs((open.Page or open.List).Buttons) do all[#all + 1] = button end
+    for _, button in ipairs(open.Page and {} or open.Folders.Buttons) do all[#all + 1] = button end
     OwnButton.Replace(open.Buttons, all)
 end
 
@@ -146,6 +149,7 @@ local function BackToList()
     open.Page, open.IsChanged = nil, nil
     open.PageSpace:ClearChildren()
     open.List:Show(true)
+    open.Folders:Show(true)
     SetButtons(open.Return)
     HoldEscape()
 end
@@ -175,6 +179,7 @@ end
 -- X and Y are where its card is on the list.
 local function OpenPage(playthrough, x, y)
     open.List:Show(false)
+    open.Folders:Show(false)
     local onDeleteAll = State.Place() == "Main Menu" and function() -- not the one you're playing
         Run("Asking to delete a playthrough", function() AskToDeleteAll(playthrough) end)
     end or nil
@@ -225,6 +230,9 @@ local function Draw(playthroughs)
     open.Return = ReturnButton(owner, Text("Saves.Return"), function() Run("Going back", Return) end)
     -- In line with the tarot cards, since the edge of what's behind them is faded.
     Place.At(stage, open.Return.Piece, LIST_LEFT + CARD.Edge, HEIGHT - SQUARE.Height, SQUARE.Width, SQUARE.Height)
+    open.Folders = SaveFolders.New(owner, attempt)
+    Place.From(stage, open.Folders.Piece, BOTTOM, Place.CENTRE, 0, -SQUARE.Height / 2)
+    open.Folders:Fit()
 end
 
 local function Show(window)

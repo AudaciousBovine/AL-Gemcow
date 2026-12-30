@@ -10,13 +10,13 @@
     - BackupNotice.Failed() is for one that didn't. That only shows once each time you play.
 ]]
 
+local OpenFolder = require("Framework.OpenFolder")
 local OwnQuestion = require("Framework.OwnQuestion")
 local State = require("Framework.State.State")
 local Text = require("Framework.Localization").Text
 
 local BackupNotice = {}
 
-local SYSTEM = "/Script/Engine.Default__KismetSystemLibrary"
 local LAYER = 50 -- over both menus and the game's own windows on them
 local WAIT = 60 -- frames, so the main menu is there first when the game starts. The pause menu already is
 local FOLDER_ICON, OK_ICON = "JewelryDesign_OpenFolder", "Talent_灵巧手腕_OK"
@@ -26,12 +26,6 @@ local waiting, question -- the one to show next, and the one that's up
 local isComing, saidFailed = false, false
 
 local function HasMouse() return State.Place() == "Main Menu" or State.IsIn("Pause Menu") end
-
--- Windows opens a file:/// link to a folder in File Explorer.
-local function OpenFolder(path)
-    local link = path:gsub("[%% #]", function(letter) return ("%%%02X"):format(letter:byte()) end)
-    StaticFindObject(SYSTEM):LaunchURL("file:///" .. link)
-end
 
 local function Close()
     if question then question:Close() end
