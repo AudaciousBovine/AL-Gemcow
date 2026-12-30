@@ -1,5 +1,10 @@
 # Gemcow Setting - Mod Configuration Menu changelog
 
+## Next update
+
+### CHANGES
+- With Gemcow Matrix, the notice above the page is bigger and has a full sentence: "Restart the game for your changes to take effect."
+
 ## 1.0.0 - First Release - 2026-12-27
 
 ### FEATURES

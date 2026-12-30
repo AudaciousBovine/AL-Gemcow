@@ -81,7 +81,7 @@
 - The pause menu shows the save you're playing, with its name, day and time, difficulty, funds, licence, how long you've played and how much you've found in the Codex. Licences are in the game's own colour for each rank. Point at the tarot card to see what the difficulty does. You can change or lock the difficulty from there instead of in Settings, with the same cards. Locking it asks first, since it's for good.
 - Leaving from the pause menu says how long ago you last saved.
 - The icons and words can be in the middle of the buttons or at the left. The pause menu and the tabs in Mod Configuration have their own settings for it.
-- With Gemcow Setting, the Mod Configuration menu has the same look.
+- With Gemcow Setting, the Mod Configuration menu has the same look, and a red notice above the page says when a restart is needed.
 - Can be turned off in the mod's settings, which brings the game's back.
 
 #### Key Hints

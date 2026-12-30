@@ -14,7 +14,8 @@
     - Each section is a subtab. A tab with only one has no bar and no subtab name, and its page gets that space. The
       tab's name stays in the same place either way. The old page fades out before the new one fades in.
     - screen:Explain(words) changes what's in the bar along the bottom. Rows do it when the mouse goes on them.
-    - screen:MarkTab(place, isRed) makes a tab red, and screen:SetNotice(words) puts some in red above the page.
+    - screen:MarkTab(place, isRed) makes a tab red, and screen:SetNotice(words) puts some in red on a small
+      panel above the page. Empty ones take it away.
     - screen:EnableSubtab(place, number, isOn) greys one out, or undoes that. A section that starts that way has IsOff.
     - screen:Hold(cancel) gives Escape to something on it, such as a list, which runs cancel. Without one, it goes back.
     - screen:Close() fades it out.
@@ -233,7 +234,12 @@ function SettingsScreen:Explain(words)
     end)
 end
 
-function SettingsScreen:SetNotice(words) self.Notice:SetText(FText(words)) end
+function SettingsScreen:SetNotice(words)
+    self.NoticeShown:Show(words ~= "")
+    if words == "" then return end -- the old ones fade out along with the panel
+    self.Notice:SetText(FText(words))
+    SettingsLayout.FitNotice(self)
+end
 
 function SettingsScreen:EnableSubtab(place, number, isOn)
     self.Tabs[place].Sections[number].IsOff = not isOn

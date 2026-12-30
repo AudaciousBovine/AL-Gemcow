@@ -12,6 +12,7 @@
     "Menu.Tab": "Mod Configuration Menu",
     "Menu.Return": "Return",
     "Menu.RequiresRestart": "Requires Restart",
+    "Menu.RestartForChanges": "Restart the game for your changes to take effect.",
     "Menu.RestartNeeded": "Restart the game for this to take effect.",
     "Menu.RestartNotNeeded": "Back to how it was, so this mod doesn't need a restart.",
     "Menu.NoSettings": "No settings to show",

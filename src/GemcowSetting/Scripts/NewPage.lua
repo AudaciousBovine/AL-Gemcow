@@ -90,7 +90,7 @@ local function FindIcon(mod, icon, owner)
 end
 
 local function ShowNotice(screen, mods)
-    screen:SetNotice(Changing.NeedsRestart(mods) and Say("Menu.RequiresRestart") or "")
+    screen:SetNotice(Changing.NeedsRestart(mods) and Say("Menu.RestartForChanges") or "")
 end
 
 -- A mod that's off has a red name.

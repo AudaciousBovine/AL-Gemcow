@@ -5,10 +5,12 @@
     - SettingsLayout.Make(screen, owner, look) puts together its tabs, title, subtab bar, page, info bar, Return
       button and language bar. Look is the same as for SettingsScreen.New.
     - SettingsLayout.FitInfo(screen) is for after the words in the info bar change.
+    - SettingsLayout.FitNotice(screen) is the same for the red words above the page.
     - SettingsLayout.PlaceList(screen, list, row) puts a row's list of choices over everything else, under its button,
       or above it if there's no room.
 ]]
 
+local FadeShow = require("Framework.FadeShow")
 local LanguageBar = require("Framework.LanguageBar")
 local OwnScroll = require("Framework.OwnScroll")
 local Panel = require("Framework.Panel")
@@ -32,9 +34,11 @@ local UP = 24 -- above the middle of the screen, so it stays clear of the langua
 -- Where a list of choices goes, from the left: right under the middle of the rows' right column.
 local LIST_LEFT = TAB.Width + SPACE.Small + SPACE.Medium + ROW.Width - ROW.Right - ROW.Reset.Width - SPACE.Small
     - (ROW.Column + CONTROL.Width) / 2
-local NOTICE_HEIGHT = 40
+-- The space beside its words is for where its back fades out, and the space under it clears the title's diamond.
+local NOTICE_HEIGHT, NOTICE_SIDE, NOTICE_UP = 56, 56, 24
 local CENTRE, BOTTOM, LEFT_MIDDLE = Place.CENTRE, { X = 0.5, Y = 1.0 }, { X = 0.0, Y = 0.5 }
 local CORNER = { X = 0.0, Y = 0.0 }
+local TOP_RIGHT, BOTTOM_RIGHT = { X = 1.0, Y = 0.0 }, { X = 1.0, Y = 1.0 }
 local TAKE_THE_REST = { Value = 1.0, SizeRule = 1 }
 
 local Edges = Place.Edges
@@ -108,13 +112,21 @@ function SettingsLayout.FitInfo(screen)
     if screen.Info:GetDesiredSize().Y > INFO_HEIGHT then Pieces.UseOurFont(screen.Info, Style.Text.Small) end
 end
 
--- A few words in red above the page's top right corner.
-local function MakeNotice(screen, owner)
-    screen.Notice = Pieces.Words(owner, "", Style.Text.Large, Pieces.RED)
-    local space = Pieces.Plain("Overlay", owner)
-    Pieces.Layer(space, screen.Notice, Pieces.RIGHT, Pieces.UP)
-    space:SetVisibility(Pieces.CLICK_THROUGH)
-    return space
+-- A few words in red on a small panel, above the page's top right corner. Hidden until there's something to say.
+local function PutNotice(screen, owner, all)
+    screen.Notice = Pieces.Words(owner, "", Style.Text.Header, Pieces.RED)
+    local panel = Pieces.Plain("Overlay", owner)
+    Panel.AddBack(panel, owner)
+    Pieces.Layer(panel, screen.Notice, Pieces.MIDDLE, Pieces.MIDDLE)
+    screen.NoticeSlot = Place.From(all, panel, TOP_RIGHT, BOTTOM_RIGHT, 0, -NOTICE_UP, 0, NOTICE_HEIGHT)
+    screen.NoticeShown = FadeShow.New(panel, Pieces.CLICK_THROUGH, false)
+end
+
+-- As wide as its words. It has to be showing, for the engine to know how wide they are.
+function SettingsLayout.FitNotice(screen)
+    screen.Notice:ForceLayoutPrepass()
+    local width = math.ceil(screen.Notice:GetDesiredSize().X) + NOTICE_SIDE * 2
+    screen.NoticeSlot:SetSize({ X = width, Y = NOTICE_HEIGHT })
 end
 
 -- Everything goes on this, in the middle of the screen.
@@ -141,7 +153,7 @@ function SettingsLayout.Make(screen, owner, look)
     Put(screen.TabList.Piece, -OwnScroll.WIDTH, 0, OwnScroll.WIDTH + TAB.Width, PAGE_HEIGHT) -- its bar is outside
     Put(MakePage(screen, owner), TAB.Width + SPACE.Small, 0, PAGE_WIDTH, PAGE_HEIGHT)
     Put(MakeInfo(screen, owner), 0, INFO_TOP, WIDTH, INFO_HEIGHT)
-    Put(MakeNotice(screen, owner), TAB.Width + SPACE.Small, -NOTICE_HEIGHT, PAGE_WIDTH, NOTICE_HEIGHT)
+    PutNotice(screen, owner, all)
     local back = ReturnButton(owner, look.ReturnWords, look.OnReturn)
     screen.Buttons[#screen.Buttons + 1] = back
     PutReturn(screen, back.Piece)
