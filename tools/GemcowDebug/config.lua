@@ -34,6 +34,9 @@ return {
         -- Writes each yes or no window: its words, its layer and what waits for its buttons. Lines start with QUESTION.
         QuestionLogger = { Enabled = true },
 
+        -- Writes every patch note the game has and its sections, once you open them. Lines start with NOTES.
+        PatchNoteLogger = { Enabled = true },
+
         -- Counts what's still blurry behind the main menu, for the first 20 seconds. Lines start with SCENE.
         SceneLogger = { Enabled = true },
 

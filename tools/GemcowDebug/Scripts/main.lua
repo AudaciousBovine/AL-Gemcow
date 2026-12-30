@@ -10,7 +10,7 @@ local DEFAULT_KEY = "PAUSE"
 -- functions, so they wait for Matrix.
 local FIRST = { "SceneLogger", "CursorLogger" }
 local AFTER_MATRIX = { "Mark", "HatchLogger", "KeyLogger", "StateLogger", "GameLogger", "MenuLogger", "TalkLogger",
-    "QuestionLogger" }
+    "QuestionLogger", "PatchNoteLogger" }
 
 local Shared = require("Shared")
 local Startup = require("Startup")
