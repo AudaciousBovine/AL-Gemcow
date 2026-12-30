@@ -6,8 +6,10 @@
     - "Name - [Main]" is always the newest save, whatever kind it was.
     - "Name - Day 72 Morning" is one from pressing Save Game. What you call it is only in its note.
     - "Name - [Daily] Day 72" is from sleeping. Playing the same day again replaces it.
-    - "Name - [Auto] Day 72 2027-12-27 1" is an automatic one, and [Quick] is a quick save. Only the newest few of each
-      are kept, and the number climbs.
+    - "Name - [Auto] Day 72 2027-12-27 1" is an automatic one, and [Quick] is a quick save. The number climbs.
+
+    The settings say how many Daily, Auto and Quick ones to keep. At the limit, a new one takes the oldest one's place.
+    Any over the limit from before stay until you delete them, so changing a setting never costs you a save.
 
     Saves from while this was off are copied in too.
 
@@ -43,7 +45,7 @@ local CUSTOM = "/Game/AGCMC/SaveSystem/BP_GCMCCustomSave.BP_GCMCCustomSave_C"
 local EMS = "/Script/EasyMultiSave.Default__EMSFunctionLibrary"
 local MATHS = "/Script/Engine.Default__KismetMathLibrary"
 local WORKED = "Succeeded_" -- the start of its name, since the rest can change with an update
-local MOST = { Auto = 3, Quick = 3 } -- how many to keep of a kind. The rest have no limit
+local MOST = { Quick = "3", Auto = "3", Daily = "All" } -- how many to keep of a kind, for an older config.lua
 local MOST_FRAMES = 300 -- to wait for the game to finish
 local MAIN = " - [Main]"
 
@@ -108,13 +110,21 @@ local function FolderFor(playthrough, notes, note)
     return name .. NextNumber(notes, name)
 end
 
+-- Anything that isn't a number is no limit, so a mistake in config.lua never costs you a save.
+local function MostOf(kind)
+    if not MOST[kind] then return math.huge end
+    local settings = isActive() or {}
+    return math.max(1, tonumber(settings["Keep" .. kind] or MOST[kind]) or math.huge)
+end
+
 -- At the limit, the oldest one's folder is used again, since a script can't delete it.
 local function MakeRoom(root, notes, note)
+    if FindNote(notes, note.Folder) then return end -- it's replacing that one already
     local oldest, count = nil, 0
     for i, other in ipairs(notes) do
         if other.Kind == note.Kind then oldest, count = oldest or i, count + 1 end
     end
-    if count < (MOST[note.Kind] or math.huge) then return end
+    if count < MostOf(note.Kind) then return end
     if SaveFiles.Rename(root .. notes[oldest].Folder, root .. note.Folder) then
         table.remove(notes, oldest)
     else

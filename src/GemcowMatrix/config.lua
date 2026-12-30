@@ -83,7 +83,14 @@ return {
         SaveSystem = {
             Enabled = true,
 
-            -- Saves right away, without asking for a name. It keeps the newest 3 of those.
+            -- How many of each to keep for each playthrough: "1", "3", "5", "10", "20" or "All". At the limit, a new
+            -- one takes the oldest one's place. Any you already have over that stay until you delete them. Saves you
+            -- make yourself have no limit.
+            KeepQuick = "3",
+            KeepAuto = "3",
+            KeepDaily = "All",
+
+            -- Saves right away, without asking for a name.
             QuickSaveKey = "F5",
             SecondQuickSaveKey = "NONE",
 

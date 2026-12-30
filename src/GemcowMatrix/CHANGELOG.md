@@ -94,6 +94,7 @@
 - Backs up all your saves in a `GemcowBackups` folder, beside the game's `SaveGames` folder, so you can always get them back. It makes one each time you turn the save system on, and when the game updates, and the folder says which. A window tells you when it's done, with a button to open the folder.
 - It keeps the newest 5, and the very first one always stays.
 - Keeps its own copy of every save, in a `GemcowSaves` folder with one folder for each playthrough. Pressing Save Game makes a new save instead of replacing the last one, there's a daily save for every day, and it keeps the newest 3 automatic ones.
+- You can change how many quick, automatic and daily saves it keeps for each playthrough: 1, 3, 5, 10, 20 or all of them. Lowering it never deletes the ones you have.
 - Save Game asks what to call the save. The name starts as the day and time, like Day 72 Morning, so pressing Enter is enough. If you've used that name before, it asks before replacing that save.
 - F5 makes a quick save, without asking for a name. The newest 3 are kept, and a notification says if it saved or if you can't right now. The key can be changed on Key Bindings.
 - F9 loads the newest quick save of the playthrough you're in, right away and without asking. It never loads another kind of save, and it's blocked wherever you can't save.

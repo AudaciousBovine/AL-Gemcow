@@ -27,6 +27,39 @@
             "description": "Mod.SaveSystem.Info"
         },
         {
+            "type": "choice",
+            "name": "Mod.KeepQuick",
+            "setting": "Features.SaveSystem.KeepQuick",
+            "default": "3",
+            "description": "Mod.KeepQuick.Info",
+            "choices": [
+                { "value": "1" }, { "value": "3" }, { "value": "5" }, { "value": "10" }, { "value": "20" },
+                { "value": "All", "name": "Mod.Keep.All" }
+            ]
+        },
+        {
+            "type": "choice",
+            "name": "Mod.KeepAuto",
+            "setting": "Features.SaveSystem.KeepAuto",
+            "default": "3",
+            "description": "Mod.KeepAuto.Info",
+            "choices": [
+                { "value": "1" }, { "value": "3" }, { "value": "5" }, { "value": "10" }, { "value": "20" },
+                { "value": "All", "name": "Mod.Keep.All" }
+            ]
+        },
+        {
+            "type": "choice",
+            "name": "Mod.KeepDaily",
+            "setting": "Features.SaveSystem.KeepDaily",
+            "default": "All",
+            "description": "Mod.KeepDaily.Info",
+            "choices": [
+                { "value": "1" }, { "value": "3" }, { "value": "5" }, { "value": "10" }, { "value": "20" },
+                { "value": "All", "name": "Mod.Keep.All" }
+            ]
+        },
+        {
             "type": "header",
             "name": "Mod.Header.Gameplay",
             "icon": "Click_Manual"
