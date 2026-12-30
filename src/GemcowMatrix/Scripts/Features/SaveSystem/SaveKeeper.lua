@@ -6,13 +6,16 @@
     - "Name - [Main]" is always the newest save, whatever kind it was.
     - "Name - Day 72 Morning" is one from pressing Save Game. What you call it is only in its note.
     - "Name - [Daily] Day 72" is from sleeping. Playing the same day again replaces it.
-    - "Name - [Auto] Day 72 2027-12-27 1" is an automatic one. Only the newest few are kept, and the number climbs.
+    - "Name - [Auto] Day 72 2027-12-27 1" is an automatic one, and [Quick] is a quick save. Only the newest few of each
+      are kept, and the number climbs.
 
     Saves from while this was off are copied in too.
 
     - SaveKeeper.IsReady() is whether it's on, and has backed everything up first.
     - SaveKeeper.NameNext(name, folder) is what to call the next one you make yourself. Folder is the save it replaces,
       if you said yes to that. Without one it never replaces anything, and a name that's taken gets a number.
+    - SaveKeeper.KeepAsQuick(onKept) makes the next one you make yourself a quick save, and runs onKept once we have it.
+      Nil is for if it isn't coming after all.
     - SaveKeeper.CatchUp() copies in any of the game's saves that we don't have yet.
     - SaveKeeper.KeepBeforeLoading(playthrough) is for right before something else gets copied over the game's own save.
       It keeps a copy of that one, unless we have it already.
@@ -39,7 +42,7 @@ local CUSTOM = "/Game/AGCMC/SaveSystem/BP_GCMCCustomSave.BP_GCMCCustomSave_C"
 local EMS = "/Script/EasyMultiSave.Default__EMSFunctionLibrary"
 local MATHS = "/Script/Engine.Default__KismetMathLibrary"
 local WORKED = "Succeeded_" -- the start of its name, since the rest can change with an update
-local MOST = { Auto = 3 } -- how many to keep of a kind. The rest have no limit
+local MOST = { Auto = 3, Quick = 3 } -- how many to keep of a kind. The rest have no limit
 local MOST_FRAMES = 300 -- to wait for the game to finish
 local MAIN = " - [Main]"
 
@@ -47,6 +50,7 @@ local attempt, log, isActive
 local session -- when you started playing, and how long you'd played this playthrough before that
 local resumed -- the playthrough of an older save that was loaded, and its playtime then, until you save
 local naming -- the name for the next one you make yourself, and the folder of the one it replaces
+local onQuick -- what to run once the quick save you asked for is kept
 
 local function World() return FindFirstOf("PlayerController") end
 
@@ -214,15 +218,16 @@ local function KeepNewest()
         if #others == 0 and session then started = session.At end -- a new game
     end
     local note = SaveNotes.From(Open())
-    note.Kind, note.Date = kind, os.time()
+    note.Kind, note.Date = kind == "Manual" and onQuick and "Quick" or kind, os.time()
     note.Playtime, note.IsTimeLost = SaveKeeper.Playtime() or 0, RunInfo.IsTimeLost() or nil
     local main = notes[FindNote(notes, playthrough .. MAIN)]
     note.Started = started or main and main.Started
     resumed = nil
-    if kind == "Manual" then GiveName(playthrough, notes, note) end
+    if note.Kind == "Manual" then GiveName(playthrough, notes, note) end
     Keep(playthrough, slot, notes, note, true)
     SaveNotes.Write(playthrough, notes)
     log(("Kept %s in %.0f ms."):format(note.Folder, (os.clock() - clock) * 1000))
+    if note.Kind == "Quick" then onQuick() end
 end
 
 local function CanRun() return isActive ~= nil and isActive() ~= nil and SaveBackup.IsDone() end
@@ -268,6 +273,8 @@ function SaveKeeper.KeepBeforeLoading(playthrough)
 end
 
 function SaveKeeper.NameNext(name, folder) naming = name and { Name = name, Folder = folder } end
+
+function SaveKeeper.KeepAsQuick(onKept) onQuick = onKept end
 
 function SaveKeeper.Resume(playthrough, playtime) resumed = { Playthrough = playthrough, Playtime = playtime } end
 

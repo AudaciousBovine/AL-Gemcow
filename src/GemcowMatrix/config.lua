@@ -82,6 +82,10 @@ return {
         -- backup and the newest 5.
         SaveSystem = {
             Enabled = true,
+
+            -- Saves right away, without asking for a name. It keeps the newest 3 of those.
+            QuickSaveKey = "F5",
+            SecondQuickSaveKey = "NONE",
         },
 
         -- Shows the mod's keycaps and your real keys in the game's own hints, such as the list in the corner.

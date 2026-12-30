@@ -22,7 +22,8 @@ local KeyGroups = {}
 -- heading already says it.
 KeyGroups.Groups = {
     -- These work almost anywhere.
-    { "Keybinds.General", "ClosePause", "PocketWatch", "CloseTutorial", "CharacterMenu", "ContinueKey" },
+    { "Keybinds.General", "ClosePause", "PocketWatch", "CloseTutorial", "CharacterMenu", "ContinueKey",
+        "QuickSave" },
     -- The pages of your own menu.
     { "Keybinds.Character", "InventoryWindow", "AbilityWindow", "AdornmentWindow", "ReputationWindow", "CodexWindow" },
     -- While walking around.

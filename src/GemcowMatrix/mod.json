@@ -308,6 +308,14 @@
         },
         {
             "type": "key",
+            "name": "Mod.QuickSaveKey",
+            "setting": "Features.SaveSystem.QuickSaveKey",
+            "second": "Features.SaveSystem.SecondQuickSaveKey",
+            "default": "F5",
+            "description": "Mod.QuickSave.Info"
+        },
+        {
+            "type": "key",
             "name": "Mod.CharacterMenuKey",
             "setting": "Features.CharacterMenu.Key",
             "second": "Features.CharacterMenu.SecondKey",
