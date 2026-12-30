@@ -9,10 +9,11 @@
     - list.Piece is what goes on the screen, PlaythroughList.WIDTH wide and OwnScroll.WIDTH more for its bar.
     - list:Fill(playthroughs) puts the cards on it. They're from SaveNotes.
     - list:Open(name) is the same as clicking that playthrough's card. It does nothing if there's none.
-    - list:Show(isShown) hides it and brings it back.
+    - list:Show(isShown) fades it out and brings it back. list:Set(isShown) does it right away.
     - list.Buttons are for OwnButton.Watch, and list:Look() is for each frame.
 ]]
 
+local FadeShow = require("Framework.FadeShow")
 local OwnScroll = require("Framework.OwnScroll")
 local Pieces = require("Framework.Pieces")
 local Place = require("Framework.Place")
@@ -33,7 +34,7 @@ PlaythroughList.WIDTH = CARD.Width * ACROSS + GAP * (ACROSS - 1)
 function PlaythroughList.New(owner, canvas, look)
     local piece = OwnScroll.Make(owner)
     return setmetatable({ Owner = owner, Piece = piece, Wheel = ScrollAnywhere.New(owner, canvas, piece), Info = look,
-        Buttons = {}, Openers = {} }, PlaythroughList)
+        Buttons = {}, Openers = {}, Shown = FadeShow.New(piece, Pieces.ONLY_INSIDE, true) }, PlaythroughList)
 end
 
 local function AddCard(self, space, playthrough, x, y)
@@ -72,7 +73,12 @@ function PlaythroughList:Open(name)
 end
 
 function PlaythroughList:Show(isShown)
-    self.Piece:SetVisibility(isShown and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
+    self.Shown:Show(isShown)
+    self.Wheel:Use(isShown)
+end
+
+function PlaythroughList:Set(isShown)
+    self.Shown:Set(isShown)
     self.Wheel:Use(isShown)
 end
 

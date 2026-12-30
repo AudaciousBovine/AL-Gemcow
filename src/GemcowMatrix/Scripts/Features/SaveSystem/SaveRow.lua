@@ -12,6 +12,7 @@
     - row:Cancel() stops typing. Gives back whether there was anything to stop.
 ]]
 
+local FadeShow = require("Framework.FadeShow")
 local Icons = require("Framework.Icons")
 local OwnButton = require("Framework.OwnButton")
 local Pieces = require("Framework.Pieces")
@@ -42,7 +43,6 @@ local function ShowName(self)
     self.Words:ClearChildren()
     self.Words:AddChildToVerticalBox(self.Name.Piece)
     Place.Under(self.Words, Pieces.Words(owner, look.Date, TEXT.Small, COLOURS.Text), -CLOSER)
-    self.Words:SetVisibility(Pieces.CLICK_THROUGH)
 end
 
 -- On top of the button, or a click would press that instead.
@@ -60,8 +60,8 @@ local function ShowBox(self)
     self.BoxSpace:ClearChildren()
     Place.Under(self.BoxSpace, self.Typing.Piece, BOX_TOP)
     self.BoxSpace:AddChildToVerticalBox(self.Under):SetPadding(Place.Edges(BOX.Edge, -CLOSER))
-    self.BoxSpace:SetVisibility(Pieces.ONLY_INSIDE)
-    self.Words:SetVisibility(Pieces.HIDDEN)
+    self.BoxShown:Show(true)
+    self.WordsShown:Show(false)
 end
 
 function SaveRow.New(owner, look)
@@ -71,11 +71,14 @@ function SaveRow.New(owner, look)
     self.Button:Carry(self.Words, Pieces.LEFT, { Left = WORDS_LEFT, Bottom = CLOSER })
     Pieces.Layer(self.Piece, self.Button.Piece, Pieces.FILL, Pieces.FILL)
     self.Piece:SetVisibility(Pieces.ONLY_INSIDE)
+    self.Words:SetVisibility(Pieces.CLICK_THROUGH)
     ShowName(self)
     if not look.OnRename then return self end
     self.Quill = OwnButton.Make(owner, { Kind = QUILL, Icon = Icons.Path(QUILL_ICON) })
-    self.Quill.Piece:SetVisibility(Pieces.HIDDEN)
     self.BoxSpace = Pieces.Plain("VerticalBox", owner)
+    self.WordsShown = FadeShow.New(self.Words, Pieces.CLICK_THROUGH, true)
+    self.QuillShown = FadeShow.New(self.Quill.Piece, Pieces.ONLY_INSIDE, false)
+    self.BoxShown = FadeShow.New(self.BoxSpace, Pieces.ONLY_INSIDE, false)
     OnTop(self, self.Quill.Piece, Pieces.RIGHT, { Right = SPACE.Medium })
     OnTop(self, self.BoxSpace, Pieces.LEFT, { Left = BOX_LEFT })
     return self
@@ -88,8 +91,9 @@ function SaveRow:IsTyping() return self.Typing ~= nil end
 function SaveRow:Cancel()
     if not self.Typing then return false end
     self.Typing, self.Under = nil, nil
-    self.BoxSpace:ClearChildren()
+    self.BoxShown:Show(false, function() self.BoxSpace:ClearChildren() end)
     ShowName(self)
+    self.WordsShown:Show(true)
     return true
 end
 
@@ -121,10 +125,8 @@ end
 
 -- Only while the mouse is on the row, or on the quill itself.
 local function ShowQuill(self, isOver)
-    local isShown = isOver and not self.Typing
-    if isShown == self.IsQuillShown then return end
-    self.IsQuillShown = isShown
-    self.Quill.Piece:SetVisibility(isShown and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
+    self.IsQuillShown = isOver and not self.Typing
+    self.QuillShown:Show(self.IsQuillShown)
 end
 
 function SaveRow:Look(seconds)

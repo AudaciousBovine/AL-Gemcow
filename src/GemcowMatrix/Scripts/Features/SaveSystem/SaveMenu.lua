@@ -146,8 +146,8 @@ end
 
 local function BackToList()
     if open.IsChanged then open.List:Fill(open.Playthroughs) end
+    open.Page:TakeOff()
     open.Page, open.IsChanged = nil, nil
-    open.PageSpace:ClearChildren()
     open.List:Show(true)
     open.Folders:Show(true)
     SetButtons(open.Return)
@@ -178,8 +178,9 @@ end
 
 -- X and Y are where its card is on the list.
 local function OpenPage(playthrough, x, y)
-    open.List:Show(false)
-    open.Folders:Show(false)
+    local how = open.IsReady and "Show" or "Set" -- nothing to fade out yet if it starts on this page
+    open.List[how](open.List, false)
+    open.Folders[how](open.Folders, false)
     local onDeleteAll = State.Place() == "Main Menu" and function() -- not the one you're playing
         Run("Asking to delete a playthrough", function() AskToDeleteAll(playthrough) end)
     end or nil
@@ -251,6 +252,7 @@ local function Show(window)
         SetButtons(open.Return)
         -- While you're playing, it starts on that playthrough's page, the same as if you'd clicked its card.
         if State.Place() ~= "Main Menu" then open.List:Open(RunInfo.Playthrough()) end
+        open.IsReady = true
         over:Hide(window, Pieces.VISIBLE)
         FadeBehind(false)
         OwnButton.Watch(open.Screen:Holder(), open.Buttons, player, attempt, GiveBack)

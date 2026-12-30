@@ -8,12 +8,14 @@
       OnRenamed(), OnDelete(note, name), which should ask first, IsAsking() for while something's being asked, Attempt,
       and the Log. With OnDeleteAll() it has a button to delete the whole playthrough.
     - page:Forget(note) takes a save off its list, once it's been deleted. Its Buttons are different after that.
+    - page:TakeOff() fades it out and takes it off the canvas.
     - page:Cancel() stops typing a new name. Gives back whether there was anything to stop.
     - PlaythroughPage.WIDTH is how wide it is.
     - page.Buttons are for OwnButton.Watch, along with the page itself, which moves the card.
 ]]
 
 local DeleteKeys = require("Features.SaveSystem.DeleteKeys")
+local FadeShow = require("Framework.FadeShow")
 local Icons = require("Framework.Icons")
 local KeyHint = require("Framework.KeyHint")
 local ManualNames = require("Features.SaveSystem.ManualNames")
@@ -84,15 +86,19 @@ end
 local function DrawCard(self)
     local note, playthrough = self.Picked, self.Playthrough.Name
     local save = SaveLook.Of(self.Owner, playthrough, note, self.Log)
-    save.Buttons = { { Words = Text("Saves.Load"), Icon = LOAD_ICON, OnClick = function() self.OnLoad(note) end } }
+    save.Buttons = { { Words = Text("Saves.Load"), Icon = LOAD_ICON,
+        OnClick = function() self.OnLoad(self.Picked) end } }
     save.Most = PlaythroughNames.MOST
     save.OnRename = function(name)
         if not self.Attempt("Renaming " .. playthrough, function() PlaythroughNames.Set(playthrough, name) end) then
             return
         end
         self.OnRenamed()
+        self.IsDrawn = false -- the name's on it too, so all of it is made again
         DrawCard(self)
     end
+    if self.IsDrawn then return self.Card:Change(save) end
+    self.IsDrawn = true
     self.Card:Draw(save)
 end
 
@@ -190,7 +196,9 @@ local function AddHints(self, height)
 end
 
 function PlaythroughPage.New(owner, canvas, playthrough, look)
-    local self = setmetatable({ Owner = owner, Canvas = canvas, Playthrough = playthrough, OnLoad = look.OnLoad,
+    local space = Pieces.Plain("CanvasPanel", owner) -- its own, so it can fade out while something else comes in
+    Place.Everywhere(canvas, space)
+    local self = setmetatable({ Owner = owner, Canvas = space, Playthrough = playthrough, OnLoad = look.OnLoad,
         OnRenamed = look.OnRenamed, Attempt = look.Attempt, Log = look.Log, OnDelete = look.OnDelete,
         IsAsking = look.IsAsking, Rows = {}, Lists = {}, Fading = {}, PointedKeys = DeleteKeys.ForPointed(),
         PickedKeys = DeleteKeys.ForPicked() }, PlaythroughPage)
@@ -201,7 +209,7 @@ function PlaythroughPage.New(owner, canvas, playthrough, look)
     if look.OnDeleteAll then AddDeleteAll(self, look.OnDeleteAll) end
     ListButtons(self)
     AddHints(self, look.Height)
-    Place.At(canvas, self.Card.Piece, 0, 0)
+    Place.At(space, self.Card.Piece, 0, 0)
     self:Pick(playthrough.Main)
     self.CardMove = Slide.Piece(self.Card.Piece, look.From)
     self.CardMove:To({ X = 0, Y = 0 }, GLIDE)
@@ -209,8 +217,12 @@ function PlaythroughPage.New(owner, canvas, playthrough, look)
         for _, piece in ipairs(self.Fading) do piece:SetRenderOpacity(now.Opacity) end
     end, { Opacity = 0 })
     self.ListFade:To({ Opacity = 1 }, GLIDE)
+    self.Shown = FadeShow.New(space, Pieces.ONLY_INSIDE, false)
+    self.Shown:Show(true)
     return self
 end
+
+function PlaythroughPage:TakeOff() self.Shown:Away() end
 
 -- The one under the mouse and the picked one, if they can be deleted. Neither while you're typing, since the same keys
 -- are for that then, or while something's being asked.

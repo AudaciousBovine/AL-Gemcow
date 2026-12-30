@@ -4,9 +4,10 @@
     in the game's settings.
 
     KeyHint.New(owner, keys, words) gives back one, as tall as KeyHint.HEIGHT, or nothing while they're off. Keys are
-    by their names in UE4SS. It's hidden until hint:Show(true).
+    by their names in UE4SS. It's hidden until hint:Show(true), and fades both ways.
 ]]
 
+local FadeShow = require("Framework.FadeShow")
 local GameSettings = require("Framework.GameSettings")
 local Keycap = require("Framework.Keycap")
 local Pieces = require("Framework.Pieces")
@@ -23,14 +24,9 @@ function KeyHint.New(owner, keys, words)
     local line = Pieces.Plain("HorizontalBox", owner)
     Pieces.NextInLine(line, (Keycap.Line(owner, keys, SCALE)), 0)
     Pieces.NextInLine(line, Pieces.Words(owner, words, Style.Text.Medium, Style.Colour.Text), Style.Space.Small)
-    line:SetVisibility(Pieces.HIDDEN)
-    return setmetatable({ Piece = line, IsShown = false }, KeyHint)
+    return setmetatable({ Piece = line, Shown = FadeShow.New(line, Pieces.CLICK_THROUGH, false) }, KeyHint)
 end
 
-function KeyHint:Show(isShown)
-    if isShown == self.IsShown then return end
-    self.IsShown = isShown
-    self.Piece:SetVisibility(isShown and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
-end
+function KeyHint:Show(isShown) self.Shown:Show(isShown) end
 
 return KeyHint

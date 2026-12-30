@@ -6,6 +6,7 @@
       false once the thing is gone. Opacity is how it starts.
     - fade:To(opacity, seconds, done) fades it from however it looks now, then runs done if there is one. A new one
       takes over from one that isn't finished, and then the old one's done never runs.
+    - fade:Set(opacity) goes there right away, and stops one that isn't finished.
 
     - Fade.WhenSmooth(seconds, run) waits until the game has run smoothly for that long, then runs it with how long that
       took. For something that opens while the game's still loading, since the screen is black or frozen then.
@@ -43,6 +44,11 @@ function Fade:To(opacity, seconds, done)
         if done then done() end -- also when it didn't work, so nothing's left half closed
     end
     ExecuteInGameThreadAfterFrames(1, Next)
+end
+
+function Fade:Set(opacity)
+    self.Going, self.Now = nil, opacity
+    self.Draw(opacity)
 end
 
 function Fade.WhenSmooth(seconds, run)

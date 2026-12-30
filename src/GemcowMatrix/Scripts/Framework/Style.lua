@@ -76,9 +76,10 @@ Style.TextBox = { Height = 68, Text = Text.Title, Edge = Space.Medium }
 -- For on a row. Nudge puts what's typed exactly where the name was, measured on the screen.
 Style.SmallTextBox = { Height = 28, Text = Text.Medium, Edge = Space.Medium, Nudge = { X = -2, Y = -3 } }
 
--- In seconds. Going away is a little quicker, since you've already moved on. Slow is for a whole screen opening,
--- and Beat is how long the game has to run smoothly before that starts.
-Style.Fade = { In = 0.2, Out = 0.15, Slow = 0.6, Beat = 0.3 }
+-- In seconds. Going away is a little quicker, since you've already moved on. Slow is for a whole screen opening, and
+-- Beat is how long the game has to run smoothly before that starts. Swap is for something that changes into something
+-- else in the same place. Any quicker looks like a flicker.
+Style.Fade = { In = 0.2, Out = 0.15, Slow = 0.6, Beat = 0.3, Swap = 0.35 }
 
 -- In seconds, for a button you have to hold, and how much quicker it empties again.
 Style.Hold = { Long = 1.0, Back = 4 }

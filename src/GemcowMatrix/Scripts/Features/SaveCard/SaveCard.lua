@@ -12,6 +12,8 @@
         Those rows are for DifficultyPanels.Rows, since they need their words.
       - IsLocked puts a small lock on the tarot card.
       - Buttons along the bottom, if any. Each has its Words, Icon and OnClick.
+    - card:Change(save) is for another save of the same playthrough. Only the values that are different fade over to
+      the new ones, and the tarot card if that's different. The name and the buttons stay, so nothing flickers.
     - It goes in the list for OwnButton.Watch, like a button.
     - card:Cancel() stops typing a new name. Gives back whether there was anything to stop.
     - card:IsTyping() is whether a new name is being typed.
@@ -20,6 +22,7 @@
 ]]
 
 local DifficultyPanels = require("Features.Difficulty.DifficultyPanels")
+local FadeShow = require("Framework.FadeShow")
 local IconRow = require("Features.SaveCard.IconRow")
 local Icons = require("Framework.Icons")
 local NameLine = require("Features.SaveCard.NameLine")
@@ -60,13 +63,34 @@ function SaveCard.Tarot(owner, save)
     return layers, picture
 end
 
+-- What a row says, to tell if it's different from another one.
+local function SaysOf(row)
+    local words = { tostring(row.Value) }
+    for _, one in ipairs(row.More or {}) do words[#words + 1] = SaysOf(one) end
+    return table.concat(words, "\n")
+end
+
+-- Puts something on top of what's there already, and fades from one to the other. Gives back the new one's FadeShow.
+local function SwapIn(space, piece, before)
+    Pieces.Layer(space, piece, Pieces.LEFT, Pieces.UP)
+    local shown = FadeShow.New(piece, Pieces.CLICK_THROUGH, before == nil, Style.Fade.Swap)
+    if before then
+        shown:Show(true)
+        before:Away()
+    end
+    return shown
+end
+
+-- Each row has a space of its own, so one can change without the rest.
 local function MakeValues(owner, rows)
-    local list = Pieces.Plain("VerticalBox", owner)
+    local list, spots = Pieces.Plain("VerticalBox", owner), {}
     local look = #rows > MOST_BIG and { Text = VALUE.Text, Icon = Style.Icon.Small } or VALUE
     for i, row in ipairs(rows) do
-        Place.Under(list, IconRow(owner, row, look), i > 1 and SPACE.Medium or 0)
+        local space = Pieces.Plain("Overlay", owner)
+        spots[i] = { Space = space, Says = SaysOf(row), Shown = SwapIn(space, IconRow(owner, row, look)) }
+        Place.Under(list, space, i > 1 and SPACE.Medium or 0)
     end
-    return list
+    return list, spots, look
 end
 
 -- Name is a piece that's already made.
@@ -105,14 +129,50 @@ function SaveCard.New(owner)
     return self
 end
 
+local function PutValues(self, rows)
+    local list, spots, look = MakeValues(self.Owner, rows)
+    self.Values, self.Spots, self.ValueLook = SwapIn(self.ValueSpace, list, self.Values), spots, look
+end
+
+-- Only the ones that are different, so the rest stay still. With more or fewer rows, they all move, so they all change.
+local function ChangeValues(self, rows)
+    if #rows ~= #self.Spots then return PutValues(self, rows) end
+    for i, row in ipairs(rows) do
+        local spot, says = self.Spots[i], SaysOf(row)
+        if says ~= spot.Says then
+            spot.Says, spot.Shown = says, SwapIn(spot.Space, IconRow(self.Owner, row, self.ValueLook), spot.Shown)
+        end
+    end
+end
+
+local function PutTarot(self, save)
+    local before = self.TarotCard
+    self.TarotCard, self.Picture = SaveCard.Tarot(self.Owner, save)
+    self.TarotLook = { save.Picture, save.IsLocked }
+    Pieces.Layer(self.TarotSpace, self.TarotCard, Pieces.FILL, Pieces.FILL)
+    if not before then return end
+    -- The one before stays until this one covers it, or what's behind them would show for a moment.
+    local shown = FadeShow.New(self.TarotCard, Pieces.ONLY_INSIDE, false, Style.Fade.Swap)
+    shown:Show(true, function() before:RemoveFromParent() end)
+end
+
+function SaveCard:Change(save)
+    ChangeValues(self, save.Rows)
+    if save.Picture ~= self.TarotLook[1] or save.IsLocked ~= self.TarotLook[2] then PutTarot(self, save) end
+end
+
 function SaveCard:Draw(save)
     local owner, hasButtons = self.Owner, save.Buttons and #save.Buttons > 0
     local panel, inside = Panel.Make(owner)
-    local tarot, picture = SaveCard.Tarot(owner, save)
+    self.TarotSpace, self.ValueSpace = Pieces.Plain("Overlay", owner), Pieces.Plain("Overlay", owner)
+    self.TarotSpace:SetVisibility(Pieces.ONLY_INSIDE)
+    self.TarotCard, self.Values = nil, nil
+    PutTarot(self, save)
+    PutValues(self, save.Rows)
     self.Name = NameLine.New(owner, { Name = save.Name, Width = SIDE_WIDTH, OnRename = save.OnRename,
         Most = save.Most })
-    local about, does = MakeSide(owner, self.Name.Piece, MakeValues(owner, save.Rows)), nil
-    Place.At(inside, tarot, SIZE.Edge, TOP, TAROT.Width, TAROT.Height)
+    local about, does = MakeSide(owner, self.Name.Piece, self.ValueSpace), nil
+    Place.At(inside, self.TarotSpace, SIZE.Edge, TOP, TAROT.Width, TAROT.Height)
     Place.At(inside, about, SIDE_LEFT, TOP)
     if save.Does then
         local rows = DifficultyPanels.Rows(owner, save.Does.Rows, SIDE_WIDTH, TEXT.Medium)
@@ -127,7 +187,7 @@ function SaveCard:Draw(save)
     end
     self.Piece:SetContent(panel)
     self.Piece:SetHeightOverride(hasButtons and SIZE.Height or HEIGHT)
-    self.Picture, self.About, self.Does, self.Buttons = picture, about, does, buttons
+    self.About, self.Does, self.Buttons = about, does, buttons
     self.Swap.Draw(self.Swap.Now)
 end
 

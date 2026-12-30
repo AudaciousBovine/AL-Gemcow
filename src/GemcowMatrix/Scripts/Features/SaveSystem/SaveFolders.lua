@@ -5,10 +5,11 @@
 
     - SaveFolders.New(owner, attempt) is all of them beside each other. folders.Piece is what goes on the screen.
     - folders:Fit() makes them wide enough for their words, once they're on the screen.
-    - folders:Show(isShown) hides them and brings them back.
+    - folders:Show(isShown) fades them out and brings them back. folders:Set(isShown) does it right away.
     - folders.Buttons are for OwnButton.Watch.
 ]]
 
+local FadeShow = require("Framework.FadeShow")
 local Icons = require("Framework.Icons")
 local OpenFolder = require("Framework.OpenFolder")
 local OwnButton = require("Framework.OwnButton")
@@ -40,7 +41,7 @@ function SaveFolders.New(owner, attempt)
         Pieces.NextInLine(self.Piece, button.Piece, i > 1 and Style.Space.Large or 0)
         self.Buttons[i] = button
     end
-    self:Show(true)
+    self.Shown = FadeShow.New(self.Piece, Pieces.ONLY_INSIDE, true)
     return self
 end
 
@@ -48,6 +49,8 @@ function SaveFolders:Fit()
     for _, button in ipairs(self.Buttons) do button:Fit() end
 end
 
-function SaveFolders:Show(isShown) self.Piece:SetVisibility(isShown and Pieces.ONLY_INSIDE or Pieces.HIDDEN) end
+function SaveFolders:Show(isShown) self.Shown:Show(isShown) end
+
+function SaveFolders:Set(isShown) self.Shown:Set(isShown) end
 
 return SaveFolders
