@@ -13,7 +13,6 @@
 
 local Icons = require("Framework.Icons")
 local ManualNames = require("Features.SaveSystem.ManualNames")
-local OwnButton = require("Framework.OwnButton")
 local OwnScroll = require("Framework.OwnScroll")
 local Panel = require("Framework.Panel")
 local Picture = require("Framework.Picture")
@@ -22,7 +21,7 @@ local Place = require("Framework.Place")
 local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
 local SaveCard = require("Features.SaveCard.SaveCard")
 local SaveLook = require("Features.SaveCard.SaveLook")
-local ScrollWords = require("Framework.ScrollWords")
+local SaveRow = require("Features.SaveSystem.SaveRow")
 local Slide = require("Framework.Slide")
 local Style = require("Framework.Style")
 local Text = require("Framework.Localization").Text
@@ -45,8 +44,6 @@ local ROW, SPACE, TEXT, COLOURS = Style.Button.Save, Style.Space, Style.Text, St
 local LIST_WIDTH, LIST_GAP = ROW.Width + OwnScroll.WIDTH, SPACE.Medium
 local TITLE_HEIGHT, LINE_HEIGHT = 48, 2
 local LIST_TOP = TITLE_HEIGHT + LINE_HEIGHT + SPACE.Medium
-local WORDS_LEFT = ROW.Left + ROW.Icon + SPACE.Medium
-local WORDS_WIDTH = ROW.Width - WORDS_LEFT - SPACE.Medium
 local GLIDE = 0.35 -- seconds, for the card to get to its place
 
 PlaythroughPage.WIDTH = Style.SaveCard.Width + (LIST_GAP + LIST_WIDTH) * #LISTS
@@ -93,24 +90,25 @@ end
 function PlaythroughPage:Pick(note)
     if self.Picked == note then return end
     self.Picked = note
-    for button, its in pairs(self.Rows) do button:Pick(its == note) end
+    for row, its in pairs(self.Rows) do row:Pick(its == note) end
     DrawCard(self)
 end
 
 local function MakeRow(self, note)
-    local owner = self.Owner
-    local ours = OUR_ICONS[note.Kind] and Picture.Load(owner, OUR_ICONS[note.Kind])
-    local button = OwnButton.Make(owner, { Kind = "Save", Icon = ours or Icons.Path(ICONS[note.Kind]), Left = true,
-        OnClick = function() self:Pick(note) end })
-    local words = Pieces.Plain("VerticalBox", owner)
-    local name = ScrollWords.New(owner, NameOf(self.Playthrough, note), TEXT.Medium, COLOURS.Icon, WORDS_WIDTH)
-    if name.Words then self.Long[button] = name end -- only those can slide
-    words:AddChildToVerticalBox(name.Piece)
-    words:AddChildToVerticalBox(Pieces.Words(owner, DateOf(note), TEXT.Small, COLOURS.Text))
-    words:SetVisibility(Pieces.CLICK_THROUGH)
-    button:Carry(words, Pieces.LEFT, { Left = WORDS_LEFT })
-    self.Rows[button], self.Buttons[#self.Buttons + 1] = note, button
-    return button.Piece
+    local playthrough = self.Playthrough.Name
+    local ours = OUR_ICONS[note.Kind] and Picture.Load(self.Owner, OUR_ICONS[note.Kind])
+    local look = { Name = NameOf(self.Playthrough, note), Date = DateOf(note),
+        Icon = ours or Icons.Path(ICONS[note.Kind]), OnClick = function() self:Pick(note) end }
+    if note.Kind == "Manual" then
+        look.Most = ManualNames.MOST
+        look.IsTaken = function(name) return ManualNames.Find(playthrough, self.Playthrough.Notes, name) ~= nil end
+        look.OnRename = function(name)
+            return self.Attempt("Renaming " .. note.Folder, function() ManualNames.Set(playthrough, note, name) end)
+        end
+    end
+    local row = SaveRow.New(self.Owner, look)
+    self.Rows[row], self.Buttons[#self.Buttons + 1] = note, row
+    return row.Piece
 end
 
 local function MakeList(self, info, left, height)
@@ -145,7 +143,7 @@ end
 function PlaythroughPage.New(owner, canvas, playthrough, look)
     local self = setmetatable({ Owner = owner, Canvas = canvas, Playthrough = playthrough, OnLoad = look.OnLoad,
         OnRenamed = look.OnRenamed, Attempt = look.Attempt, Log = look.Log, Rows = {}, Buttons = {},
-        Long = {}, Fading = {} }, PlaythroughPage)
+        Fading = {} }, PlaythroughPage)
     for i, info in ipairs(LISTS) do
         MakeList(self, info, Style.SaveCard.Width + LIST_GAP + (i - 1) * (LIST_WIDTH + LIST_GAP), look.Height)
     end
@@ -166,10 +164,14 @@ end
 function PlaythroughPage:Look(seconds)
     self.CardMove:Look(seconds)
     self.ListFade:Look(seconds)
-    for button, name in pairs(self.Long) do name:Look(seconds, button.IsOver) end
     return false
 end
 
-function PlaythroughPage:Cancel() return self.Card:Cancel() end
+function PlaythroughPage:Cancel()
+    for row in pairs(self.Rows) do
+        if row:Cancel() then return true end
+    end
+    return self.Card:Cancel()
+end
 
 return PlaythroughPage

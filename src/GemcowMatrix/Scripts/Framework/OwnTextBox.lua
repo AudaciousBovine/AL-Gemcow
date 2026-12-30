@@ -3,7 +3,8 @@
     A box to type in that's all ours, with the same frame as our buttons. Only the picture and font are the game's.
 
     - OwnTextBox.Make(owner, look) is one box. Look has its Width, and Words if there are some already. Most is how many
-      characters it can have, and PicksAll selects them all once the cursor is in it.
+      characters it can have, and PicksAll selects them all once the cursor is in it. Size is for a different one than
+      Style.TextBox.
     - box.Piece is what goes on the screen, and box:Words() is what's typed in it.
     - box:Focus() puts the typing cursor in it. Only works once it's been on the screen for a moment. box:HasCursor() is
       whether it's in there.
@@ -17,21 +18,26 @@ local Style = require("Framework.Style")
 local OwnTextBox = {}
 OwnTextBox.__index = OwnTextBox
 
-local SIZE = Style.TextBox
+local CUT_OFF = 1 -- the engine's number for not showing what's outside of it
 
 function OwnTextBox.Make(owner, look)
+    local size = look.Size or Style.TextBox
     local self = setmetatable({ Most = look.Most }, OwnTextBox)
     local layers = Pieces.Plain("Overlay", owner)
     self.Field = Pieces.Plain("EditableText", owner)
     self.Field.WidgetStyle.ColorAndOpacity = { SpecifiedColor = Style.Colour.White, ColorUseRule = 0 }
-    Pieces.UseGameFont(self.Field, SIZE.Text.From)
-    self.Field.WidgetStyle.Font.Size = SIZE.Text.Size
+    Pieces.UseGameFont(self.Field, size.Text.From)
+    self.Field.WidgetStyle.Font.Size = size.Text.Size
     self.Field:SetFont(self.Field.WidgetStyle.Font)
     self.Field:SetText(FText(look.Words or ""))
     self.Field.SelectAllTextWhenFocused = look.PicksAll == true
     Pieces.Layer(layers, Pieces.Frame(owner), Pieces.FILL, Pieces.FILL)
-    Pieces.Layer(layers, self.Field, Pieces.FILL, Pieces.MIDDLE, { Left = SIZE.Edge, Right = SIZE.Edge })
-    self.Piece = Pieces.InBox(owner, layers, look.Width, SIZE.Height)
+    Pieces.Layer(layers, self.Field, Pieces.FILL, Pieces.MIDDLE, { Left = size.Edge, Right = size.Edge })
+    self.Piece = Pieces.InBox(owner, layers, look.Width, size.Height)
+    if size.Nudge then
+        self.Field:SetRenderTranslation(size.Nudge)
+        self.Piece:SetClipping(CUT_OFF) -- or the colour behind picked words would stick out
+    end
     return self
 end
 

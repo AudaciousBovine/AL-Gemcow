@@ -67,6 +67,7 @@
     "Saves.Load": "Load",
     "Saves.Return": "Return",
     "Saves.Ask": "You'll lose any progress you haven't saved. Load this one anyway?",
+    "Saves.NameTaken": "That name's already used",
     "Saves.CantLoad": "This save couldn't be loaded. None of your saves were lost.",
     "SaveName.Taken": "You already have a save called \"{name}\". Replace it?",
     "SaveName.Replace": "Replace",

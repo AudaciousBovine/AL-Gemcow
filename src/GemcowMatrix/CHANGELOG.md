@@ -100,6 +100,7 @@
 - The mouse wheel scrolls the playthroughs from anywhere on the screen, not only while you point at a card.
 - Clicking a save shows it on the card first, and Load loads it. Playing on never replaces the save you loaded, and loading from the pause menu asks first. Continue loads your newest save. Point at it on the main menu to see which one that is.
 - Click the quill beside a playthrough's name, on its page, to rename it. Enter keeps the new name, and Escape or clicking somewhere else doesn't. Names over 24 characters slide along while you point at them.
+- Saves you made yourself can be renamed too. Point at one on its playthrough's page, and click the quill at the end. A name you've already used isn't allowed, so renaming never replaces a save.
 - New playthroughs show the date you started them, and older ones show a dash. If you save after losing track of time, that save doesn't know what time it was either.
 - Saves you made while the save system was off are copied in the next time it's on.
 

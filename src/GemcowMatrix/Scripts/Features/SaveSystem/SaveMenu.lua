@@ -51,6 +51,7 @@ local WIDTH, PAGE_HEIGHT = PlaythroughPage.WIDTH, 760
 local PAGE_TOP = Panel.TITLE_HEIGHT + SPACE.Medium
 local HEIGHT = PAGE_TOP + PAGE_HEIGHT + SPACE.Large + SQUARE.Height
 local ACROSS, GAP = 2, SPACE.Large -- how many cards are beside each other
+local DOWN = SPACE.Small -- between rows, so the top of the fourth shows there are more
 local LIST_WIDTH = CARD.Width * ACROSS + GAP * (ACROSS - 1)
 local LIST_LEFT = (WIDTH - LIST_WIDTH) / 2
 
@@ -159,7 +160,7 @@ end
 function FillList(owner)
     local playthroughs = open.Playthroughs
     local rows = math.ceil(#playthroughs / ACROSS)
-    local tall = rows * CARD.Height + (rows - 1) * GAP
+    local tall = rows * CARD.Height + (rows - 1) * DOWN
     local above = math.max(0, (PAGE_HEIGHT - tall) // 2)
     local space = Pieces.Plain("CanvasPanel", owner)
     open.List:ClearChildren()
@@ -169,7 +170,7 @@ function FillList(owner)
     for i, playthrough in ipairs(playthroughs) do
         local isAlone = i == #playthroughs and i % ACROSS == 1 -- the last one, with none beside it
         local x = isAlone and (LIST_WIDTH - CARD.Width) / 2 or (i - 1) % ACROSS * (CARD.Width + GAP)
-        local y = above + (i - 1) // ACROSS * (CARD.Height + GAP)
+        local y = above + (i - 1) // ACROSS * (CARD.Height + DOWN)
         local save = SaveLook.Of(owner, playthrough.Name, playthrough.Main, log)
         local function Opener() OpenPage(playthrough, LIST_LEFT + x, y) end
         local piece, button, name = PlaythroughCard.New(owner, save, function()

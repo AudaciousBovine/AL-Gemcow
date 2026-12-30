@@ -7,13 +7,16 @@
     - ManualNames.Default() is the name for a save made right now, from the day and time.
     - ManualNames.Find(playthrough, notes, name) is the note of the one with that name, or nothing.
     - ManualNames.Free(playthrough, notes, name) is that name, with a number if there's one already.
+    - ManualNames.Set(playthrough, note, name) gives one a new name. If that doesn't work, it keeps the one it had.
     - ManualNames.Period(time) is what a time of day is called, from minutes.
     - ManualNames.MOST is how many characters a name can have.
 ]]
 
 local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
 local RunInfo = require("Features.SaveCard.RunInfo")
+local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local SaveLook = require("Features.SaveCard.SaveLook")
+local SaveNotes = require("Features.SaveSystem.SaveNotes")
 local Text = require("Framework.Localization").Text
 
 local ManualNames = { MOST = PlaythroughNames.MOST }
@@ -57,6 +60,21 @@ function ManualNames.Free(playthrough, notes, name)
         free = name .. " " .. number
     end
     return free
+end
+
+-- Reads the notes again first, in case there's a newer save than when the menu opened.
+function ManualNames.Set(playthrough, note, name)
+    SaveFiles.Safely(function()
+        local notes = SaveNotes.Read(playthrough) or {}
+        for _, its in ipairs(notes) do
+            if its.Folder == note.Folder then
+                its.Name = name
+                return SaveNotes.Write(playthrough, notes)
+            end
+        end
+        error("there's no note for " .. note.Folder, 0)
+    end)
+    note.Name = name
 end
 
 return ManualNames

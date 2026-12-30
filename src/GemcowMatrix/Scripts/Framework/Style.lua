@@ -73,6 +73,8 @@ Style.PlaythroughCard = { Width = 880, Height = 236, Edge = 48, Tarot = { Width 
 Style.Slide = { Deal = 0.9, Beat = 0.2, Lift = 0.2, Away = 0.6 }
 
 Style.TextBox = { Height = 68, Text = Text.Title, Edge = Space.Medium }
+-- For on a row. Nudge puts what's typed exactly where the name was, measured on the screen.
+Style.SmallTextBox = { Height = 28, Text = Text.Medium, Edge = Space.Medium, Nudge = { X = -2, Y = -3 } }
 
 -- In seconds. Going away is a little quicker, since you've already moved on. Slow is for a whole screen opening,
 -- and Beat is how long the game has to run smoothly before that starts.

@@ -12,28 +12,21 @@
 
 local Icons = require("Framework.Icons")
 local OwnButton = require("Framework.OwnButton")
-local OwnTextBox = require("Framework.OwnTextBox")
 local Pieces = require("Framework.Pieces")
-local Presses = require("Framework.Presses")
 local ScrollWords = require("Framework.ScrollWords")
 local Style = require("Framework.Style")
+local TypeInPlace = require("Framework.TypeInPlace")
 
 local NameLine = {}
 NameLine.__index = NameLine
 
 local QUILL, QUILL_ICON, GAP = Style.Button.Row.Reset, "QuillAndInk", Style.Space.Small
-local UNTIL_TYPING = 2 -- frames until the typing cursor can go in the box
--- Enter takes the cursor out of the box, the same as clicking somewhere else, and a script hears about the key a little
--- before or after that. So they count as one if they're this many frames apart.
-local NEAR = 8
-
-local EnterCount = Presses.Of("RETURN")
 
 local function ShowName(self)
     local owner, look = self.Owner, self.Info
     local line = Pieces.Plain("HorizontalBox", owner)
     local width = look.OnRename and look.Width - QUILL.Width - GAP or look.Width
-    self.Box = nil
+    self.Typing = nil
     self.Words = ScrollWords.New(owner, look.Name, Style.Text.Title, Style.Colour.Icon, width)
     Pieces.NextInLine(line, self.Words.Piece, 0)
     if look.OnRename then
@@ -46,11 +39,9 @@ end
 
 local function ShowBox(self)
     self.Quill, self.Words = nil, nil
-    self.Box = OwnTextBox.Make(self.Owner, { Width = self.Info.Width, Words = self.Info.Name, Most = self.Info.Most,
-        PicksAll = true })
-    self.Piece:SetContent(self.Box.Piece)
-    self.Frames, self.HadCursor, self.SinceCursor = 0, false, 0
-    self.Enters, self.SinceEnter = EnterCount(), math.huge
+    self.Typing = TypeInPlace.New(self.Owner, { Width = self.Info.Width, Words = self.Info.Name,
+        Most = self.Info.Most })
+    self.Piece:SetContent(self.Typing.Piece)
 end
 
 function NameLine.New(owner, look)
@@ -64,39 +55,22 @@ function NameLine.New(owner, look)
 end
 
 function NameLine:Cancel()
-    if not self.Box then return false end
+    if not self.Typing then return false end
     ShowName(self)
     return true
 end
 
 local function Keep(self)
-    local name = self.Box:Trimmed()
+    local name = self.Typing:Words()
     local isNew = name ~= "" and name ~= self.Info.Name
     self:Cancel()
     if isNew then self.Info.OnRename(name) end
 end
 
--- What happens while the box is there.
-local function Watch(self)
-    self.Box:Look()
-    self.Frames = self.Frames + 1
-    if self.Frames == UNTIL_TYPING then self.Box:Focus() end
-    local enters = EnterCount()
-    self.SinceEnter = enters ~= self.Enters and 0 or self.SinceEnter + 1
-    self.Enters = enters
-    if self.Box:HasCursor() then
-        self.HadCursor, self.SinceCursor = true, 0
-        return
-    end
-    if not self.HadCursor then return end
-    self.SinceCursor = self.SinceCursor + 1
-    if self.SinceEnter <= NEAR then return Keep(self) end
-    if self.SinceCursor > NEAR then self:Cancel() end
-end
-
 function NameLine:Look(seconds)
-    if self.Box then
-        Watch(self)
+    if self.Typing then
+        local ended = self.Typing:Look()
+        if ended == "Keep" then Keep(self) elseif ended == "Stop" then self:Cancel() end
         return false
     end
     self.Words:Look(seconds, self.Piece:IsHovered())
