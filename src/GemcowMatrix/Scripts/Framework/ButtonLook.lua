@@ -5,9 +5,10 @@
     - ButtonLook.Draw(button, owner, look) makes all of its pieces, and puts them on the button. Look is the same as for
       OwnButton.Make. Face is what drops when it's pressed, Line has its icon and words, and Frame is what's
       around it. A raised one has two instead, Up and Down. One that has to be held has a Filling, which goes across.
-    - ButtonLook.ShowSideLines(button, isShown) is for the thin lines beside a picked tab's words.
+    - ButtonLook.ShowSideLines(button, isShown) is for the thin lines beside a picked tab's words. They fade.
 ]]
 
+local FadeShow = require("Framework.FadeShow")
 local OwnTooltip = require("Framework.OwnTooltip")
 local Panel = require("Framework.Panel")
 local Picture = require("Framework.Picture")
@@ -55,7 +56,6 @@ local function MakePicked(owner, size, isAlone)
     if isAlone then Panel.AddLines(picked, owner) end
     Pieces.Layer(picked, glow, Pieces.FILL, Pieces.FILL, PICKED_EDGES)
     if isAlone then Panel.AddDiamond(picked, owner) end
-    picked:SetVisibility(Pieces.HIDDEN)
     return picked
 end
 
@@ -66,8 +66,7 @@ local function AddSideLine(owner, line, isLeft)
     local piece, gap = Pieces.InBox(owner, picture, SIDE_LINE_WIDTH, SIDE_LINE_HEIGHT), Style.Space.Medium
     Pieces.NextInLine(line, piece, 0):SetPadding({ Left = isLeft and 0 or gap, Top = 0, Right = isLeft and gap or 0,
         Bottom = 0 })
-    piece:SetVisibility(Pieces.HIDDEN)
-    return piece
+    return FadeShow.New(piece, Pieces.CLICK_THROUGH, false)
 end
 
 -- Two frames, and only one shows: the raised one, or the game's plain one lower down, for when it's pressed. What gets
@@ -117,8 +116,9 @@ function ButtonLook.Draw(button, owner, look)
     local isRaised = size.Raised and back == "Frame"
     if not isRaised then button.Frame = AddBack(layers, owner, back) end
     if size.Picked then
-        button.Picked = MakePicked(owner, size, size.Picked == "Diamond")
-        Pieces.Layer(layers, button.Picked, Pieces.FILL, Pieces.FILL)
+        local picked = MakePicked(owner, size, size.Picked == "Diamond")
+        Pieces.Layer(layers, picked, Pieces.FILL, Pieces.FILL)
+        button.Picked = FadeShow.New(picked, Pieces.CLICK_THROUGH, false)
     end
     if look.IsHeld then
         button.Filling = Pieces.Block(owner, COLOURS.Scroll)
@@ -152,12 +152,12 @@ function ButtonLook.ShowSideLines(button, isShown)
     end
     local width = button.SideLineWidth
     local isRoom = width >= SHORTEST_SIDE_LINE
-    for _, piece in ipairs(button.SideLines) do
+    for _, line in ipairs(button.SideLines) do
         if isRoom then
-            piece:SetWidthOverride(width)
-            piece:SetHeightOverride(SIDE_LINE_HEIGHT * width / SIDE_LINE_WIDTH) -- so it keeps its shape
+            line.Piece:SetWidthOverride(width)
+            line.Piece:SetHeightOverride(SIDE_LINE_HEIGHT * width / SIDE_LINE_WIDTH) -- so it keeps its shape
         end
-        piece:SetVisibility(isShown and isRoom and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
+        line:Show(isShown and isRoom)
     end
 end
 

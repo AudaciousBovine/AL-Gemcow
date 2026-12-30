@@ -12,7 +12,7 @@
     - Look can also have OnLanguage, for when the language is changed, and Place and Section, to start on another page.
       IsLeft puts the tabs' icons and names at the left side.
     - Each section is a subtab. A tab with only one has no bar and no subtab name, and its page gets that space. The
-      tab's name stays in the same place either way.
+      tab's name stays in the same place either way. The old page fades out before the new one fades in.
     - screen:Explain(words) changes what's in the bar along the bottom. Rows do it when the mouse goes on them.
     - screen:MarkTab(place, isRed) makes a tab red, and screen:SetNotice(words) puts some in red above the page.
     - screen:EnableSubtab(place, number, isOn) greys one out, or undoes that. A section that starts that way has IsOff.
@@ -21,6 +21,7 @@
 ]]
 
 local EscapeGuard = require("Framework.EscapeGuard")
+local FadeSwap = require("Framework.FadeSwap")
 local OwnButton = require("Framework.OwnButton")
 local OwnDropdown = require("Framework.OwnDropdown")
 local OwnScreen = require("Framework.OwnScreen")
@@ -44,15 +45,17 @@ local function ShowSection(made, number, isShown)
 end
 
 function SettingsScreen.New(player, look, attempt)
-    local self = setmetatable({ Tabs = look.Tabs, Made = {}, Buttons = {}, Attempt = attempt }, SettingsScreen)
+    local self = setmetatable({ Tabs = look.Tabs, Made = {}, Buttons = {}, Attempt = attempt, Told = "",
+        PageSwap = FadeSwap.New(true), InfoSwap = FadeSwap.New(false) }, SettingsScreen)
     self.Screen = OwnScreen.New(player, look.Layer)
     local owner = self.Screen:Holder()
     local worked, problem = pcall(function()
         SettingsLayout.Make(self, owner, look)
         self.Guard = EscapeGuard.New(owner, self.Screen.Canvas, look.Window)
         self.Buttons[#self.Buttons + 1] = self:Rows()
-        self:Pick(look.Place or 1)
-        if look.Section then self:PickSection(look.Section) end
+        self.Wanted = look.Place or 1
+        self.TabList:Pick(self.Wanted)
+        self:ShowTab(self.Wanted, look.Section)
     end)
     if not worked then -- half of one would only be in the way
         self.Screen:Close()
@@ -72,7 +75,7 @@ function SettingsScreen:Rows()
             self.Opener:Draw(true, true, seconds) -- stays pressed in
             clicked = self.List:Look(seconds)
             if self.List.IsDone then self:CloseList() end
-        else
+        elseif not self.PageSwap.IsLeaving then
             local made, isOnRow = self.Made[self.Place], false
             for _, row in ipairs(made.Rows[made.Section]) do
                 local isClicked, isNew = row:Look(seconds)
@@ -137,8 +140,39 @@ local function MakeTab(self, place)
     return made
 end
 
+-- Runs show between fading these out and in.
+local function SwapPage(self, pieces, show)
+    self:Explain("") -- the last one was about another page
+    self.PageSwap:Run(pieces, function() self.Attempt("Changing the page", show) end)
+end
+
+local function HasBar(self, place) return #self.Tabs[place].Sections > 1 end
+
 function SettingsScreen:Pick(place)
-    if place == self.Place then return end
+    if place == self.Wanted then return end
+    self.Wanted = place
+    self.TabList:Pick(place)
+    -- When the bar comes or goes the page changes size, so then the panels fade too.
+    local isSame = HasBar(self, place) == HasBar(self, self.Place)
+    SwapPage(self, isSame and { self.Title, self.BarInside, self.Page } or { self.Side },
+        function() self:ShowTab(place) end)
+end
+
+-- Lights up a subtab's button.
+local function MarkSubtab(made, number)
+    made.Wanted = number
+    for i, button in ipairs(made.Subtabs) do button:Pick(i == number) end
+end
+
+function SettingsScreen:PickSection(number)
+    local made = self.Made[self.Place]
+    if number == made.Wanted or self.Wanted ~= self.Place then return end -- already there, or leaving this tab
+    MarkSubtab(made, number)
+    SwapPage(self, { self.Page }, function() self:ShowSection(number) end)
+end
+
+-- Without a fade. Number is the subtab, or the one it was on last if that's left out.
+function SettingsScreen:ShowTab(place, number)
     local old = self.Made[self.Place]
     if old then
         if old.Line then Show(old.Line, false) end
@@ -146,12 +180,11 @@ function SettingsScreen:Pick(place)
     end
     self.Place = place
     local made = self.Made[place] or MakeTab(self, place)
-    self.TabList:Pick(place)
     self.Title:SetText(FText(self.Tabs[place].Name))
     Show(self.Bar, made.Line ~= nil)
     Show(self.Top, made.Line ~= nil)
     if made.Line then Show(made.Line, true) end
-    self:PickSection(made.Section)
+    self:ShowSection(number or made.Section)
 end
 
 -- What's on a subtab's page, the first time it's shown.
@@ -175,13 +208,12 @@ local function MakePageOf(self, made, number, section)
     self.Attempt("Filling " .. section.Name, function() section.Fill(Add, owner, made.Line and AddBeside) end)
 end
 
-function SettingsScreen:PickSection(number)
+function SettingsScreen:ShowSection(number)
     local made, section = self.Made[self.Place], self.Tabs[self.Place].Sections[number]
     if made.Sections[made.Section] then ShowSection(made, made.Section, false) end
     made.Section = number
-    for i, button in ipairs(made.Subtabs) do button:Pick(i == number) end
+    MarkSubtab(made, number)
     self.Subtitle:SetText(FText(section.Name))
-    self:Explain("") -- the last one was about another page
     if not made.Sections[number] then MakePageOf(self, made, number, section) end
     ShowSection(made, number, true)
     self.Scroll:SetScrollOffset(0.0) -- back to the top
@@ -192,8 +224,13 @@ function SettingsScreen:Where() return self.Place, self.Made[self.Place].Section
 
 function SettingsScreen:Explain(words)
     self.OffRows = nil
-    self.Info:SetText(FText(words))
-    if words ~= "" then SettingsLayout.FitInfo(self) end
+    if words == self.Told then return end
+    self.Told = words
+    self.InfoSwap:Run({ self.Info }, function()
+        self.Info:SetText(FText(words))
+        if words == "" then return false end
+        SettingsLayout.FitInfo(self)
+    end)
 end
 
 function SettingsScreen:SetNotice(words) self.Notice:SetText(FText(words)) end

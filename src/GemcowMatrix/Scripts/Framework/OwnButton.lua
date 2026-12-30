@@ -86,7 +86,7 @@ end
 function OwnButton:Pick(isPicked)
     if not self.Picked or isPicked == self.IsPicked then return end
     self.IsPicked = isPicked
-    self.Picked:SetVisibility(isPicked and Pieces.CLICK_THROUGH or Pieces.HIDDEN)
+    self.Picked:Show(isPicked)
     if self.SideLines then ButtonLook.ShowSideLines(self, isPicked) end
 end
 

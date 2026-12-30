@@ -29,6 +29,7 @@
       gives back what was just clicked, and row:Fit() once it's on the screen.
 ]]
 
+local FadeShow = require("Framework.FadeShow")
 local OwnButton = require("Framework.OwnButton")
 local OwnDropdown = require("Framework.OwnDropdown")
 local OwnKeyBox = require("Framework.OwnKeyBox")
@@ -81,7 +82,7 @@ local function Finish(self, owner, control, width)
             OnClick = function() self:Change(self.Default) end })
         self.Parts[#self.Parts + 1] = self.Reset
         Pieces.Layer(self.Piece, self.Reset.Piece, Pieces.RIGHT, Pieces.MIDDLE, { Right = ROW.Right })
-        self:ShowReset()
+        self.ResetShown = FadeShow.New(self.Reset.Piece, Pieces.ONLY_INSIDE, self.Value ~= self.Default)
     end
     return self
 end
@@ -173,8 +174,7 @@ function SettingRow.Button(owner, look)
 end
 
 function SettingRow:ShowReset()
-    if not self.Reset then return end
-    self.Reset.Piece:SetVisibility(self.Value ~= self.Default and Pieces.ONLY_INSIDE or Pieces.HIDDEN)
+    if self.ResetShown then self.ResetShown:Show(self.Value ~= self.Default) end
 end
 
 function SettingRow.Text(owner, words)

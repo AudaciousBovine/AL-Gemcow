@@ -65,7 +65,7 @@ local function MakeTop(screen, owner)
 end
 
 -- The title, the bar of subtabs, and under them the page. Without the bar, the page takes its space. The title is the
--- tab's name, in its own strip, so it's always in the same place.
+-- tab's name, in its own strip, so it's always in the same place. Side is all of it, and Page is what's in the last.
 local function MakePage(screen, owner)
     local both, column = Pieces.Plain("VerticalBox", owner), Pieces.Plain("VerticalBox", owner)
     local title, bar, page, inside
@@ -85,6 +85,7 @@ local function MakePage(screen, owner)
     rest:SetPadding(Edges(SPACE.Medium, 0, SPACE.Medium - OwnScroll.WIDTH, SPACE.Medium)) -- its bar is beside the rows
     screen.Scroll:AddChild(screen.Pages)
     Place.Everywhere(inside, column, Edges(0, SPACE.Medium))
+    screen.Side, screen.Page = both, column
     for _, piece in ipairs({ both, column, screen.Pages }) do piece:SetVisibility(Pieces.ONLY_INSIDE) end
     return both
 end

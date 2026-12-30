@@ -12,9 +12,10 @@
     - list.Place is what puts it in its place. If it's set, it runs again for the first few frames, since the engine
       only gets a wrapped name's height right once it's been drawn.
     - list:Look(seconds) looks at the mouse. Call it once a frame. Gives back the choice that was just clicked. When
-      list.IsDone is true, take it off the screen with list:TakeOff().
+      list.IsDone is true, take it off the screen with list:TakeOff(). It fades out.
 ]]
 
+local FadeShow = require("Framework.FadeShow")
 local OwnButton = require("Framework.OwnButton")
 local OwnScroll = require("Framework.OwnScroll")
 local Pieces = require("Framework.Pieces")
@@ -54,7 +55,7 @@ function OwnDropdown:Set(value) self.Button:SetWords(NameOf(self.Options, value)
 function OwnDropdown:Tall() return self.Button:FitTall() end
 
 function OwnDropdown.List(owner, look)
-    local self = setmetatable({ Choices = {}, Opacity = 0, Frames = 0, Most = look.Most or CONTROL.Most,
+    local self = setmetatable({ Choices = {}, Frames = 0, Most = look.Most or CONTROL.Most,
         Scroll = OwnScroll.Make(owner) }, List)
     local width = (look.Width or CONTROL.Width) - EDGE * 2
     self.Behind = Pieces.Plain("Button", owner)
@@ -78,7 +79,8 @@ function OwnDropdown.List(owner, look)
     Pieces.Layer(self.Piece, frame, Pieces.FILL, Pieces.FILL)
     Pieces.Layer(self.Piece, self.Scroll, Pieces.FILL, Pieces.FILL, { Left = EDGE, Top = EDGE,
         Bottom = EDGE - SPARE })
-    self.Piece:SetRenderOpacity(0.0)
+    self.Shown = FadeShow.New(self.Piece, Pieces.ONLY_INSIDE, false)
+    self.Shown:Show(true)
     return self
 end
 
@@ -98,10 +100,6 @@ function List:Look(seconds)
         self.Frames = self.Frames + 1
         self.Place()
     end
-    if self.Opacity < 1 then
-        self.Opacity = math.min(1, self.Opacity + seconds / Style.Hover.In)
-        self.Piece:SetRenderOpacity(self.Opacity)
-    end
     local clicked
     for _, choice in ipairs(self.Choices) do
         if choice:Look(seconds) then clicked = choice end
@@ -112,7 +110,7 @@ end
 
 function List:TakeOff()
     self.Behind:RemoveFromParent()
-    self.Piece:RemoveFromParent()
+    self.Shown:Away()
 end
 
 return OwnDropdown
