@@ -5,6 +5,9 @@
 
     A notification says that it's saved, that you can't right now, or that it didn't work.
 
+    - QuickSave.IsAllowed() is whether the game lets you save right now, and QuickSave.IsBusy() is whether it's already
+      saving or loading. QuickSave.WHERE is where its key works. QuickLoad uses all three.
+
     Shares the on/off switch of the Gemcow Save System.
 ]]
 
@@ -21,7 +24,7 @@ local SAVER = "BP_SaveSubsystem_C" -- the part of the game that saves
 local FRAMES_TO_WAIT = 600 -- a save takes about 0.2 seconds, so after this many it isn't coming
 
 -- Anywhere you're playing, so it can also say when you can't.
-local WHERE = {
+QuickSave.WHERE = {
     "World", "Reception", "Delivery Hatch", "Workbench", "Faceting Table", "Toolbench", "Jewelry Station",
     "Ore Crusher", "Ore Box", "Display Cabinet", "Bed", "Stele", "Dialogue", "Any Menu",
 }
@@ -39,15 +42,29 @@ local function Stop(tag)
     Tell(tag)
 end
 
-local function Save()
+local function Saver()
     local saver = FindFirstOf(SAVER)
     if not Pieces.IsReal(saver) then error("the part of the game that saves wasn't found", 0) end
-    if waiting or saver.InSaving or saver.InLoading then return end
-    if not SaveKeeper.IsReady() or not saver.CanSave or saver.ForbidSave then return Tell("QuickSave.Cant") end
+    return saver
+end
+
+function QuickSave.IsBusy()
+    local saver = Saver()
+    return waiting ~= nil or saver.InSaving or saver.InLoading
+end
+
+function QuickSave.IsAllowed()
+    local saver = Saver()
+    return SaveKeeper.IsReady() and saver.CanSave and not saver.ForbidSave
+end
+
+local function Save()
+    if QuickSave.IsBusy() then return end
+    if not QuickSave.IsAllowed() then return Tell("QuickSave.Cant") end
     local mine = {}
     waiting = mine
     SaveKeeper.KeepAsQuick(function() Stop("QuickSave.Saved") end)
-    if not attempt("Quick saving", function() saver:SaveGame(true) end) then return Stop("QuickSave.Failed") end
+    if not attempt("Quick saving", function() Saver():SaveGame(true) end) then return Stop("QuickSave.Failed") end
     ExecuteInGameThreadAfterFrames(FRAMES_TO_WAIT, function()
         if waiting == mine then Stop("QuickSave.Failed") end
     end)
@@ -56,8 +73,8 @@ end
 function QuickSave.Start(context)
     attempt = context.Attempt
     Actions.Add({
-        What = "Quick saving", Row = "QuickSave", Setting = "QuickSaveKey", Default = "F5", AnyHeld = true, In = WHERE,
-        Context = context, Run = Save,
+        What = "Quick saving", Row = "QuickSave", Setting = "QuickSaveKey", Default = "F5", AnyHeld = true,
+        In = QuickSave.WHERE, Context = context, Run = Save,
     })
     ExtraKeyRows.Add({
         Name = "QuickSave", Words = "Mod.QuickSave", Info = "Mod.QuickSave.Info",

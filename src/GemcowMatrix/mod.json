@@ -316,6 +316,14 @@
         },
         {
             "type": "key",
+            "name": "Mod.QuickLoadKey",
+            "setting": "Features.SaveSystem.QuickLoadKey",
+            "second": "Features.SaveSystem.SecondQuickLoadKey",
+            "default": "F9",
+            "description": "Mod.QuickLoad.Info"
+        },
+        {
+            "type": "key",
             "name": "Mod.CharacterMenuKey",
             "setting": "Features.CharacterMenu.Key",
             "second": "Features.CharacterMenu.SecondKey",

@@ -5,7 +5,7 @@
 ]]
 
 local TAG = "[GemcowDebug] "
-local DEFAULT_KEY = "F9"
+local DEFAULT_KEY = "PAUSE"
 -- The first ones only look, so they can start before the other mods have. The rest listen for keys or follow the game's
 -- functions, so they wait for Matrix.
 local FIRST = { "SceneLogger", "CursorLogger" }

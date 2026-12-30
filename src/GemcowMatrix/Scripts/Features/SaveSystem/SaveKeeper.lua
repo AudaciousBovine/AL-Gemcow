@@ -21,6 +21,7 @@
       It keeps a copy of that one, unless we have it already.
     - SaveKeeper.Resume(playthrough, playtime) is for when an older save is about to be loaded, so your playtime goes on
       from what it was then.
+    - SaveKeeper.Playing() is the name of the playthrough you're in.
     - SaveKeeper.Playtime() is how long you've played this playthrough, in seconds, or nothing if it isn't counting.
     CatchUp and KeepBeforeLoading go inside SaveFiles.Safely.
 ]]
@@ -273,6 +274,8 @@ function SaveKeeper.KeepBeforeLoading(playthrough)
 end
 
 function SaveKeeper.NameNext(name, folder) naming = name and { Name = name, Folder = folder } end
+
+function SaveKeeper.Playing() return (Loaded()) end
 
 function SaveKeeper.KeepAsQuick(onKept) onQuick = onKept end
 

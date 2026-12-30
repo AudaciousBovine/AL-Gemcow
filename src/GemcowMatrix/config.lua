@@ -86,6 +86,11 @@ return {
             -- Saves right away, without asking for a name. It keeps the newest 3 of those.
             QuickSaveKey = "F5",
             SecondQuickSaveKey = "NONE",
+
+            -- Loads the newest quick save of the playthrough you're in, right away and without asking. Anything you
+            -- haven't saved is lost.
+            QuickLoadKey = "F9",
+            SecondQuickLoadKey = "NONE",
         },
 
         -- Shows the mod's keycaps and your real keys in the game's own hints, such as the list in the corner.

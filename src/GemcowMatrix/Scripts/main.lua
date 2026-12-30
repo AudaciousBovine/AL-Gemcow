@@ -43,6 +43,7 @@ local FEATURES = {
     "Features.SaveSystem.SaveBackup", -- before SaveKeeper, which waits for it
     "Features.SaveSystem.SaveKeeper",
     "Features.SaveSystem.QuickSave",
+    "Features.SaveSystem.QuickLoad",
     "Features.SaveSystem.SaveMenu",
 }
 
@@ -50,7 +51,7 @@ local FEATURES = {
 local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys",
     MenuKeys = "MainMenu", GameSettingsPage = "MainMenu", PauseMenu = "MainMenu",
     SaveMenu = "MainMenu", SaveBackup = "SaveSystem", SaveKeeper = "SaveSystem",
-    QuickSave = "SaveSystem" }
+    QuickSave = "SaveSystem", QuickLoad = "SaveSystem" }
 
 local CONTROLLER = "BP_GCMCPlayerController_C"
 

@@ -7,7 +7,7 @@ return {
     Enabled = true,
 
     -- Press this when something looks off.
-    MarkKey = "F9",
+    MarkKey = "PAUSE", -- Pause/Break
 
     Features = {
         -- Writes where you are and what's open to the log when you press the key.

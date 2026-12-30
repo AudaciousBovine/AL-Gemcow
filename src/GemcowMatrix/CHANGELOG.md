@@ -96,6 +96,7 @@
 - Keeps its own copy of every save, in a `GemcowSaves` folder with one folder for each playthrough. Pressing Save Game makes a new save instead of replacing the last one, there's a daily save for every day, and it keeps the newest 3 automatic ones.
 - Save Game asks what to call the save. The name starts as the day and time, like Day 72 Morning, so pressing Enter is enough. If you've used that name before, it asks before replacing that save.
 - F5 makes a quick save, without asking for a name. The newest 3 are kept, and a notification says if it saved or if you can't right now. The key can be changed on Key Bindings.
+- F9 loads the newest quick save of the playthrough you're in, right away and without asking. It never loads another kind of save, and it's blocked wherever you can't save.
 - Load Game is our own screen now, from the main menu and the pause menu. Each playthrough has a card, last played first, with its difficulty, day, funds, licence, Codex, when you last played it and for how long. Click one to see all of its saves: main, daily, automatic and quick ones.
 - From the pause menu, Load Game opens on the playthrough you're in. Return goes to the others.
 - The mouse wheel scrolls the playthroughs from anywhere on the screen, not only while you point at a card.

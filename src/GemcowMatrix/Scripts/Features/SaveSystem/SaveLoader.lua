@@ -5,6 +5,7 @@
 
     - SaveLoader.Load(playthrough, note) loads one. Note is from SaveNotes.
     - SaveLoader.LoadLatest() loads the newest save there is. Gives back false if we don't have any.
+    - SaveLoader.IsBusy() is whether the game is still saving or loading, so nothing can be loaded yet.
     - SaveLoader.IsLoading() is whether it's in the middle of that, since the game's Load Game window opens for it.
 
     Nothing is written over until there's a copy of it. If anything goes wrong it stops with an error, and nothing
@@ -23,7 +24,14 @@ local SAFETY = "/Script/GCMC.Default__GCMCSaveSafetySubsystem"
 
 local isLoading = false
 
-local function IsBusy(starter)
+local function Starter()
+    local starter = FindFirstOf(STARTER)
+    if not Pieces.IsReal(starter) then error("the part of the game that loads saves wasn't found", 0) end
+    return starter
+end
+
+function SaveLoader.IsBusy()
+    local starter = Starter()
     return starter.TransitionRequested or not StaticFindObject(SAFETY):CanChangeWorld(starter)
 end
 
@@ -56,9 +64,8 @@ end
 function SaveLoader.IsLoading() return isLoading end
 
 function SaveLoader.Load(playthrough, note)
-    local starter = FindFirstOf(STARTER)
-    if not Pieces.IsReal(starter) then error("the part of the game that loads saves wasn't found", 0) end
-    if IsBusy(starter) then error("the game is still saving or loading", 0) end
+    local starter = Starter()
+    if SaveLoader.IsBusy() then error("the game is still saving or loading", 0) end
     SaveFiles.Safely(function()
         local from = SaveNotes.FolderOf(playthrough) .. note.Folder
         if SaveFiles.IsSame(from, playthrough) then return end -- it's there already
