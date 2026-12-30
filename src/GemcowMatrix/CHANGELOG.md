@@ -40,7 +40,7 @@
 - Hold "Space" to unlock a Display Cabinet, or the Ability, Shop Upgrade or Tool Upgrade you're pointing at.
 - At an Ore Seller, "Space" inspects an Ore, then puts it back.
 - At a Display Cabinet, "Space" chooses an Exhibit for the slot you've selected or are pointing at, or replaces the one that's there, and displays the item you've selected.
-- When the game asks if you're sure, such as before discarding an Ore, "Space" presses Confirm and "Get Up" presses Cancel.
+- When the game asks if you're sure, such as before discarding an Ore, "Space" presses Confirm, and "Get Up" or the key for closing tutorials, called Dismiss now, presses Cancel. Confirm goes by your Continue key.
 - While Faceting, "Space" opens Choose Cut and picks the cut you've selected, and "Shift + Space" presses Start Faceting. Choose Another Raw Stone is called Change Stone, and shows your "Get Up" key.
 - "Shift + Space" delivers, sells, buys, places a gem in a Stele, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
 - They use what you've selected, or else what you're pointing at. Ore Sellers go by what you're pointing at first.
@@ -79,6 +79,8 @@
 - A language bar in the bottom right corner changes the game's language from any of our menus. QQ and Discord are smaller, and in the bottom left corner now.
 - The pause menu matches the main menu now, with the same look and order, and slightly bigger buttons in the middle of the screen. Report a Problem and Save Folder aren't on it anymore.
 - The pause menu shows the save you're playing, with its name, day and time, difficulty, funds, licence, how long you've played and how much you've found in the Codex. Licences are in the game's own colour for each rank. Point at the tarot card to see what the difficulty does. You can change or lock the difficulty from there instead of in Settings, with the same cards. Locking it asks first, since it's for good.
+- When the game asks if you're sure, the window has our look too, with your keys on its buttons. Clicking beside it doesn't cancel anymore. Ones that only tell you something have a single OK.
+- Load Game on the pause menu doesn't ask twice anymore. It only asks once you pick a save to load.
 - Leaving from the pause menu says how long ago you last saved.
 - The icons and words can be in the middle of the buttons or at the left. The pause menu and the tabs in Mod Configuration have their own settings for it.
 - With Gemcow Setting, the Mod Configuration menu has the same look, and a red notice above the page says when a restart is needed.

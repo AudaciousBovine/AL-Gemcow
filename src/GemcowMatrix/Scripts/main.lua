@@ -40,6 +40,7 @@ local FEATURES = {
     "Features.MainMenu.MenuKeys",
     "Features.Settings.GameSettingsPage",
     "Features.PauseMenu.PauseMenu",
+    "Features.Questions.GameQuestion",
     "Features.SaveSystem.SaveBackup", -- before SaveKeeper, which waits for it
     "Features.SaveSystem.SaveKeeper",
     "Features.SaveSystem.QuickSave",
@@ -50,7 +51,7 @@ local FEATURES = {
 -- Features that share one group of settings in config.lua. The rest have their own, with the same name.
 local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys",
     MenuKeys = "MainMenu", GameSettingsPage = "MainMenu", PauseMenu = "MainMenu",
-    SaveMenu = "MainMenu", SaveBackup = "SaveSystem", SaveKeeper = "SaveSystem",
+    GameQuestion = "MainMenu", SaveMenu = "MainMenu", SaveBackup = "SaveSystem", SaveKeeper = "SaveSystem",
     QuickSave = "SaveSystem", QuickLoad = "SaveSystem" }
 
 local CONTROLLER = "BP_GCMCPlayerController_C"

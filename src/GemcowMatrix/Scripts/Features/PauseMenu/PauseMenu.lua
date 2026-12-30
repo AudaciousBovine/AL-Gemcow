@@ -47,10 +47,11 @@ local FRAMES_TO_SETTLE = 2 -- so everything that changed together is only looked
 
 -- Number is the place, from the bottom up, with room for other mods between them. Game is what the game calls it.
 -- Leaves is what the game runs once you've said yes to leaving. HasName is for asking what to call the save first.
+-- Opens is what the game runs after its own question, for skipping that one, since our Load Game asks before it loads.
 local BUTTONS = {
     { Number = 70, Game = "Button_Continue", Icon = "IllustrationHandbook" },
     { Number = 60, Game = "Button_SaveGame", Icon = "Save", HasName = true },
-    { Number = 50, Game = "Button_LoadGame", Icon = "BookCover" },
+    { Number = 50, Game = "Button_LoadGame", Icon = "BookCover", Opens = "SpawnLoadGame" },
     { Number = 30, Game = "Button_Setting", Icon = "Cog" },
     { Number = 20, Game = "Button_TutorialReview_0", Icon = "GraduateCap" },
     { Number = 10, Game = "Button_ExitToMenu", Icon = "Compass", Leaves = "Confirm_Event_ExitToMenu" },
@@ -127,6 +128,12 @@ local function LookFor(info, window)
                 Run(words, function()
                     local now = ByName.Find(path)
                     if not (now and GameClick(now, ITS_CLICK)) then error("the game's button is gone", 0) end
+                end)
+            end
+            if info.Opens and SaveKeeper.IsReady() then
+                return Run(words, function()
+                    local now = shown and shown.Over:Window()
+                    if now then now[info.Opens](now) end
                 end)
             end
             if info.Leaves and AskToLeave(info, words) or info.HasName and AskForName(words, Click) then return end

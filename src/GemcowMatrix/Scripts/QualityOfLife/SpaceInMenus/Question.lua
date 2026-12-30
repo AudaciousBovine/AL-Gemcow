@@ -1,7 +1,7 @@
 --[[
     Question
-    The game's "are you sure" window, such as before an ore is discarded. The key presses Confirm, and Get Up presses
-    Cancel.
+    The game's "are you sure" window, such as before an ore is discarded. Continue presses Confirm, and Dismiss and
+    Get Up press Cancel. GameQuestion has our own look for it, and these still press the game's buttons behind that.
 
     - Question.Use(context) confirms it, and Question.Cancel() cancels it. That one gives back whether it could.
     - Question.Button() and Question.CancelButton() are the buttons those press.

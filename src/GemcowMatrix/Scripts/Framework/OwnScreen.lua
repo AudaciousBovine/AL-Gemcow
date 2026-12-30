@@ -47,9 +47,10 @@ function OwnScreen.New(player, layer)
 end
 
 function OwnScreen:Cover(colour)
-    local shade = Pieces.Block(self:Holder(), colour)
-    shade:SetVisibility(Pieces.VISIBLE) -- so clicks don't go through it
-    Place.Everywhere(self.Canvas, shade):SetZOrder(BEHIND)
+    local owner = self:Holder()
+    for _, piece in ipairs({ Pieces.Block(owner, colour), Pieces.ClickCatcher(owner) }) do
+        Place.Everywhere(self.Canvas, piece):SetZOrder(BEHIND)
+    end
 end
 
 function OwnScreen:Stage(width, height)

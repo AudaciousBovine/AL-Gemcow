@@ -195,6 +195,14 @@ function Pieces.Block(owner, colour)
     return block
 end
 
+-- See-through, and stops clicks from reaching what's behind it. A picture can't, since the game still hears those.
+function Pieces.ClickCatcher(owner)
+    local catcher = Pieces.Plain("Button", owner)
+    catcher.IsFocusable = false
+    catcher:SetBackgroundColor(Style.Colour.Clear)
+    return catcher
+end
+
 -- Picture is a path, or one that's already loaded.
 function Pieces.Picture(owner, picture, colour)
     local image = Pieces.Block(owner, colour)

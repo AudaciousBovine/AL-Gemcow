@@ -58,9 +58,7 @@ function OwnDropdown.List(owner, look)
     local self = setmetatable({ Choices = {}, Frames = 0, Most = look.Most or CONTROL.Most,
         Scroll = OwnScroll.Make(owner) }, List)
     local width = (look.Width or CONTROL.Width) - EDGE * 2
-    self.Behind = Pieces.Plain("Button", owner)
-    self.Behind.IsFocusable = false
-    self.Behind:SetBackgroundColor(Style.Colour.Clear)
+    self.Behind = Pieces.ClickCatcher(owner)
 
     for i, option in ipairs(look.Options) do
         local choice = OwnButton.Make(owner, { Words = option.Name, Kind = "Control", Back = "None",

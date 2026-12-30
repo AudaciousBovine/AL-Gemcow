@@ -1,10 +1,12 @@
 --[[
     Space In Menus
     A key presses the main button of these menus, for what you've selected, or else what you're pointing at. There are
-    two, which can be the same one: Continue for conversations, and Action for the rest. StoreOre uses Action too.
+    two, which can be the same one: Continue for conversations and questions, and Action for the rest. StoreOre uses
+    Action too.
     - By itself: starts work on an ore in the ore box, takes out, repairs and crafts tools, opens the list of what
       you can deliver at the hatch, opens a book in Items, confirms a wait, and presses Continue in dialogue. It
-      never picks an answer. When the game asks if you're sure, it presses Confirm.
+      never picks an answer there. When the game asks if you're sure, Continue presses Confirm, and the game's own key
+      for closing a tutorial, which we call Dismiss, presses Cancel.
       While faceting, it opens the list of cuts, and picks the one you've selected.
       At a display cabinet, it chooses or replaces what's in a slot, and displays an item from the list.
       At an ore seller, it inspects an ore, then puts it back.
@@ -48,6 +50,8 @@ local WHAT = {
 
 -- What each key is called in the settings.
 local CONTINUE, ACTION = "ContinueKey", "ActionKey"
+local DISMISS = { Row = "CloseTutorial", Path = "/Game/AGCMC/Input/InputActions/IA_CloseTutorial.IA_CloseTutorial",
+    Default = "Z" }
 
 function SpaceInMenus.Start(context)
     for _, setting in ipairs({ CONTINUE, ACTION }) do
@@ -97,10 +101,14 @@ function SpaceInMenus.Start(context)
     end
     for menu, file in pairs({ ["Display Cabinet"] = Cabinet, ["Delivery Hatch"] = DeliveryHatch, Dialogue = Continue,
         Items = ReadBook, [Question.NAME] = Question, Wait = ConfirmWait }) do
-        Add(menu == "Dialogue" and CONTINUE or ACTION, false, menu, WHAT[menu], function()
+        Add((file == Continue or file == Question) and CONTINUE or ACTION, false, menu, WHAT[menu], function()
             file.Use(context)
         end, file.Button, file.Line)
     end
+    Actions.Add({
+        What = "Cancelling", In = Question.NAME, Context = context, Row = DISMISS.Row, GameKey = DISMISS.Path,
+        Default = DISMISS.Default, Run = Question.Cancel,
+    })
     Cabinet.Start(context)
     FacetingOptions.Start(context)
 end

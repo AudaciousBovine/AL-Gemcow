@@ -65,6 +65,7 @@ KeyGroups.Game = {
 }
 
 KeyGroups.Names = {
+    CloseTutorial = { Tag = "Keybinds.Dismiss", Info = "Keybinds.Dismiss.Info" },
     QuickMove = { Tag = "Keybinds.QuickTravel" },
     ToolFunction = { Tag = "Keybinds.ConsumableMenu" },
     CycleConsumable = { Tag = "Keybinds.CycleForward" },

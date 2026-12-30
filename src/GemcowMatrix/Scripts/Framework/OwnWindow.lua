@@ -14,6 +14,7 @@
 
 local OwnScreen = require("Framework.OwnScreen")
 local Panel = require("Framework.Panel")
+local Pieces = require("Framework.Pieces")
 local Place = require("Framework.Place")
 
 local OwnWindow = {}
@@ -28,6 +29,7 @@ function OwnWindow.New(player, width, height, layer)
     self.Screen = OwnScreen.New(player, layer)
     local panel
     panel, self.Inside = Panel.Make(self:Holder(), true)
+    Place.Everywhere(self.Inside, Pieces.ClickCatcher(self:Holder())) -- first, so it's under everything that's put in
     self.Slot = Place.From(self.Screen.Canvas, panel, Place.CENTRE, Place.CENTRE, 0, 0, width, height)
     return self
 end

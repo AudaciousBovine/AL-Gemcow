@@ -10,8 +10,8 @@
       the sizes themselves. Angle turns the icon, and WrapAt is how wide a line of its words can be. Hover is what
       pointing at it says. IsHeld is for one that has to be held down for a moment, and fills up while it is.
     - button:Pick(isPicked) shows it as the picked one, for the kinds that can be, such as tabs.
-    - button:Fit() makes one of the Window kind wider if its words need it, and gives back how wide it is. Only works
-      once it's on the screen.
+    - button:Fit(least) makes one of the Window kind wider if its words need it, and gives back how wide it is. Only
+      works once it's on the screen. Least is how wide it has to be anyway, such as to match another one.
     - button:FitTall(least) makes it taller if its words take more lines, or shorter again, and gives back how tall. It
       has to be on the screen too. Least is how tall it has to be anyway.
     - button:SetWords(words) changes them, and button:SetColour(colour) is for one that means something, such
@@ -54,9 +54,9 @@ function OwnButton:Carry(piece, across, edges)
     self.Carried[#self.Carried + 1] = piece
 end
 
-function OwnButton:Fit()
+function OwnButton:Fit(least)
     self.Line:ForceLayoutPrepass() -- so the engine works out its size now
-    local needs = self.Line:GetDesiredSize().X + self.Size.Edge * 2
+    local needs = math.max(self.Line:GetDesiredSize().X + self.Size.Edge * 2, least or 0)
     if needs > self.Width then
         self.Width = math.ceil(needs / Style.STEP) * Style.STEP
         self.Piece:SetWidthOverride(self.Width)
