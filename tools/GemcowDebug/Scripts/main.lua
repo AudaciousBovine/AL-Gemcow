@@ -9,7 +9,8 @@ local DEFAULT_KEY = "PAUSE"
 -- The first ones only look, so they can start before the other mods have. The rest listen for keys or follow the game's
 -- functions, so they wait for Matrix.
 local FIRST = { "SceneLogger", "CursorLogger" }
-local AFTER_MATRIX = { "Mark", "HatchLogger", "KeyLogger", "StateLogger", "GameLogger", "MenuLogger", "TalkLogger" }
+local AFTER_MATRIX = { "Mark", "HatchLogger", "KeyLogger", "StateLogger", "GameLogger", "MenuLogger", "TalkLogger",
+    "QuestionLogger" }
 
 local Shared = require("Shared")
 local Startup = require("Startup")

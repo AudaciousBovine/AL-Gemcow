@@ -31,6 +31,9 @@ return {
         -- Writes each line you can pick in a conversation, and when they change. Lines start with TALK.
         TalkLogger = { Enabled = true },
 
+        -- Writes each yes or no window: its words, its layer and what waits for its buttons. Lines start with QUESTION.
+        QuestionLogger = { Enabled = true },
+
         -- Counts what's still blurry behind the main menu, for the first 20 seconds. Lines start with SCENE.
         SceneLogger = { Enabled = true },
 
