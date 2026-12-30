@@ -26,6 +26,7 @@ local Picture = require("Framework.Picture")
 local Pieces = require("Framework.Pieces")
 local Place = require("Framework.Place")
 local PlaythroughNames = require("Features.SaveSystem.PlaythroughNames")
+local RightClick = require("Framework.RightClick")
 local SaveCard = require("Features.SaveCard.SaveCard")
 local SaveLook = require("Features.SaveCard.SaveLook")
 local SaveRow = require("Features.SaveSystem.SaveRow")
@@ -122,6 +123,7 @@ local function MakeRow(self, note)
         end
     end
     local row = SaveRow.New(self.Owner, look)
+    row.RightClick = RightClick.New()
     self.Rows[row] = note
     return row
 end
@@ -224,30 +226,36 @@ end
 
 function PlaythroughPage:TakeOff() self.Shown:Away() end
 
--- The one under the mouse and the picked one, if they can be deleted. Neither while you're typing, since the same keys
--- are for that then, or while something's being asked.
+-- The one under the mouse, the picked one and the one that was just right clicked, if they can be deleted. None while
+-- you're typing, since the same keys are for that then, or while something's being asked. Last is whether that's so.
 local function RowsToDelete(self)
-    local pointed, picked
-    if self.Card:IsTyping() or self.IsAsking() then return nil end
+    local pointed, picked, clicked
+    local isBusy = self.Card:IsTyping() or self.IsAsking()
     for row, note in pairs(self.Rows) do
-        if row:IsTyping() then return nil end
+        local isClicked = row.RightClick:Look(row.IsOver) -- also while busy, so it doesn't count later
+        isBusy = isBusy or row:IsTyping()
         if note.Kind ~= "Main" then
             pointed = row.IsOver and row or pointed
             picked = note == self.Picked and row or picked
+            clicked = isClicked and row or clicked
         end
     end
-    return pointed, picked
+    if isBusy then return nil, nil, nil, true end
+    return pointed, picked, clicked, false
 end
 
 -- Moves things, and counts as clicked when a save should be deleted.
 function PlaythroughPage:Look(seconds)
     self.CardMove:Look(seconds)
     self.ListFade:Look(seconds)
-    local pointed, picked = RowsToDelete(self)
+    local pointed, picked, clicked, isBusy = RowsToDelete(self)
     if self.PointedHint then self.PointedHint:Show(pointed ~= nil) end
     if self.PickedHint then self.PickedHint:Show(picked ~= nil) end
     local isForPointed, isForPicked = self.PointedKeys:WasPressed(), self.PickedKeys:WasPressed()
-    local row = isForPointed and pointed or isForPicked and picked
+    if isForPointed and not clicked and not isBusy then
+        self.Log("That right click wasn't on a save that can be deleted.")
+    end
+    local row = clicked or isForPicked and picked
     if not row then return false end
     self.OnClick = function() self.OnDelete(self.Rows[row], row.Info.Name) end
     return true
