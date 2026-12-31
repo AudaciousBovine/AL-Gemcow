@@ -39,6 +39,7 @@ local HINTS = {
     InputHint_SeparationSawRotate = { Rows = { BACK } },
     InputHint_SeparationSawTurn = { Rows = { FORWARD } },
     ["InputHint_ToolAdjust1_切换方向"] = { Rows = { BACK } },
+    InputHint_WorkbenchOreDetails = { Rows = { "OreDetails" } },
     InputHint_CycleConsumable = { Also = { "CycleBack" } },
     ["InputHint_仓储检视矿石"] = { Names = { "InspectOre" } }, -- inspecting an ore in the ore box
 }

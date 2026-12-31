@@ -30,6 +30,7 @@ local FEATURES = {
     "QualityOfLife.CycleBack",
     "QualityOfLife.Crouch",
     "QualityOfLife.StoreOre",
+    "QualityOfLife.OreDetails",
     "QualityOfLife.SpaceInMenus",
     "QualityOfLife.DiscardOre",
     "QualityOfLife.OreBoxBar",
@@ -51,6 +52,7 @@ local FEATURES = {
 
 -- Features that share one group of settings in config.lua. The rest have their own, with the same name.
 local SETTINGS = { StoreOre = "ActionHotkeys", SpaceInMenus = "ActionHotkeys", Keycaps = "ActionHotkeys",
+    OreDetails = "ActionHotkeys",
     MenuKeys = "MainMenu", PatchNotes = "MainMenu", GameSettingsPage = "MainMenu", PauseMenu = "MainMenu",
     GameQuestion = "MainMenu", SaveMenu = "MainMenu", SaveBackup = "SaveSystem", SaveKeeper = "SaveSystem",
     QuickSave = "SaveSystem", QuickLoad = "SaveSystem" }

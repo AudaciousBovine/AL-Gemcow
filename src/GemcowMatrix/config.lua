@@ -199,6 +199,11 @@ return {
             -- sells, buys and enjoys. Quick Action is Left Shift, unless you change it in the game's settings.
             ActionKey = "SPACE",
             SecondActionKey = "NONE",
+
+            -- Shows the details of the ore on the Workbench, the same as clicking it. The game's own key for it is
+            -- Space, which is off while these keys are on.
+            OreDetailsKey = "NONE",
+            SecondOreDetailsKey = "NONE",
         },
 
         -- With Quick Action held, discards an ore in the ore box or on the Workbench. The game still asks first.

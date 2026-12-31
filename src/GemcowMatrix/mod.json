@@ -269,6 +269,14 @@
         },
         {
             "type": "key",
+            "name": "Mod.OreDetails",
+            "setting": "Features.ActionHotkeys.OreDetailsKey",
+            "second": "Features.ActionHotkeys.SecondOreDetailsKey",
+            "default": "NONE",
+            "description": "Mod.OreDetails.Info"
+        },
+        {
+            "type": "key",
             "name": "Mod.LeftKey",
             "setting": "Features.SwitchStations.LeftKey",
             "second": "Features.SwitchStations.SecondLeftKey",

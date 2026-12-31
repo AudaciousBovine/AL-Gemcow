@@ -150,6 +150,8 @@
     "Mod.ContinueKey.Info": "Continues a conversation, without ever picking an answer for you. When you're asked if you're sure, it says yes, with Quick Action held too if that changes something, like deleting or discarding.",
     "Mod.ActionKey": "Action",
     "Mod.ActionKey.Info": "Presses the main button for ores and menus. Hold Quick Action too to deliver, sell or buy.",
+    "Mod.OreDetails": "Ore Details",
+    "Mod.OreDetails.Info": "Shows the details of the ore you're working on, the same as clicking it.",
     "Mod.Stations": "Switch Stations",
     "Mod.Stations.Info": "Hotkeys to move to the station on your left or right while sitting.",
     "Mod.LeftKey": "Left Station",

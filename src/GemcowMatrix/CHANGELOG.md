@@ -45,6 +45,7 @@
 - "Shift + Space" delivers, sells, buys, places a gem in a Stele, and enjoys an Indulgence at the Tea Table, so you can't use something up by accident.
 - They use what you've selected, or else what you're pointing at. Ore Sellers go by what you're pointing at first.
 - There are two keys, and they're both "Space" until you change them: Continue for conversations, and Action for the rest.
+- The game's own "Space" for Ore Details at the Workbench is off, so it doesn't get in the way of storing. Ore Details has its own key instead, which is unbound until you pick one. Clicking the ore still shows them too.
 - Buttons show the key that presses them, like Space or Shift + Space, in the menus with a list of items, on the window for an Ore, at the Delivery Hatch and Display Cabinets, when waiting, and beside Continue and Leave in conversations. Hold to Learn and Hold to Upgrade show it too. The Ore window's buttons are wider, so there's room for them, and its longest names are shorter: "Store" and "Store Pieces".
 
 #### Discard Ore
