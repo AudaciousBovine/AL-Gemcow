@@ -16,15 +16,10 @@ local SaveFiles = require("Features.SaveSystem.SaveFiles")
 local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
 local SaveLoader = require("Features.SaveSystem.SaveLoader")
 local SaveNotes = require("Features.SaveSystem.SaveNotes")
-local Text = require("Framework.Localization").Text
 
 local QuickLoad = {}
 
 local attempt
-
-local function Tell(tag)
-    attempt("Showing a notification", function() GameNotice.Show(tag, Text(tag)) end)
-end
 
 local function Newest(playthrough)
     local notes = SaveFiles.Safely(function() return SaveNotes.Read(playthrough) end) or {}
@@ -36,11 +31,13 @@ end
 
 local function Load()
     if QuickSave.IsBusy() or SaveLoader.IsBusy() then return end
-    if not QuickSave.IsAllowed() then return Tell("QuickLoad.Cant") end
+    if not QuickSave.IsAllowed() then return GameNotice.Tell(attempt, "QuickLoad.Cant") end
     local playthrough = SaveKeeper.Playing()
     local note = Newest(playthrough)
-    if not note then return Tell("QuickLoad.None") end
-    if not attempt("Quick loading", function() SaveLoader.Load(playthrough, note) end) then Tell("QuickLoad.Failed") end
+    if not note then return GameNotice.Tell(attempt, "QuickLoad.None") end
+    if not attempt("Quick loading", function() SaveLoader.Load(playthrough, note) end) then
+        GameNotice.Tell(attempt, "QuickLoad.Failed")
+    end
 end
 
 function QuickLoad.Start(context)

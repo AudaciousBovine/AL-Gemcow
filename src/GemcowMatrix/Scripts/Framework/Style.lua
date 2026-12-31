@@ -87,7 +87,8 @@ Style.Hold = { Long = 1.0, Back = 4 }
 -- In seconds, for a button when the mouse goes on it, off it, or presses it.
 Style.Hover = { In = 0.1, Out = 0.15, Press = 0.05 }
 
-local function White(opacity) return { R = 1.0, G = 1.0, B = 1.0, A = opacity } end
+-- White, and how much shows through it. 1 is solid.
+function Style.White(opacity) return { R = 1.0, G = 1.0, B = 1.0, A = opacity } end
 
 -- How see-through a picture is when it's on something that can't be used. It comes out about as dark as the grey words.
 Style.Faded = 0.33
@@ -104,8 +105,8 @@ Style.Colour = {
     Glow = { R = 1.0, G = 0.847, B = 0.533, A = 0.6 }, -- under the mouse, a lighter one
     Pressed = { R = 1.0, G = 0.847, B = 0.533, A = 1.0 },
     Black = { R = 0.0, G = 0.0, B = 0.0, A = 1.0 }, -- behind a frame, so nothing shows through it
-    White = White(1.0),
-    Clear = White(0.0),
+    White = Style.White(1.0),
+    Clear = Style.White(0.0),
 }
 
 -- An on/off switch. Knob is the diamond's outline and Core is its middle. Slide is how many seconds it takes to move.

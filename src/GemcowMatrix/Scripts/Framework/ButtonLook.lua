@@ -34,8 +34,7 @@ local SIDE_LINE, SIDE_LINE_WIDTH, SIDE_LINE_HEIGHT = TEXTURES .. "T_GCMCTitleDec
 local SHORTEST_SIDE_LINE = 40 -- any less room than that, and there are none
 local SIDE_LINE_COLOUR = { R = 1.0, G = 0.847, B = 0.533, A = 0.5 }
 local GLOW_EDGES = { Left = 4, Top = 4, Right = 4, Bottom = 4 }
-local function White(opacity) return { R = 1.0, G = 1.0, B = 1.0, A = opacity } end
-local BACKGROUND_COLOUR, LINE_COLOUR = White(0.7), White(0.5)
+local BACKGROUND_COLOUR, LINE_COLOUR = Style.White(0.7), Style.White(0.5)
 
 local function AddBack(layers, owner, back)
     if back == "None" then return nil end

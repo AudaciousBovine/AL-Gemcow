@@ -25,7 +25,7 @@ local BACK, LINE, DIAMOND = TEXTURES .. "T_GFGradient_Black_Center", TEXTURES ..
     TEXTURES .. "T_WindowRec_New"
 -- The fade is a fifth of the picture on each side. It stays this wide on any size, so the middle is good to read on.
 local FADE, FADE_PART = 40, { Left = 0.2, Top = 0.0, Right = 0.2, Bottom = 0.0 }
-local BACK_COLOUR, LINE_COLOUR = { R = 1.0, G = 1.0, B = 1.0, A = 0.75 }, { R = 1.0, G = 1.0, B = 1.0, A = 0.5 }
+local BACK_COLOUR, LINE_COLOUR = Style.White(0.75), Style.White(0.5)
 local LINE_HEIGHT = 2
 local BLUR, BLUR_EDGES = 3.0, { Left = FADE, Top = LINE_HEIGHT, Right = FADE, Bottom = LINE_HEIGHT }
 local DIAMOND_SIZE, DIAMOND_UP = 25, -14.5 -- so it sits on the line

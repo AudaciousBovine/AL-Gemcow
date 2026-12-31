@@ -16,7 +16,6 @@ local ExtraKeyRows = require("Framework.ExtraKeyRows")
 local GameNotice = require("Framework.GameNotice")
 local Pieces = require("Framework.Pieces")
 local SaveKeeper = require("Features.SaveSystem.SaveKeeper")
-local Text = require("Framework.Localization").Text
 
 local QuickSave = {}
 
@@ -32,14 +31,10 @@ QuickSave.WHERE = {
 local attempt
 local waiting -- the one that's being saved
 
-local function Tell(tag)
-    attempt("Showing a notification", function() GameNotice.Show(tag, Text(tag)) end)
-end
-
 local function Stop(tag)
     waiting = nil
     SaveKeeper.KeepAsQuick(nil)
-    Tell(tag)
+    GameNotice.Tell(attempt, tag)
 end
 
 local function Saver()
@@ -60,7 +55,7 @@ end
 
 local function Save()
     if QuickSave.IsBusy() then return end
-    if not QuickSave.IsAllowed() then return Tell("QuickSave.Cant") end
+    if not QuickSave.IsAllowed() then return GameNotice.Tell(attempt, "QuickSave.Cant") end
     local mine = {}
     waiting = mine
     SaveKeeper.KeepAsQuick(function() Stop("QuickSave.Saved") end)

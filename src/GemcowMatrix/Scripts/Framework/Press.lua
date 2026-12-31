@@ -4,13 +4,11 @@
     whether it could be pressed. It can't if the button isn't showing or is greyed out.
 ]]
 
-local ByName = require("Framework.ByName")
+local GameClick = require("Framework.GameClick")
 local Pieces = require("Framework.Pieces")
 
 return function(button)
     if not Pieces.IsReal(button) or not button:IsVisible() or not button.Button:GetIsEnabled() then return false end
-    local name = ByName.ClickOn(button, "OnButtonClickedEvent")
-    if not name then error("the game's button has no click") end
-    button[name](button)
+    if not GameClick(button, "OnButtonClickedEvent") then error("the game's button has no click") end
     return true
 end
