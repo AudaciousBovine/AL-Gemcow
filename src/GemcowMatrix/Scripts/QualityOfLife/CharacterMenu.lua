@@ -9,8 +9,8 @@
 
 local Actions = require("Framework.Actions")
 local ExtraKeyRows = require("Framework.ExtraKeyRows")
-local Follow = require("Framework.Follow")
 local GameKeys = require("Framework.GameKeys")
+local KeepFollowing = require("Framework.KeepFollowing")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
 
@@ -81,11 +81,9 @@ function CharacterMenu.Start(context)
         Pieces.Load(KEY_LIST):UnmapKey(Pieces.Load(ITEMS.Input), { KeyName = FName(OLD_KEY) })
     end
 
+    KeepFollowing("the character menu", { [WINDOW_CLASS] = { CustomDestroy = OnClosed } }, context.Attempt)
+
     local function OnArrive()
-        context.Attempt("Following the character menu", function()
-            Pieces.Class(WINDOW_CLASS) -- so it's loaded, since it can't be followed until then
-            Follow(WINDOW_CLASS, "CustomDestroy", OnClosed, context.Attempt)
-        end)
         context.Attempt("Freeing " .. OLD_KEY, function()
             FreeOldKey()
             if not context.Active() then return end

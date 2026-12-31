@@ -8,7 +8,7 @@
 ]]
 
 local ByName = require("Framework.ByName")
-local Follow = require("Framework.Follow")
+local KeepFollowing = require("Framework.KeepFollowing")
 local Pieces = require("Framework.Pieces")
 local Press = require("Framework.Press")
 local TopBar = require("Framework.TopBar")
@@ -129,15 +129,10 @@ function OreBoxBar.Start(context)
         if mine then mine:SetSelected(isSelected:get()) end
     end
 
-    local function Connect()
-        Attempt("Following the ore box's bar", function()
-            Follow(BOX_CLASS, "UpdateLevel_AutoArrange", DrawSoon, Attempt) -- when it opens, and after an upgrade
-            Follow(Pieces.BUTTON_CLASS, "OnButtonClickedEvent", OnClick, Attempt)
-            Follow(Pieces.BUTTON_CLASS, "SetSelected", OnSelected, Attempt)
-        end)
-    end
-    require("Framework.State.State").OnArrive(Connect)
-    ExecuteInGameThread(Connect)
+    KeepFollowing("the ore box's bar", {
+        [BOX_CLASS] = { UpdateLevel_AutoArrange = DrawSoon }, -- when it opens, and after an upgrade
+        [Pieces.BUTTON_CLASS] = { OnButtonClickedEvent = OnClick, SetSelected = OnSelected },
+    }, Attempt)
 
     OreBoxBar.OnSettingsChanged = function()
         if context.Active() then return end

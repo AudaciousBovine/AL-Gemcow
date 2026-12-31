@@ -12,11 +12,10 @@
 ]]
 
 local ByName = require("Framework.ByName")
-local Follow = require("Framework.Follow")
+local KeepFollowing = require("Framework.KeepFollowing")
 local Pieces = require("Framework.Pieces")
 local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
 local QuestionKind = require("Framework.QuestionKind")
-local State = require("Framework.State.State")
 
 local Question = {}
 
@@ -76,14 +75,7 @@ end
 function Question.Cancel() return Answer("Button_Cancel") end
 
 function Question.Start(context)
-    local function Connect()
-        context.Attempt("Following the game's questions, for the keys", function()
-            Pieces.Class(CLASS) -- so it's loaded, since it can't be followed until then
-            Follow(CLASS, "Construct", OnOpens, context.Attempt)
-        end)
-    end
-    State.OnArrive(Connect)
-    ExecuteInGameThread(Connect)
+    KeepFollowing("the game's questions, for the keys", { [CLASS] = { Construct = OnOpens } }, context.Attempt)
 end
 
 return Question

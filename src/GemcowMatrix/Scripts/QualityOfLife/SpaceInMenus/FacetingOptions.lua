@@ -10,7 +10,7 @@
     - FacetingOptions.Start(context) gives that its shorter name, before you see it.
 ]]
 
-local Follow = require("Framework.Follow")
+local KeepFollowing = require("Framework.KeepFollowing")
 local Pieces = require("Framework.Pieces")
 local PressOnce = require("QualityOfLife.SpaceInMenus.PressOnce")
 local State = require("Framework.State.State")
@@ -51,14 +51,7 @@ function FacetingOptions.Start(context)
         button.Text = FText(name) -- so the game keeps it if it draws the button again
         Pieces.ChangeText(button.WBP_GCMCText_1, name)
     end
-    local function Connect()
-        context.Attempt("Following the faceting screen", function()
-            Pieces.Class(CLASS) -- so it's loaded, since it can't be followed until then
-            Follow(CLASS, "Construct", OnMade, context.Attempt)
-        end)
-    end
-    State.OnArrive(Connect)
-    ExecuteInGameThread(Connect)
+    KeepFollowing("the faceting screen", { [CLASS] = { Construct = OnMade } }, context.Attempt)
 end
 
 return FacetingOptions

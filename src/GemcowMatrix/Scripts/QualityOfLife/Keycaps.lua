@@ -11,7 +11,7 @@
 ]]
 
 local Actions = require("Framework.Actions")
-local Follow = require("Framework.Follow")
+local KeepFollowing = require("Framework.KeepFollowing")
 local Keycap = require("Framework.Keycap")
 local OreCard = require("Framework.OreCard")
 local Pieces = require("Framework.Pieces")
@@ -22,14 +22,9 @@ local Keycaps = {}
 
 local IsReal = Pieces.IsReal
 local ITEM_PAGE_CLASS = "/Game/AGCMC/CharacterAndItem/Pages/WBP_CharacterPage_Inventory.WBP_CharacterPage_Inventory_C"
-local CHANGES = { -- what the game runs when it changes the buttons in each window
-    { ITEM_PAGE_CLASS, "AddItemFunctionButton_Public", "ItemLine_Click", "ShowItem3D" },
-    { "/Game/AGCMC/Narrative/WBP_Dialogue.WBP_Dialogue_C", "UpdateNode", "OnTypewriterFinished_Event" },
-    -- One that's being made isn't in the conversation yet.
-    { "/Game/AGCMC/Narrative/WBP_DlgOption.WBP_DlgOption_C", "Initialize", IsEarly = true },
-    { "/Game/AGCMC/Narrative/Request/WBP_QuestDetail.WBP_QuestDetail_C", "Update" },
-}
--- One that fades out too, but doesn't say so by itself.
+local CONVERSATION_CLASS = "/Game/AGCMC/Narrative/WBP_Dialogue.WBP_Dialogue_C"
+local OPTION_CLASS = "/Game/AGCMC/Narrative/WBP_DlgOption.WBP_DlgOption_C"
+local QUEST_CLASS = "/Game/AGCMC/Narrative/Request/WBP_QuestDetail.WBP_QuestDetail_C"
 local FACETING_CLASS = "/Game/AGCMC/OreAndGem/FacetTable/WBP_Facet_SelectMethod.WBP_Facet_SelectMethod_C"
 local ORE_CARD_CLASS = "/Game/AGCMC/OreAndGem/WBP_InfoClickOre.WBP_InfoClickOre_C"
 
@@ -123,27 +118,24 @@ function Keycaps.Start(context)
         LookSoon()
     end
 
-    local function Connect()
-        for _, change in ipairs(CHANGES) do
-            Attempt("Following a window's buttons", function()
-                Pieces.Class(change[1]) -- so it's loaded, since it can't be followed until then
-                for i = 2, #change do Follow(change[1], change[i], change.IsEarly and LookSoon or Look, Attempt) end
-            end)
-        end
-        Pieces.Class(FACETING_CLASS)
-        Follow(FACETING_CLASS, "CustomDestroy", function(screen) closing = screen:GetAddress() end, Attempt)
-        Pieces.Class(ORE_CARD_CLASS)
+    -- This one fades out too, but doesn't say so by itself.
+    local function OnFacetingCloses(screen) closing = screen:GetAddress() end
+
+    -- What the game runs when it changes the buttons in each window.
+    KeepFollowing("the windows with keys on their buttons", {
+        [ITEM_PAGE_CLASS] = { AddItemFunctionButton_Public = Look, ItemLine_Click = Look, ShowItem3D = Look },
+        [CONVERSATION_CLASS] = { UpdateNode = Look, OnTypewriterFinished_Event = Look },
+        [OPTION_CLASS] = { Initialize = LookSoon }, -- one that's being made isn't in the conversation yet
+        [QUEST_CLASS] = { Update = Look },
+        [FACETING_CLASS] = { CustomDestroy = OnFacetingCloses },
         -- The small ores' button comes later than the others, once the card has worked out which ones are small.
-        for _, name in ipairs({ "EnableInteraction", "OnSmallDepositInfoReady" }) do
-            Follow(ORE_CARD_CLASS, name, OnCardReady, Attempt)
-        end
-        Follow(ORE_CARD_CLASS, "Construct", OnCardMade, Attempt)
-        LookSoon()
-    end
+        [ORE_CARD_CLASS] = { Construct = OnCardMade, EnableInteraction = OnCardReady,
+            OnSmallDepositInfoReady = OnCardReady },
+    }, Attempt)
 
     State.Follow(Look)
-    State.OnArrive(function() Attempt("Following the item list", Connect) end)
-    ExecuteInGameThread(function() Attempt("Following the item list", Connect) end)
+    State.OnArrive(LookSoon)
+    ExecuteInGameThread(LookSoon)
 
     Keycaps.OnSettingsChanged, Keycaps.Look = LookSoon, LookSoon
 end

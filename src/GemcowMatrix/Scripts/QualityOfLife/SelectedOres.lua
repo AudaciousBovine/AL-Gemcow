@@ -12,8 +12,8 @@
 ]]
 
 local Actions = require("Framework.Actions")
-local Follow = require("Framework.Follow")
 local GameKeys = require("Framework.GameKeys")
+local KeepFollowing = require("Framework.KeepFollowing")
 local KeptOres = require("Framework.KeptOres")
 local OreBox = require("QualityOfLife.SpaceInMenus.OreBox")
 local Pieces = require("Framework.Pieces")
@@ -239,14 +239,6 @@ function SelectedOres.Start(context)
         if context.Active() then WarnAboutKept(box, isSelection) end
     end
 
-    local function Connect()
-        Attempt("Following what's selected in the ore box", function()
-            Follow(BOX_CLASS, "SelectionBegin", OnOpened, Attempt)
-            Follow(BOX_CLASS, "SelectionCountChanged", OnCount, Attempt)
-            Follow(BOX_CLASS, "RequestDiscardOres", OnDiscardAsked, Attempt)
-            Follow(QUESTION_CLASS, "Button_Confirm", OnQuestionConfirmed, Attempt)
-        end)
-    end
     -- The keys for one ore ask these first. They give back whether they did something.
     local function ForSelection(run)
         return function(box)
@@ -257,8 +249,12 @@ function SelectedOres.Start(context)
     end
     OreBox.ForSelection.Button_Sell = ForSelection(function(box) AskToSell(context, box) end)
     OreBox.ForSelection.Button_Discard = ForSelection(function(box) box:RequestDiscardOres(true) end)
-    State.OnArrive(Connect)
-    ExecuteInGameThread(Connect)
+    KeepFollowing("what's selected in the ore box", {
+        [BOX_CLASS] = {
+            SelectionBegin = OnOpened, SelectionCountChanged = OnCount, RequestDiscardOres = OnDiscardAsked,
+        },
+        [QUESTION_CLASS] = { Button_Confirm = OnQuestionConfirmed },
+    }, Attempt)
 
     SelectedOres.OnSettingsChanged = function()
         if not context.Active() then Forget() end

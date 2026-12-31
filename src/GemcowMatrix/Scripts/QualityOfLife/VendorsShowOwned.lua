@@ -8,13 +8,12 @@
 
 local ByName = require("Framework.ByName")
 local Found = require("Framework.Found")
+local KeepFollowing = require("Framework.KeepFollowing")
 local Localization = require("Framework.Localization")
-local State = require("Framework.State.State")
 
 local VendorsShowOwned = {}
 
 local PAGE_CLASS = "/Game/AGCMC/CharacterAndItem/Pages/WBP_CharacterPage_Inventory.WBP_CharacterPage_Inventory_C"
-local ROW_FUNCTION = PAGE_CLASS .. ":BindVirtualRow"
 
 -- The game's own names. The long endings belong to the game and could change with an update.
 local ITEM_FIELD = "Data_17_B034672D4F65A1A6CEF7DFB95097F2B0"
@@ -24,8 +23,6 @@ local HEADING_WIDGET = "WBP_GCMCText_1"
 local CRAFT_STATE = 5
 
 local gameHeading, ourHeading -- the game's "Quantity", and what we changed it to
-
-local hookedAddress
 
 local function SetText(textWidget, text)
     local library = StaticFindObject("/Script/Engine.Default__KismetTextLibrary")
@@ -91,8 +88,8 @@ function VendorsShowOwned.Start(context)
         return ok
     end
 
-    local function OnRow(pageParam, rowParam)
-        local page, row = pageParam:get(), rowParam:get()
+    local function OnRow(page, rowParam)
+        local row = rowParam:get()
         if not (page:IsValid() and row:IsValid()) then return end
 
         local settings = context.Active()
@@ -103,18 +100,7 @@ function VendorsShowOwned.Start(context)
         end
     end
 
-    local function Connect()
-        local fn = StaticFindObject(ROW_FUNCTION)
-        if not (fn and fn:IsValid()) or fn:GetAddress() == hookedAddress then return end
-        RegisterHook(ROW_FUNCTION, function(page, row)
-            Attempt("Reading a row", function() OnRow(page, row) end)
-        end)
-        hookedAddress = fn:GetAddress()
-    end
-
-    -- The list only exists once a save is loaded, so connect each time the player takes control.
-    State.OnArrive(function() Attempt("Following the item list", Connect) end)
-    ExecuteInGameThread(function() Attempt("Following the item list", Connect) end)
+    KeepFollowing("the item list", { [PAGE_CLASS] = { BindVirtualRow = OnRow } }, Attempt)
 end
 
 return VendorsShowOwned

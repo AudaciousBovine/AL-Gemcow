@@ -14,14 +14,12 @@
 
 local Actions = require("Framework.Actions")
 local ByName = require("Framework.ByName")
-local Follow = require("Framework.Follow")
 local GameClick = require("Framework.GameClick")
+local KeepFollowing = require("Framework.KeepFollowing")
 local OverGame = require("Framework.OverGame")
 local OwnQuestion = require("Framework.OwnQuestion")
-local Pieces = require("Framework.Pieces")
 local QuestionKeys = require("Framework.QuestionKeys")
 local QuestionKind = require("Framework.QuestionKind")
-local State = require("Framework.State.State")
 local Text = require("Framework.Localization").Text
 local WhenGone = require("Framework.WhenGone")
 
@@ -111,21 +109,14 @@ end
 
 function GameQuestion.Start(context)
     attempt, log, isActive = context.Attempt, context.Log, context.Active
-    -- Made once, since Follow goes by the function it's given to tell if it's connected.
-    for _, info in ipairs(WINDOWS) do info.OnOpens = function(window) OnOpens(window, info) end end
-    local function Connect()
-        attempt("Following the game's questions", function()
-            for _, info in ipairs(WINDOWS) do
-                Pieces.Class(info.Class) -- so it's loaded, since it can't be followed until then
-                Follow(info.Class, "Construct", info.OnOpens, attempt)
-                for _, name in ipairs({ YES, NO, "Button_Background", "Esc_Handle" }) do
-                    Follow(info.Class, name, OnAnswered, attempt)
-                end
-            end
-        end)
+    local windows = {}
+    for _, info in ipairs(WINDOWS) do
+        windows[info.Class] = {
+            Construct = function(window) OnOpens(window, info) end,
+            [YES] = OnAnswered, [NO] = OnAnswered, Button_Background = OnAnswered, Esc_Handle = OnAnswered,
+        }
     end
-    State.OnArrive(Connect)
-    ExecuteInGameThread(Connect)
+    KeepFollowing("the game's questions", windows, attempt)
 end
 
 return GameQuestion

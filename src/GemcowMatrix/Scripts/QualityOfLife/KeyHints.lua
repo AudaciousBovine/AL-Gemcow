@@ -9,9 +9,9 @@
 
 local Actions = require("Framework.Actions")
 local ByName = require("Framework.ByName")
-local Follow = require("Framework.Follow")
 local GameKeys = require("Framework.GameKeys")
 local HeldTool = require("Framework.HeldTool")
+local KeepFollowing = require("Framework.KeepFollowing")
 local Keycap = require("Framework.Keycap")
 local KeyGroups = require("Framework.KeyGroups")
 local Pieces = require("Framework.Pieces")
@@ -244,20 +244,14 @@ function KeyHints.Start(context)
         end)
     end
 
-    local function Connect()
-        context.Attempt("Following the key hints", function()
-            Pieces.Class(HINT_CLASS) -- so it's loaded, since it can't be followed until then
-            for _, name in ipairs({ "Init", "DisplayResolvedHint" }) do
-                Follow(HINT_CLASS, name, OnFilled, context.Attempt)
-            end
-            Pieces.Class(DRILL_CLASS)
-            Follow(DRILL_CLASS, "SetDrillHints", function(drill)
-                if context.Active() then SwapDrillHints(drill) end
-            end, context.Attempt)
-        end)
+    local function OnDrillHints(drill)
+        if context.Active() then SwapDrillHints(drill) end
     end
-    ExecuteInGameThread(Connect)
-    State.OnArrive(Connect)
+
+    KeepFollowing("the key hints", {
+        [HINT_CLASS] = { Init = OnFilled, DisplayResolvedHint = OnFilled },
+        [DRILL_CLASS] = { SetDrillHints = OnDrillHints },
+    }, context.Attempt)
 
     -- Keys can only be changed in the menu.
     local wasInSystem = false

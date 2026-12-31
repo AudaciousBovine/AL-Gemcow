@@ -24,7 +24,7 @@ GROUPS = {
         "Images",
     "Fades, movement and waiting": "Fade FadeShow FadeSwap Slide Soon WhenGone WhenSharp",
     "The game: what's going on, and finding things": "State/State State/Places State/Menus State/Watch ByName Found "
-        "Follow GameClick Press GameSettings HeldTool Conversation OreCard KeptOres CurrentSave",
+        "Follow KeepFollowing GameClick Press GameSettings HeldTool Conversation OreCard KeptOres CurrentSave",
     "Files, settings and mods": "Files Json ModsFolder OpenFolder OurSettings Startup",
     "Frames, for Bezel": "Frames Looks Frames/Styles Frames/Label Frames/Colours Frames/LiningUp Frames/Preview",
 }
