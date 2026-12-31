@@ -22,6 +22,8 @@
     - button:KeyFor(heard, canPress) is for keys that press it too. It goes in the list for OwnButton.Watch along with
       the button. Heard is from Presses.Any, and canPress() is whether they work right now.
     - button.StaysDown keeps it pressed while it's true, and button:Tap() shows it being pressed for a moment.
+    - button.IsOver is whether the mouse is on it, from the last look. It's false for one that's greyed out, and
+      button.IsPointed is for those too.
     - button.Piece is what goes on the screen. button:Enable(false) greys it out, and button:Enable(true) undoes that.
     - OwnButton.Watch(owner, buttons, player, attempt, onProblem) lights them up and notices clicks, for as long as the
       owner is on the screen. Start it once the owner is there. The engine can't tell a script that a plain button was
@@ -32,6 +34,7 @@
 
 local ButtonLook = require("Framework.ButtonLook")
 local ByName = require("Framework.ByName")
+local MouseOn = require("Framework.MouseOn")
 local Pieces = require("Framework.Pieces")
 local Style = require("Framework.Style")
 
@@ -48,7 +51,8 @@ local function Colour(colour) return { SpecifiedColor = colour, ColorUseRule = 0
 function OwnButton.Make(owner, look)
     local size = type(look.Kind) == "table" and look.Kind or Style.Button[look.Kind or "Menu"]
     local self = setmetatable({ OnClick = look.OnClick, Size = size, Width = look.Width or size.Width, IsOn = true,
-        IsPicked = false, Light = 0, Grown = 0, Held = 0, LooksPushed = false, Carried = {}, Filled = 0 }, OwnButton)
+        IsPicked = false, Light = 0, Grown = 0, Held = 0, LooksPushed = false, Carried = {}, Filled = 0,
+        Mouse = MouseOn.New() }, OwnButton)
     ButtonLook.Draw(self, owner, look)
     return self
 end
@@ -182,10 +186,11 @@ end
 -- One look at the mouse. Gives back true if it was just clicked: held down here, then let go while still on it.
 -- IsInside is for when the mouse is on something that's on top of it, so it still lights up.
 function OwnButton:Look(seconds, isInside)
-    local isOver = self.IsOn and self.Button:IsHovered()
+    local isPointed = self.Mouse:Look(self.Button)
+    local isOver = self.IsOn and isPointed
     local isDown = (isOver or self.WasDown) and self.IsOn and self.Button:IsPressed() or false
     local isClicked = self.WasDown and not isDown and isOver
-    self.WasDown, self.IsOver = isDown, isOver
+    self.WasDown, self.IsOver, self.IsPointed = isDown, isOver, isPointed
     self:Draw(isOver or isInside, isDown and isOver, seconds)
     if self.Filling then return self:Fill(isDown and isOver, seconds) end
     return isClicked

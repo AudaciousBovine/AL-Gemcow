@@ -165,7 +165,7 @@ function SettingRow.Button(owner, look)
     function row.Enable(_, isOn) button:Enable(isOn) end
     function row:Look(seconds)
         local clicked = button:Look(seconds) and button or nil
-        local isOver = button.Button:IsHovered()
+        local isOver = button.IsPointed
         local isNew = isOver and not self.WasOver
         self.WasOver = isOver
         return clicked, isNew
@@ -214,6 +214,7 @@ function SettingRow:Enable(isOn)
     if self.Reset then self.Reset:Enable(isOn) end
     if self.Control.Catcher then
         self.Control.Catcher:SetVisibility(isOn and Pieces.VISIBLE or Pieces.HIDDEN)
+        self.Button.Button = isOn and self.Control or self.Under -- the catcher can't notice the mouse while it's hidden
     end
 end
 
@@ -231,7 +232,7 @@ function SettingRow:Look(seconds)
     end
     if self.Button:Look(seconds, isInside) and self.OnClick then clicked = self end
     if not self.Control.Parts then self.Control.Button:Draw(self.Button.IsOver, self.Button.WasDown, seconds) end
-    local isOver = self.Button.Light == 1 or not self.IsOn and self.Under:IsHovered()
+    local isOver = self.Button.Light == 1 or not self.IsOn and self.Button.IsPointed
     local isNew = isOver and not self.WasOver
     self.WasOver = isOver
     return clicked, isNew

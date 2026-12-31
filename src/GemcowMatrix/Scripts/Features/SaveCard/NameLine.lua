@@ -11,6 +11,7 @@
 ]]
 
 local Icons = require("Framework.Icons")
+local MouseOn = require("Framework.MouseOn")
 local OwnButton = require("Framework.OwnButton")
 local Pieces = require("Framework.Pieces")
 local ScrollWords = require("Framework.ScrollWords")
@@ -45,7 +46,7 @@ local function ShowBox(self)
 end
 
 function NameLine.New(owner, look)
-    local self = setmetatable({ Owner = owner, Info = look }, NameLine)
+    local self = setmetatable({ Owner = owner, Info = look, Mouse = MouseOn.New() }, NameLine)
     self.Piece = Pieces.Plain("SizeBox", owner)
     self.Piece:SetWidthOverride(look.Width)
     self.Piece:SetVisibility(Pieces.VISIBLE) -- so it notices the mouse, for a long name
@@ -73,7 +74,7 @@ function NameLine:Look(seconds)
         if ended == "Keep" then Keep(self) elseif ended == "Stop" then self:Cancel() end
         return false
     end
-    self.Words:Look(seconds, self.Piece:IsHovered())
+    self.Words:Look(seconds, self.Mouse:Look(self.Piece))
     return self.Quill ~= nil and self.Quill:Look(seconds)
 end
 

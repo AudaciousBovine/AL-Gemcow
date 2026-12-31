@@ -8,13 +8,14 @@
 ]]
 
 local ByName = require("Framework.ByName")
+local MouseOn = require("Framework.MouseOn")
 local TooltipBox = require("Framework.TooltipBox")
 
 local OwnTooltip = {}
 
 local WAIT = 0.15 -- seconds the mouse has to rest on it, the same as the engine's
 
-local watched = {} -- each has its Owner and Piece by name, and its Words
+local watched = {} -- each has its Owner and Piece by name, its Words, and its Mouse
 local over, since, box -- the one the mouse is on, since when, and its box once that's open
 local isLooking = false
 
@@ -33,7 +34,7 @@ local function FindOver()
         local one = watched[i]
         if IsGone(one) then
             table.remove(watched, i)
-        elseif ByName.Find(one.Piece):IsHovered() then
+        elseif one.Mouse:Look(ByName.Find(one.Piece)) then
             found = one
         end
     end
@@ -69,7 +70,8 @@ local function EveryFrame()
 end
 
 function OwnTooltip.Add(owner, piece, words)
-    watched[#watched + 1] = { Owner = ByName.PathOf(owner), Piece = ByName.PathOf(piece), Words = words }
+    watched[#watched + 1] = { Owner = ByName.PathOf(owner), Piece = ByName.PathOf(piece), Words = words,
+        Mouse = MouseOn.New() }
     if isLooking then return end
     isLooking = true
     ExecuteInGameThreadAfterFrames(1, EveryFrame)

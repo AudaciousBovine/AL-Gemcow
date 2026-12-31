@@ -14,8 +14,8 @@ import sys
 from pathlib import Path
 
 GROUPS = {
-    "Mouse and keys": "Presses RightClick Actions ActionKeys QuestionKeys GameKeys Keys KeySlots KeyUses KeyGroups "
-        "SharedKeys ExtraKeyRows BlockWhileHeld SilenceKey EscapeGuard Hold Dragging ScrollAnywhere",
+    "Mouse and keys": "Presses RightClick MouseOn Actions ActionKeys QuestionKeys GameKeys Keys KeySlots KeyUses "
+        "KeyGroups SharedKeys ExtraKeyRows BlockWhileHeld SilenceKey EscapeGuard Hold Dragging ScrollAnywhere",
     "Screens, windows and questions": "OwnScreen OwnWindow OwnQuestion QuestionKind NameWindow NotesWindow Panel "
         "OverGame Curtain SettingsScreen SettingsLayout LanguageBar TopBar PopUp Notice GameNotice Freeze",
     "Buttons, lists and other parts": "Style Pieces Place OwnButton ButtonLook ReturnButton OwnDropdown OwnSwitch "

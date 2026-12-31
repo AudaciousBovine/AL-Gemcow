@@ -25,6 +25,7 @@ local DifficultyPanels = require("Features.Difficulty.DifficultyPanels")
 local FadeShow = require("Framework.FadeShow")
 local IconRow = require("Features.SaveCard.IconRow")
 local Icons = require("Framework.Icons")
+local MouseOn = require("Framework.MouseOn")
 local NameLine = require("Features.SaveCard.NameLine")
 local OneLine = require("Framework.OneLine")
 local OwnButton = require("Framework.OwnButton")
@@ -117,7 +118,8 @@ local function MakeButtons(owner, looks)
 end
 
 function SaveCard.New(owner)
-    local self = setmetatable({ Owner = owner, Buttons = {}, IsOver = false }, SaveCard)
+    local self = setmetatable({ Owner = owner, Buttons = {}, IsOver = false,
+        Mouse = MouseOn.New() }, SaveCard)
     self.Piece = Pieces.Plain("SizeBox", owner)
     self.Piece:SetWidthOverride(SIZE.Width)
     self.Piece:SetVisibility(Pieces.ONLY_INSIDE)
@@ -194,7 +196,7 @@ end
 -- The same as a button's (see OwnButton).
 function SaveCard:Look(seconds)
     if not self.Picture then return false end
-    local isOver = self.Does ~= nil and self.Picture:IsHovered()
+    local isOver = self.Does ~= nil and self.Mouse:Look(self.Picture)
     if isOver ~= self.IsOver then
         self.IsOver = isOver
         self.Swap:To({ Does = isOver and 1 or 0 }, isOver and Style.Fade.In or Style.Fade.Out)

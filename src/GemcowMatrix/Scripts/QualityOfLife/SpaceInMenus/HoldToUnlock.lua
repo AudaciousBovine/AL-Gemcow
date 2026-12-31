@@ -13,6 +13,7 @@ local ByName = require("Framework.ByName")
 local Follow = require("Framework.Follow")
 local Hold = require("Framework.Hold")
 local Keycap = require("Framework.Keycap")
+local MouseOn = require("Framework.MouseOn")
 local Pieces = require("Framework.Pieces")
 local State = require("Framework.State.State")
 
@@ -33,7 +34,7 @@ HoldToUnlock.Units = {
 function HoldToUnlock.Use(context, kind)
     for _, unit in ipairs(FindAllOf(kind.Class) or {}) do
         local button = IsReal(unit) and IsReal(unit.WBP_GCMCButton) and unit.WBP_GCMCButton.Button
-        if button and IsReal(button) and button:IsHovered() then
+        if button and IsReal(button) and MouseOn.Ask(button) then
             local isHolding = Hold.Button(button, Actions.LastKey(), function(seconds)
                 context.Log(("Held for %.1f seconds; the game counted %s."):format(seconds,
                     IsReal(unit) and tostring(unit[kind.Progress]) or "nothing"))

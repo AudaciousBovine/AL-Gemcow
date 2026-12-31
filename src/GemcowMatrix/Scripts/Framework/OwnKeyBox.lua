@@ -14,6 +14,7 @@
 
 local Cap = require("Framework.Cap")
 local GameKeys = require("Framework.GameKeys")
+local MouseOn = require("Framework.MouseOn")
 local OwnButton = require("Framework.OwnButton")
 local Pieces = require("Framework.Pieces")
 local RightClick = require("Framework.RightClick")
@@ -31,7 +32,7 @@ local function ShowKey(self, name) self.Catcher:SetSelectedKey({ Key = { KeyName
 function OwnKeyBox.Make(owner, look)
     local self = setmetatable({ Owner = owner, OnPick = look.OnPick, OnCant = look.OnCant,
         IsAny = look.IsAny, IsAll = look.IsAll, DrawKey = look.Draw, Quiet = 0,
-        RightClick = RightClick.New() }, OwnKeyBox)
+        Mouse = MouseOn.New(), RightClick = RightClick.New() }, OwnKeyBox)
     self.Button = OwnButton.Make(owner, { Words = Text("Keybinds.PressAKey"), Kind = "Control" })
     self.Holder = Pieces.Plain("Overlay", owner)
     self.Button:Carry(self.Holder, Pieces.MIDDLE)
@@ -47,8 +48,8 @@ function OwnKeyBox.Make(owner, look)
     return self
 end
 
--- These two are so a button can use this to know about the mouse.
-function OwnKeyBox:IsHovered() return self.Catcher:IsHovered() end
+-- These two are so a button can use this to know about the mouse. The first is the answer from the last step.
+function OwnKeyBox:IsHovered() return self.Mouse.IsOver end
 
 function OwnKeyBox:IsPressed() return false end
 
@@ -83,7 +84,7 @@ function OwnKeyBox:TakeKey()
 end
 
 function OwnKeyBox:Step()
-    local isRightClick = self.RightClick:Look(self:IsHovered())
+    local isRightClick = self.RightClick:Look(self.Mouse:Look(self.Catcher))
     self.Quiet = math.max(0, self.Quiet - 1)
     if not self.RightClick:IsNear() and not self.IsWaiting then return false end
     local wasWaiting, isWaiting = self.IsWaiting, self.Catcher:GetIsSelectingKey() == true
